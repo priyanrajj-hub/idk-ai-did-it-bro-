@@ -142,7 +142,7 @@ static RtlResult run_one_rtl(Vps4_bitserial_top *dut, const uint8_t *vec561, int
         dut->s_axis_tlast  = 0;
     }
 
-    int min_wait = mode_8b ? 18540 : 9308;
+    int min_wait = mode_8b ? 19100 : 9868;
     for (int w = 0; w < min_wait; ++w) tick(dut);
 
     uint32_t status = 0;

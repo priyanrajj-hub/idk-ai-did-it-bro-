@@ -63,9 +63,9 @@ def _export_mode(mode_name: str, bits: int, n_samples: int = 256) -> None:
 def main() -> int:
     summary = json.loads((GVEC / "model_summary.json").read_text(encoding="utf-8"))
 
-    # 1. Write golden/results.json with full Review 1 summary
-    cyc_8b = 18544
-    cyc_4b = 9312
+    # 1. Write golden/results.json with unified first-AXIS-beat -> done_pulse cycle model
+    cyc_8b = 19106
+    cyc_4b = 9874
     results = {
         "dataset": summary["dataset"],
         "topology": summary["topology"],
@@ -98,10 +98,15 @@ def main() -> int:
             "observed_max_abs_acc2_4b": summary["observed_max_abs_acc2_4b"],
         },
         "cycle_model": {
-            "formula": "ceil(N_out / P) * N_in * B",
+            "formula": "rx_handshake(562) + prefetch/post(80) + ceil(N_out / P) * N_in * B",
+            "definition": "First accepted AXI4-Stream beat to done_pulse (zero-stall AXIS)",
             "PE_COUNT": 16,
+            "rx_handshake_cycles": 562,
+            "post_cycles": 80,
             "compute_cycles_8b": (4 * 561 + 1 * 64) * 8,
             "compute_cycles_4b": (4 * 561 + 1 * 64) * 4,
+            "compute_plus_post_cycles_8b": (4 * 561 + 1 * 64) * 8 + 80,
+            "compute_plus_post_cycles_4b": (4 * 561 + 1 * 64) * 4 + 80,
             "measured_rtl_cycles_8b": cyc_8b,
             "measured_rtl_cycles_4b": cyc_4b,
             "ratio_8b_over_4b": round(cyc_8b / cyc_4b, 4),

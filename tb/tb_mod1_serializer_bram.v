@@ -12,6 +12,7 @@ module tb_mod1_serializer_bram;
     wire         s_axis_tready;
     reg          s_axis_tlast;
     reg          rx_active;
+    wire         axis_first_beat;
     wire         rx_done;
     wire [9:0]   rx_byte_cnt;
     reg          mode_8b;
@@ -35,8 +36,9 @@ module tb_mod1_serializer_bram;
         .s_axis_tvalid (s_axis_tvalid),
         .s_axis_tready (s_axis_tready),
         .s_axis_tlast  (s_axis_tlast),
-        .rx_active     (rx_active),
-        .rx_done       (rx_done),
+        .rx_active       (rx_active),
+        .axis_first_beat (axis_first_beat),
+        .rx_done         (rx_done),
         .rx_byte_cnt   (rx_byte_cnt),
         .mode_8b       (mode_8b),
         .layer_sel     (layer_sel),
@@ -60,16 +62,20 @@ module tb_mod1_serializer_bram;
 
     integer err_cnt;
     integer i, b, t, beat, idx;
+    integer first_beat_cnt;
     reg [127:0] exp_w128;
     reg [31:0]  beat_word;
     reg         saw_backpressure;
+    reg         saw_tvalid_gap_when_ready;
 
     task automatic stream_vector_with_stalls(input integer vec_offset, input integer use_4b);
         integer k, stall_cyc;
         begin
             rx_active <= 1'b1;
             @(posedge clk);
-            saw_backpressure = 1'b0;
+            saw_backpressure          = 1'b0;
+            saw_tvalid_gap_when_ready = 1'b0;
+            first_beat_cnt            = 0;
             for (beat = 0; beat < 141; beat = beat + 1) begin
                 k = beat * 4;
                 if (beat < 140) begin
@@ -84,11 +90,13 @@ module tb_mod1_serializer_bram;
                     beat_word = use_4b ? {24'd0, gold_x4[vec_offset + 560]} : {24'd0, gold_x8[vec_offset + 560]};
                 end
 
-                // Inject deterministic TVALID stall every 3rd beat
-                if ((beat % 3) == 1) begin
+                // Inject multi-cycle (>3 cyc) TVALID stall every 9th beat so TVALID drops while TREADY==1
+                if ((beat % 9) == 2) begin
                     s_axis_tvalid <= 1'b0;
-                    @(posedge clk);
-                    @(posedge clk);
+                    repeat (5) begin
+                        @(posedge clk);
+                        if (s_axis_tready && !s_axis_tvalid) saw_tvalid_gap_when_ready = 1'b1;
+                    end
                 end
 
                 s_axis_tdata  <= beat_word;
@@ -100,6 +108,7 @@ module tb_mod1_serializer_bram;
                     saw_backpressure = 1'b1;
                     @(posedge clk);
                 end
+                if (axis_first_beat) first_beat_cnt = first_beat_cnt + 1;
                 s_axis_tvalid <= 1'b0;
                 s_axis_tlast  <= 1'b0;
                 // Observe TREADY drop on next cycle during byte unpacking
@@ -113,6 +122,14 @@ module tb_mod1_serializer_bram;
             while (!rx_done && stall_cyc < 20) begin
                 @(posedge clk);
                 stall_cyc = stall_cyc + 1;
+            end
+            if (first_beat_cnt !== 1) begin
+                $display("FAIL [Mod1]: expected axis_first_beat count==1, got %0d", first_beat_cnt);
+                err_cnt = err_cnt + 1;
+            end
+            if (!saw_tvalid_gap_when_ready) begin
+                $display("FAIL [Mod1]: did not observe TVALID gap while TREADY==1!");
+                err_cnt = err_cnt + 1;
             end
             if (!rx_done || rx_byte_cnt !== 10'd561) begin
                 $display("FAIL [Mod1]: rx_done=%b rx_byte_cnt=%0d", rx_done, rx_byte_cnt);

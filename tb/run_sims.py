@@ -20,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BUILD_DIR = ROOT / "tb" / "build"
 WAVE_DIR = ROOT / "docs" / "waveforms"
+SIM_LOG_DIR = ROOT / "reports" / "sim"
 
 RTL_ALL = [
     "rtl/bit_serial_serializer_bram.v",
@@ -49,6 +50,7 @@ def _run(cmd: list[str], cwd: Path, env: dict[str, str] | None = None) -> tuple[
 def run_iverilog_suite(samples: int) -> dict:
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
     WAVE_DIR.mkdir(parents=True, exist_ok=True)
+    SIM_LOG_DIR.mkdir(parents=True, exist_ok=True)
     results = {}
 
     for name, files in UNIT_TESTS:
@@ -57,6 +59,7 @@ def run_iverilog_suite(samples: int) -> dict:
         if rc != 0:
             raise RuntimeError(f"Compile failed for {name}:\n{out}")
         rc, sim_out, dt = _run(["vvp", str(out_vvp)], ROOT)
+        (SIM_LOG_DIR / f"{name}.log").write_text(sim_out, encoding="utf-8")
         print(f"[{name}] ({dt:.2f}s) -> {sim_out.strip()}")
         if rc != 0 or "PASS:" not in sim_out or "FAIL:" in sim_out:
             raise AssertionError(f"Unit test {name} failed (rc={rc}):\n{sim_out}")
@@ -69,11 +72,13 @@ def run_iverilog_suite(samples: int) -> dict:
 
     # Compact 1-sample VCD for Slide 3 waveforms (<10 MB)
     rc, vcd_out, dt_vcd = _run(["vvp", str(sys_vvp), "+N_SAMPLES=1", "+DUMP_VCD=1"], ROOT)
+    (SIM_LOG_DIR / "sys_vcd_1.log").write_text(vcd_out, encoding="utf-8")
     print(f"[sys_vcd_1] ({dt_vcd:.2f}s) -> {vcd_out.strip()}")
     if rc != 0 or "PASS:" not in vcd_out or "FAIL:" in vcd_out:
         raise AssertionError(f"System VCD test failed:\n{vcd_out}")
 
     rc, sys_out, dt_sys = _run(["vvp", str(sys_vvp), f"+N_SAMPLES={samples}", "+DUMP_VCD=0"], ROOT)
+    (SIM_LOG_DIR / f"sys_iverilog_{samples}.log").write_text(sys_out, encoding="utf-8")
     print(f"[sys_iverilog_{samples}] ({dt_sys:.2f}s) -> {sys_out.strip()}")
     if rc != 0 or "PASS:" not in sys_out or "FAIL:" in sys_out:
         raise AssertionError(f"System {samples}-sample test failed:\n{sys_out}")
@@ -238,6 +243,8 @@ def run_verilator_2947() -> dict:
                 raise RuntimeError(f"Verilator C++ g++ compile failed:\n{mk_out}")
             rc, sim_out, dt_sim = _run([str(exe_path)], ROOT / "golden" / "vectors", env=env)
 
+    SIM_LOG_DIR.mkdir(parents=True, exist_ok=True)
+    (SIM_LOG_DIR / "verilator_2947_full.log").write_text(sim_out, encoding="utf-8")
     print(f"[verilator_2947_full] (build={dt_gen+dt_mk:.2f}s, sim={dt_sim:.2f}s) -> {sim_out.strip()}")
     if rc != 0 or "PASS:" not in sim_out or "FAIL:" in sim_out:
         raise AssertionError(f"Verilator 2,947-sample suite failed:\n{sim_out}")
@@ -315,6 +322,8 @@ def run_xsim_smoke() -> dict:
         if use_stage:
             shutil.rmtree(stage_dir, ignore_errors=True)
 
+    SIM_LOG_DIR.mkdir(parents=True, exist_ok=True)
+    (SIM_LOG_DIR / "xsim_20.log").write_text(sim_out, encoding="utf-8")
     last_line = [ln for ln in sim_out.splitlines() if "PASS:" in ln or "FAIL:" in ln]
     print(f"[xsim_20] ({dt:.2f}s) -> {last_line}")
     if rc != 0 or "PASS:" not in sim_out or "FAIL:" in sim_out:

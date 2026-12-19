@@ -174,7 +174,11 @@ int main(int argc, char **argv) {
                 axi_write(dut, 0x00, (1U << 7) | ((yt & 0x7U) << 4));
             }
 
-            // Stream 141 32-bit AXI-Stream beats
+            // Stream 141 32-bit AXI-Stream beats and count independent wall clocks from beat 0 -> done_pulse
+            uint32_t wall_cyc = 0;
+            bool started = false;
+            bool inject_stalls = (s > 0 && s < 29);
+
             for (int beat = 0; beat < 141; ++beat) {
                 int k = beat * 4;
                 uint32_t word = 0;
@@ -187,10 +191,13 @@ int main(int argc, char **argv) {
                     word = static_cast<uint32_t>(vec[560]);
                 }
 
-                // Inject TVALID stalls on first 30 samples
-                if (s < 30 && (beat % 11) == 3) {
+                // Inject real 5-cycle TVALID gaps (>3 byte-unpack cycles) on beats after beat 0
+                if (inject_stalls && (beat > 0) && (beat % 35) == 7) {
                     dut->s_axis_tvalid = 0;
-                    tick(dut);
+                    for (int sc = 0; sc < 5; ++sc) {
+                        tick(dut);
+                        if (started) wall_cyc++;
+                    }
                 }
 
                 dut->s_axis_tdata  = word;
@@ -204,6 +211,11 @@ int main(int argc, char **argv) {
                     axis_hs = (dut->s_axis_tready != 0);
                     dut->clk = 1;
                     dut->eval();
+                    if (!started) {
+                        if (axis_hs) { started = true; wall_cyc = 1; }
+                    } else {
+                        wall_cyc++;
+                    }
                     if (axis_hs) break;
                 }
                 if (!axis_hs) {
@@ -219,28 +231,36 @@ int main(int argc, char **argv) {
                           << " sample " << (s + 1) << "/" << N_ALL << std::endl;
             }
 
-            // Poll AXI4-Lite STATUS or wait until done_sticky (bit 1) rises
-            // Wait deterministic cycles or check via fast AXI read once busy drops
-            int guard = 0;
-            uint32_t status = 0;
-            // First wait minimum compute cycles without polling overhead
-            int min_wait = (mode == 1) ? 18540 : 9308;
-            for (int w = 0; w < min_wait; ++w) tick(dut);
-
-            while (guard < 500) {
-                status = axi_read(dut, 0x04);
-                if (status & 0x02U) break;
+            // Wait until LD[6] (done_toggle) flips (= 1 cycle after done_pulse rises)
+            uint8_t done_tgl_prev = (dut->leds >> 6) & 1U;
+            uint32_t done_guard = 0;
+            while (((dut->leds >> 6) & 1U) == done_tgl_prev && done_guard < 30000) {
                 tick(dut);
-                guard++;
+                wall_cyc++;
+                done_guard++;
             }
-            if (!(status & 0x02U)) {
-                std::cerr << "FAIL: timeout waiting for done_sticky mode=" << mode << " s=" << s << std::endl;
+            if (done_guard >= 30000) {
+                std::cerr << "FAIL: timeout waiting for done_toggle mode=" << mode << " s=" << s << std::endl;
                 return 1;
             }
+            // axi_demo_if toggles LD6 on the posedge where done_pulse==1, 1 edge after ST_POST_DRAIN->ST_DONE
+            uint32_t measured_first_to_done = wall_cyc - 1;
 
+            uint32_t status   = axi_read(dut, 0x04);
             uint32_t pred_reg = axi_read(dut, 0x08);
             uint32_t cyc_reg  = axi_read(dut, 0x0C);
             uint8_t got_pred  = static_cast<uint8_t>(pred_reg & 0x7U);
+
+            if (cyc_reg != measured_first_to_done) {
+                std::cerr << "FAIL [cycle_mismatch mode=" << mode << " s=" << s << "] rtl_cyc=" << cyc_reg
+                          << " wall=" << measured_first_to_done << std::endl;
+                err_cnt++;
+                if (err_cnt > 20) break;
+            }
+            if (!inject_stalls && cyc_reg != (mode == 1 ? 19106U : 9874U)) {
+                std::cerr << "FAIL [zero_stall_cyc mode=" << mode << " s=" << s << "] got=" << cyc_reg << std::endl;
+                err_cnt++;
+            }
 
             if (mode == 1) cyc_8b = cyc_reg;
             else           cyc_4b = cyc_reg;

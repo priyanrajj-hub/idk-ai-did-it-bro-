@@ -70,6 +70,9 @@ def test_results_json_and_thresholds() -> None:
     assert res["accumulator_proof"]["acc_width_bits"] == 26
     assert res["accumulator_proof"]["worst_case_mac_561x8bx8b"] == 561 * 128 * 128
     assert res["accumulator_proof"]["worst_case_mac_561x8bx8b"] <= ACC_MAX
+    cm = res["cycle_model"]
+    assert cm["measured_rtl_cycles_8b"] == 562 + cm["post_cycles"] + cm["compute_cycles_8b"] == 19106
+    assert cm["measured_rtl_cycles_4b"] == 562 + cm["post_cycles"] + cm["compute_cycles_4b"] == 9874
 
 
 @pytest.mark.parametrize("mode_bits", [8, 4])

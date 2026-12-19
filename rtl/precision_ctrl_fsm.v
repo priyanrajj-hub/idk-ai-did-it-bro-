@@ -3,7 +3,9 @@
 //   with a 2-FF metastability synchronizer, plus optional AXI4-Lite software override.
 // - Sequences: IDLE -> PREFETCH -> COMPUTE -> POST -> POST_DRAIN across FC1 (4 tiles x 561)
 //   and FC2 (1 tile x 64) -> DONE.
-// - Cycle formula: compute = ceil(N_out/16)*N_in*B = 2308*B; total = 2308*B + 80 cycles.
+// - Cycle formula (first AXIS beat accepted -> done_pulse, zero-stall):
+//   rx_handshake (562) + prefetch/post (80) + compute (ceil(N_out/16)*N_in*B = 2308*B)
+//   = 19,106 cycles (8-bit W8A8) | 9,874 cycles (4-bit W4A4). Rerun-only = 2308*B + 80.
 
 `timescale 1ns / 1ps
 
@@ -22,6 +24,7 @@ module precision_ctrl_fsm #(
     input  wire        sw_override_en,
     input  wire        sw_override_mode,
     input  wire        rerun_pulse,       // Re-run on already-loaded input BRAM
+    input  wire        axis_first_beat,   // First AXIS beat accepted (starts cycle_count & latches SW0)
     input  wire        rx_done,           // Pulsed by Module 1 when 561 features loaded
 
     // Handshake with Module 1 (serializer / BRAM)
@@ -72,6 +75,7 @@ module precision_ctrl_fsm #(
 
     reg [2:0] state;
     reg [9:0] in_idx;
+    reg       rx_started;
 
     localparam integer TILES_1_MAX_INT = (N_OUT_1 / PE_COUNT) - 1;
     localparam [1:0]   TILES_1_MAX     = TILES_1_MAX_INT[1:0];
@@ -89,9 +93,10 @@ module precision_ctrl_fsm #(
         // Signed two's-complement subtraction only on MSB plane of FC1 signed input
         sign_plane       = (state == ST_COMPUTE) && (!layer_sel) && last_plane;
         post_valid       = (state == ST_POST);
-        busy             = (state != ST_IDLE);
+        busy             = (state != ST_IDLE) || rx_started;
         done_pulse       = (state == ST_DONE);
-        mode_latch_pulse = (state == ST_IDLE) && (rx_done || rerun_pulse);
+        // Latch/clear downstream telemetry at the exact start of inference
+        mode_latch_pulse = (state == ST_IDLE) && (axis_first_beat || (!rx_started && rx_done) || rerun_pulse);
 
         if (state == ST_PREFETCH) begin
             in_idx_next = 10'd0;
@@ -106,6 +111,7 @@ module precision_ctrl_fsm #(
         if (!rst_n) begin
             state       <= ST_IDLE;
             active_mode <= 1'b1;
+            rx_started  <= 1'b0;
             layer_sel   <= 1'b0;
             tile_idx    <= 2'd0;
             in_idx      <= 10'd0;
@@ -113,7 +119,7 @@ module precision_ctrl_fsm #(
             post_idx    <= 4'd0;
             cycle_count <= 32'd0;
         end else begin
-            // Count active compute + post-processing cycles (excluding stream RX & DONE)
+            // Count every cycle from first accepted AXIS beat through ST_POST_DRAIN -> ST_DONE
             if (state == ST_PREFETCH || state == ST_COMPUTE ||
                 state == ST_POST || state == ST_POST_DRAIN) begin
                 cycle_count <= cycle_count + 32'd1;
@@ -121,14 +127,28 @@ module precision_ctrl_fsm #(
 
             case (state)
                 ST_IDLE: begin
-                    if (rx_done || rerun_pulse) begin
+                    if (axis_first_beat) begin
+                        // Mode is latched ONLY at inference start so mid-flight SW0 switches cannot corrupt results
                         active_mode <= sw_override_en ? sw_override_mode : sw0_sync;
+                        rx_started  <= 1'b1;
+                        cycle_count <= 32'd1;
+                    end else if (rx_started && !rx_done) begin
+                        cycle_count <= cycle_count + 32'd1;
+                    end
+
+                    if (rx_done || rerun_pulse) begin
+                        if (!rx_started) begin
+                            active_mode <= sw_override_en ? sw_override_mode : sw0_sync;
+                            cycle_count <= 32'd0;
+                        end else begin
+                            cycle_count <= cycle_count + 32'd1;
+                        end
+                        rx_started  <= 1'b0;
                         layer_sel   <= 1'b0;
                         tile_idx    <= 2'd0;
                         in_idx      <= 10'd0;
                         plane_idx   <= 3'd0;
                         post_idx    <= 4'd0;
-                        cycle_count <= 32'd0;
                         state       <= ST_PREFETCH;
                     end
                 end

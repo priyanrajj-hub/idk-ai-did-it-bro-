@@ -27,6 +27,7 @@ module bit_serial_serializer_bram #(
 
     // Stream load control/status
     input  wire                        rx_active,
+    output wire                        axis_first_beat, // Pulses when beat 0 is accepted
     output reg                         rx_done,
     output reg  [9:0]                  rx_byte_cnt,
 
@@ -51,9 +52,10 @@ module bit_serial_serializer_bram #(
     (* ram_style = "block" *) reg [PE_COUNT*8-1:0] w8_mem [0:W8_DEPTH-1];
     (* ram_style = "block" *) reg [PE_COUNT*4-1:0] w4_mem [0:W4_DEPTH-1];
 
-    // Activation memories: input (561x8b) and post-ReLU hidden (64x8b)
+    // Activation memories: both input (561x8b) and post-ReLU hidden (64x8b) use Block RAM
+    // (synchronous write + lookahead sync read avoids write/read collision across tiles)
     (* ram_style = "block" *) reg [7:0] act_in_mem  [0:N_IN_1-1];
-    (* ram_style = "distributed" *) reg [7:0] act_hid_mem [0:N_IN_2-1];
+    (* ram_style = "block" *) reg [7:0] act_hid_mem [0:N_IN_2-1];
 
     initial begin
         if (W8_INIT_FILE != "") begin
@@ -72,7 +74,9 @@ module bit_serial_serializer_bram #(
     reg [1:0]  unpack_rem;
 
     // Only accept a new 32-bit beat when unpack buffer is empty and frame isn't complete
-    assign s_axis_tready = rx_active && (unpack_rem == 2'd0) && !rx_done && (rx_wr_addr < N_IN_1[9:0]);
+    assign s_axis_tready   = rx_active && (unpack_rem == 2'd0) && !rx_done && (rx_wr_addr < N_IN_1[9:0]);
+    // Marks exact clock of first accepted AXIS beat so cycle counter captures full PL latency
+    assign axis_first_beat = rx_active && (rx_wr_addr == 10'd0) && s_axis_tvalid && s_axis_tready;
 
     wire [9:0] rem_after_first = N_IN_1[9:0] - rx_wr_addr - 10'd1;
 

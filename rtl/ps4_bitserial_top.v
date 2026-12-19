@@ -57,6 +57,7 @@ module ps4_bitserial_top #(
 );
 
     wire        rx_active;
+    wire        axis_first_beat;
     wire        rx_done;
     wire [9:0]  rx_byte_cnt;
     wire        active_mode;
@@ -105,8 +106,9 @@ module ps4_bitserial_top #(
         .s_axis_tvalid(s_axis_tvalid),
         .s_axis_tready(s_axis_tready),
         .s_axis_tlast (s_axis_tlast),
-        .rx_active    (rx_active),
-        .rx_done      (rx_done),
+        .rx_active       (rx_active),
+        .axis_first_beat (axis_first_beat),
+        .rx_done         (rx_done),
         .rx_byte_cnt  (rx_byte_cnt),
         .mode_8b      (active_mode),
         .layer_sel    (layer_sel),
@@ -151,6 +153,7 @@ module ps4_bitserial_top #(
         .sw_override_en   (sw_override_en),
         .sw_override_mode (sw_override_mode),
         .rerun_pulse      (rerun_pulse),
+        .axis_first_beat  (axis_first_beat),
         .rx_done          (rx_done),
         .rx_active        (rx_active),
         .active_mode      (active_mode),

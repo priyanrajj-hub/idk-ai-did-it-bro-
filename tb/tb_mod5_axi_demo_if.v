@@ -161,7 +161,7 @@ module tb_mod5_axi_demo_if;
         axi_write_skewed(6'h00, 32'h0000_00B0, 2);
 
         mode_latch_pulse <= 1'b1; @(posedge clk); mode_latch_pulse <= 1'b0; @(posedge clk);
-        active_mode <= 1'b1; pred_class <= 3'd3; max_logit <= 8'sd42; cycle_count <= 32'd18544;
+        active_mode <= 1'b1; pred_class <= 3'd3; max_logit <= 8'sd42; cycle_count <= 32'd19106;
         done_pulse  <= 1'b1; @(posedge clk); done_pulse <= 1'b0; @(posedge clk); @(posedge clk);
 
         axi_read(6'h04, rd_val);
@@ -176,13 +176,13 @@ module tb_mod5_axi_demo_if;
 
         // 2. Simulate 4-bit inference mismatch (AW-before-W skew)
         axi_write_skewed(6'h00, 32'h0000_00A0, 1); // expected_label=2, valid=1
-        active_mode <= 1'b0; pred_class <= 3'd5; max_logit <= 8'sd6; cycle_count <= 32'd9312;
+        active_mode <= 1'b0; pred_class <= 3'd5; max_logit <= 8'sd6; cycle_count <= 32'd9874;
         done_pulse  <= 1'b1; @(posedge clk); done_pulse <= 1'b0; @(posedge clk); @(posedge clk);
 
         axi_read(6'h10, rd_val); if (rd_val !== 32'd2)     begin $display("FAIL tot=%0d", rd_val); err_cnt = err_cnt + 1; end
         axi_read(6'h14, rd_val); if (rd_val !== 32'd1)     begin $display("FAIL cor=%0d", rd_val); err_cnt = err_cnt + 1; end
-        axi_read(6'h18, rd_val); if (rd_val !== 32'd9312)  begin $display("FAIL c4=%0d",  rd_val); err_cnt = err_cnt + 1; end
-        axi_read(6'h1C, rd_val); if (rd_val !== 32'd18544) begin $display("FAIL c8=%0d",  rd_val); err_cnt = err_cnt + 1; end
+        axi_read(6'h18, rd_val); if (rd_val !== 32'd9874)  begin $display("FAIL c4=%0d",  rd_val); err_cnt = err_cnt + 1; end
+        axi_read(6'h1C, rd_val); if (rd_val !== 32'd19106) begin $display("FAIL c8=%0d",  rd_val); err_cnt = err_cnt + 1; end
 
         // 3. Clear stats via simultaneous AW+W
         axi_write_skewed(6'h00, 32'h0000_0008, 0);

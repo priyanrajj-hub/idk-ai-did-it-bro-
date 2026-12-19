@@ -11,6 +11,7 @@ module tb_mod3_precision_ctrl;
     reg         sw_override_en;
     reg         sw_override_mode;
     reg         rerun_pulse;
+    reg         axis_first_beat;
     reg         rx_done;
 
     wire        rx_active;
@@ -37,6 +38,7 @@ module tb_mod3_precision_ctrl;
         .sw_override_en   (sw_override_en),
         .sw_override_mode (sw_override_mode),
         .rerun_pulse      (rerun_pulse),
+        .axis_first_beat  (axis_first_beat),
         .rx_done          (rx_done),
         .rx_active        (rx_active),
         .active_mode      (active_mode),
@@ -60,23 +62,28 @@ module tb_mod3_precision_ctrl;
     always #5 clk = ~clk;
 
     integer err_cnt;
-    integer cyc_8b, cyc_4b;
+    integer cyc_8b, cyc_4b, cyc_stall;
     integer pe_en_cnt;
     integer sign_fc2_cnt;
 
-    task automatic run_mode(input integer use_8b, input integer use_override, output integer out_cycles);
+    // Simulates full AXI-Stream RX phase (561 + extra_stalls clocks from Beat 0) -> compute -> done_pulse
+    task automatic run_stream_mode(input integer use_8b, input integer extra_stalls, input integer flip_sw0_mid, output integer out_cycles);
         integer guard;
         begin
-            if (use_override) begin
-                sw_override_en   <= 1'b1;
-                sw_override_mode <= use_8b[0];
-                sw0_raw          <= ~use_8b[0];
-            end else begin
-                sw_override_en   <= 1'b0;
-                sw0_raw          <= use_8b[0];
-                repeat (4) @(posedge clk);
-            end
+            sw_override_en   <= 1'b0;
+            sw0_raw          <= use_8b[0];
+            repeat (4) @(posedge clk);
 
+            // Beat 0 accepted -> latches active_mode at inference start & starts cycle_count=1
+            axis_first_beat <= 1'b1;
+            @(posedge clk);
+            axis_first_beat <= 1'b0;
+
+            // If testing mid-inference SW0 immunity, flip SW0 immediately after Beat 0
+            if (flip_sw0_mid) sw0_raw <= ~use_8b[0];
+
+            // Remaining 560 zero-stall RX clocks (+ any simulated external TVALID stalls)
+            repeat (560 + extra_stalls) @(posedge clk);
             rx_done <= 1'b1;
             @(posedge clk);
             rx_done <= 1'b0;
@@ -97,7 +104,7 @@ module tb_mod3_precision_ctrl;
             end
             out_cycles = cycle_count;
             if (active_mode !== use_8b[0]) begin
-                $display("FAIL [Mod3] active_mode=%b exp=%b", active_mode, use_8b[0]);
+                $display("FAIL [Mod3] active_mode=%b exp=%b (mid-flight switch should be ignored!)", active_mode, use_8b[0]);
                 err_cnt = err_cnt + 1;
             end
             if (sign_fc2_cnt !== 0) begin
@@ -122,24 +129,32 @@ module tb_mod3_precision_ctrl;
         sw_override_en   <= 1'b0;
         sw_override_mode <= 1'b0;
         rerun_pulse      <= 1'b0;
+        axis_first_beat  <= 1'b0;
         rx_done          <= 1'b0;
         repeat (4) @(posedge clk);
         rst_n <= 1'b1;
         @(posedge clk);
 
-        run_mode(1, 0, cyc_8b);
-        if (cyc_8b !== 18544) begin
-            $display("FAIL [Mod3] 8-bit cycles=%0d exp=18544", cyc_8b);
+        run_stream_mode(1, 0, 1, cyc_8b);
+        if (cyc_8b !== 19106) begin
+            $display("FAIL [Mod3] 8-bit full AXIS->DONE cycles=%0d exp=19106", cyc_8b);
             err_cnt = err_cnt + 1;
         end
 
-        run_mode(0, 0, cyc_4b);
-        if (cyc_4b !== 9312) begin
-            $display("FAIL [Mod3] 4-bit cycles=%0d exp=9312", cyc_4b);
+        run_stream_mode(0, 0, 1, cyc_4b);
+        if (cyc_4b !== 9874) begin
+            $display("FAIL [Mod3] 4-bit full AXIS->DONE cycles=%0d exp=9874", cyc_4b);
             err_cnt = err_cnt + 1;
         end
 
-        // Check override mode + rerun_pulse
+        // Check stalled AXI-Stream adds exact stall cycle count
+        run_stream_mode(1, 17, 0, cyc_stall);
+        if (cyc_stall !== 19123) begin
+            $display("FAIL [Mod3] 8-bit stalled cycles=%0d exp=19123", cyc_stall);
+            err_cnt = err_cnt + 1;
+        end
+
+        // Check override mode + rerun_pulse (cached BRAM compute+post = 18544)
         sw_override_en   <= 1'b1;
         sw_override_mode <= 1'b1;
         sw0_raw          <= 1'b0;

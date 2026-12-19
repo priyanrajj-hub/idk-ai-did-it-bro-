@@ -138,18 +138,19 @@ module tb_ps4_system;
         output integer out_pred,
         output integer out_cycles
     );
-        integer beat, base, k;
+        integer beat, base, k, wall_cyc, stall_added, sc;
         reg [31:0] beat_word;
         reg [31:0] status_r, pred_r, cyc_r;
+        reg        started;
         begin
             base = idx * N_IN1;
             sw0  <= use_8b[0];
-            if (idx < 20 || idx == 0) begin
-                axi_write(6'h00, {24'd0, 1'b1, y_true[idx][2:0], 4'd0});
-            end else begin
-                // Allow 2-FF SW0 sync to settle if mode changed
-                repeat (3) @(posedge clk);
-            end
+            axi_write(6'h00, {24'd0, 1'b1, y_true[idx][2:0], 4'd0});
+            repeat (3) @(posedge clk);
+
+            wall_cyc    = 0;
+            stall_added = 0;
+            started     = 1'b0;
 
             for (beat = 0; beat < 141; beat = beat + 1) begin
                 k = beat * 4;
@@ -165,22 +166,45 @@ module tb_ps4_system;
                     beat_word = use_8b ? {24'd0, test_x8[base+560]} : {24'd0, test_x4[base+560]};
                 end
 
-                if (inject_stalls && ((beat % 11) == 3)) begin
+                // Multi-cycle TVALID stalls (>4 clocks so TVALID drops while TREADY==1) after beat 0
+                if (inject_stalls && (beat > 0) && ((beat % 35) == 7)) begin
                     s_axis_tvalid <= 1'b0;
-                    @(posedge clk);
+                    for (sc = 0; sc < 5; sc = sc + 1) begin
+                        @(posedge clk);
+                        if (started) wall_cyc = wall_cyc + 1;
+                    end
                 end
 
                 s_axis_tdata  <= beat_word;
                 s_axis_tvalid <= 1'b1;
                 s_axis_tlast  <= (beat == 140);
+                @(posedge clk); // NBA updates tvalid <= 1 after this edge
+                if (started) wall_cyc = wall_cyc + 1;
+                while (!s_axis_tready) begin
+                    @(posedge clk);
+                    if (started) wall_cyc = wall_cyc + 1;
+                end
+                // Here both s_axis_tvalid and s_axis_tready are 1 entering this posedge -> beat accepted!
                 @(posedge clk);
-                while (!s_axis_tready) @(posedge clk);
+                if (!started) begin
+                    started  = 1'b1;
+                    wall_cyc = 1; // Beat 0 accepted on this posedge
+                    // Flip live SW0 on sample 1 mid-stream to prove mode locked at beat 0
+                    if (inject_stalls && idx == 1) sw0 <= ~use_8b[0];
+                end else begin
+                    wall_cyc = wall_cyc + 1;
+                end
                 s_axis_tvalid <= 1'b0;
                 s_axis_tlast  <= 1'b0;
             end
 
-            // Wait for hardware inference completion
-            while (!dut.u_ctrl_fsm.done_pulse) @(posedge clk);
+            // Wait for hardware inference completion (done_pulse)
+            while (!dut.u_ctrl_fsm.done_pulse) begin
+                @(posedge clk);
+                wall_cyc = wall_cyc + 1;
+            end
+            // Restore SW0 before post checks
+            sw0 <= use_8b[0];
             @(posedge clk);
             @(posedge clk);
 
@@ -202,12 +226,23 @@ module tb_ps4_system;
                 end
             end
 
-            if (inject_stalls || idx < 5) begin
+            if (inject_stalls || idx == 0 || idx == (n_samples - 1) || idx < 5) begin
                 axi_read(6'h04, status_r);
                 axi_read(6'h08, pred_r);
                 axi_read(6'h0C, cyc_r);
                 out_pred   = pred_r[2:0];
                 out_cycles = cyc_r;
+                if (cyc_r !== wall_cyc) begin
+                    $display("FAIL [Sys CYCLE_MISMATCH] s=%0d rtl_cyc=%0d tb_wall=%0d", idx, cyc_r, wall_cyc);
+                    err_cnt = err_cnt + 1;
+                end
+                if (!inject_stalls) begin
+                    if (cyc_r !== (use_8b ? 19106 : 9874)) begin
+                        $display("FAIL [Sys ZERO_STALL_CYC] s=%0d mode=%0d got=%0d exp=%0d",
+                                 idx, use_8b, cyc_r, use_8b ? 19106 : 9874);
+                        err_cnt = err_cnt + 1;
+                    end
+                end
                 if (status_r[4] !== 1'b1 || leds[7] !== 1'b1 || leds[2:0] !== out_pred[2:0]) begin
                     $display("FAIL [Sys AXI/LED] s=%0d status=%h leds=%b pred=%0d", idx, status_r, leds, out_pred);
                     err_cnt = err_cnt + 1;
@@ -258,7 +293,7 @@ module tb_ps4_system;
         repeat (3) @(posedge clk);
 
         for (s = 0; s < n_samples; s = s + 1) begin
-            run_sample(s, 1, (s < 20), (s < 20), p_out, c_out);
+            run_sample(s, 1, (s > 0 && s < (n_samples - 1) && s < 20), (s < 20), p_out, c_out);
             cyc_8b = c_out;
             if (p_out !== gold_pred8[s]) begin
                 $display("FAIL [Sys 8b pred] s=%0d got=%0d exp=%0d", s, p_out, gold_pred8[s]);
@@ -268,7 +303,7 @@ module tb_ps4_system;
         end
 
         for (s = 0; s < n_samples; s = s + 1) begin
-            run_sample(s, 0, (s < 20), (s < 20), p_out, c_out);
+            run_sample(s, 0, (s > 0 && s < (n_samples - 1) && s < 20), (s < 20), p_out, c_out);
             cyc_4b = c_out;
             if (p_out !== gold_pred4[s]) begin
                 $display("FAIL [Sys 4b pred] s=%0d got=%0d exp=%0d", s, p_out, gold_pred4[s]);
