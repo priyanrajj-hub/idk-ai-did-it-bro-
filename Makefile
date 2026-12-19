@@ -34,6 +34,9 @@ sw:
 	$(PYTHON) sw/build_sw.py
 
 docs:
+	$(PYTHON) docs/generate_diagrams.py
+	$(PYTHON) docs/plot_waveforms.py
+	$(PYTHON) docs/build_benchmarks.py
 	$(PYTHON) docs/build_deck.py
 
 clean:
