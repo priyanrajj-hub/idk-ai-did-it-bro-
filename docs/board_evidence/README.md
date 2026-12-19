@@ -30,6 +30,7 @@
 | [08_uart_sw0_4b_vs_8b_toggle.png](08_uart_sw0_4b_vs_8b_toggle.png) | Real USB-UART capture of `>>> SW0 flipped -> 4-bit (W4A4) mode! Sample #000 | True=STANDING | PL=STANDING | Cycles=9874 | Last4b=9874 Last8b=19106 | 0-DSP=1`. |
 | [09_webserial_port_picker_com14.png](09_webserial_port_picker_com14.png) | Chrome WebSerial port picker on `https://ps4-judge-rag.vercel.app` detecting `Cypress-USB2UART-Ver1.0G (COM14)`. |
 | [10_webserial_live_connected_com14.jpg](10_webserial_live_connected_com14.jpg) | Live WebSerial session connected to `COM14` displaying live PL cycles (`9874 cyc`) and ARM Global Timer metrics. |
+| [11_zedboard_closeup_leds_done_power.jpg](11_zedboard_closeup_leds_done_power.jpg) | Close-up of live powered ZedBoard (`CH0A11217`): green `POWER`, blue `DONE`, red user LEDs `LD7` (`0-DSP48`), `LD6` (`DONE`), `LD4` (`OK`) lit, `VADJ=1V8` & `MIO` jumpers, `J14` USB-UART connected. |
 | [capture_01_standing_4b_9874cyc.png](capture_01_standing_4b_9874cyc.png) | Capture 1 (Paper Fig. 8): **Standing (4)**, `SW[7:1]=0` (`#000`), `SW0=0` (`4b`, `9,874` cyc, `PREDICTION 0x000007C4`). |
 | [capture_02_walking_downstairs_4b_9874cyc.png](capture_02_walking_downstairs_4b_9874cyc.png) | Capture 2 (Paper Fig. 10): **Walking Downstairs (2)**, `SW7 UP` (`#128`), `SW0=0` (`4b`, `9,874` cyc, `PREDICTION 0x000003A2`). |
 | [capture_03_laying_4b_9874cyc.png](capture_03_laying_4b_9874cyc.png) | Capture 3 (Paper Fig. 12): **Laying (5)**, `SW6 UP` (`#064`), `SW0=0` (`4b`, `9,874` cyc, `PREDICTION 0x000007D5`). |

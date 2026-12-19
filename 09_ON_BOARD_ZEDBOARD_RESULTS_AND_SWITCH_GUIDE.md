@@ -33,13 +33,17 @@ Physical ZedBoard (`CH0A11217`, `xc7z020clg484-1` @ `100 MHz`) running **`releas
 
 ## 3. Physical ZedBoard Photos & Jumpers
 
-| Powered Board (`POWER`, `DONE`, `LD[7:0]` Lit) | `VADJ = 1V8` & Switch Labels (`SW0..SW7`) |
+| Powered Board (`POWER`, `DONE`, `LD[7:0]` Lit) | Close-Up (`LD7=0DSP`, `LD6=DONE`, `LD4=OK`) |
 |---|---|
-| ![Powered ZedBoard with DONE and user LEDs lit](docs/board_evidence/05_zedboard_powered_done_leds_lit.jpg) | ![Close-up of ZedBoard switches and VADJ 1V8](docs/board_evidence/02_zedboard_switches_buttons_vadj.jpg) |
+| ![Powered ZedBoard with DONE and user LEDs lit](docs/board_evidence/05_zedboard_powered_done_leds_lit.jpg) | ![Close-up of live ZedBoard LEDs POWER DONE and MIO jumpers](docs/board_evidence/11_zedboard_closeup_leds_done_power.jpg) |
 
-| `MIO` SD Boot Jumpers & `J17 PROG` | Full Laptop Bench Setup |
+| `VADJ = 1V8` & Switch Labels (`SW0..SW7`) | `MIO` SD Boot Jumpers & `J17 PROG` |
 |---|---|
-| ![MIO jumpers and J17 PROG](docs/board_evidence/03_zedboard_mio_jumpers_j17_prog.jpg) | ![Bench wiring](docs/board_evidence/04_zedboard_laptop_bench_wiring.jpg) |
+| ![Close-up of ZedBoard switches and VADJ 1V8](docs/board_evidence/02_zedboard_switches_buttons_vadj.jpg) | ![MIO jumpers and J17 PROG](docs/board_evidence/03_zedboard_mio_jumpers_j17_prog.jpg) |
+
+| Full Laptop Bench Setup |
+|---|
+| ![Bench wiring](docs/board_evidence/04_zedboard_laptop_bench_wiring.jpg) |
 
 ### Vivado 2026.1 Hardware Manager — `xc7z020_1` Programmed Live (`210248B77DE3`)
 ![Vivado Hardware Manager xc7z020_1 Programmed](docs/screenshots/20_vivado_hw_manager_programmed.png)
