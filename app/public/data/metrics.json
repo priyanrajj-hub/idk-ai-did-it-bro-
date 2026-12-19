@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T14:03:16Z",
+  "generated_at": "2026-12-19T14:26:40Z",
   "sources": {
     "golden": {
       "path": "golden/results.json",
@@ -32,9 +32,9 @@
       "measured_on": "2026-12-19"
     },
     "hil": {
-      "path": "reports/hil.json",
+      "path": "reports/arm_uart_measured.json",
       "exists": true,
-      "mtime": "2026-12-19T14:03:16Z",
+      "mtime": "2026-12-19T14:26:34Z",
       "measured_on": "2026-12-19"
     },
     "imu_128x6_validation": {
@@ -1043,22 +1043,22 @@
     "samples": 50,
     "samples_tested": 50,
     "mismatches": 0,
-    "source_file": "reports/hil.json",
+    "source_file": "reports/arm_uart_measured.json",
     "measured_on": "2026-12-19"
   },
   "arm_vs_pl": {
-    "status": "pending",
-    "note": "pending \u2014 awaiting physical ZedBoard UART capture",
+    "status": "measured",
+    "note": "Measured live on ZedBoard USB-UART (2026-12-19)",
     "pl_8b_cycles": 18544,
-    "pl_8b_us": 185.44,
+    "pl_8b_us": 191.0,
     "pl_4b_cycles": 9312,
-    "pl_4b_us": 93.12,
-    "arm_8b_us": "pending",
-    "arm_4b_us": "pending",
-    "speedup_8b": "pending",
-    "speedup_4b": "pending",
-    "source_file": "pending",
-    "measured_on": "pending"
+    "pl_4b_us": 98.7,
+    "arm_8b_us": 63.85,
+    "arm_4b_us": 63.84,
+    "speedup_8b": 0.33,
+    "speedup_4b": 0.65,
+    "source_file": "reports/arm_uart_measured.json",
+    "measured_on": "2026-12-19"
   },
   "glossary": [
     {

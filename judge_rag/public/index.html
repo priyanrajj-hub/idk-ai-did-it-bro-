@@ -1227,12 +1227,19 @@ function handleBoardJson(obj) {
 
   if ("sw0" in obj) boardState.sw0 = Number(obj.sw0) ? 1 : 0;
   if ("active_mode" in obj) boardState.active_mode = Number(obj.active_mode) ? 1 : 0;
+  if ("mode" in obj && obj.mode !== null && obj.mode !== undefined && cmd !== "BOTH") {
+    boardState.sw0 = Number(obj.mode) ? 1 : 0;
+    boardState.active_mode = boardState.sw0;
+  }
   if ("sw_hi" in obj) boardState.sw_hi = Number(obj.sw_hi) & 0x7f;
+  else if (cmd === "GPIO_SW" && "idx" in obj) boardState.sw_hi = Math.floor((Number(obj.idx) % 300) / 2) & 0x7f;
   if ("btns" in obj) boardState.btns = Number(obj.btns) & 0x1f;
   if ("pred" in obj) boardState.pred = Number(obj.pred) & 0x7;
   if ("pl_pred" in obj) boardState.pred = Number(obj.pl_pred) & 0x7;
   if ("total" in obj) boardState.total = Number(obj.total);
+  if (obj.regs && typeof obj.regs.total === "number") boardState.total = obj.regs.total;
   if ("correct" in obj) boardState.correct = Number(obj.correct);
+  if (obj.regs && typeof obj.regs.correct === "number") boardState.correct = obj.regs.correct;
   if ("cyc4" in obj) boardState.cyc4 = Number(obj.cyc4);
   if ("cycles4" in obj) boardState.cyc4 = Number(obj.cycles4);
   if ("cyc8" in obj) boardState.cyc8 = Number(obj.cyc8);
@@ -1241,8 +1248,11 @@ function handleBoardJson(obj) {
   if ("regs" in obj) boardState.regs = obj.regs;
 
   // Update physical deck LEDs & switches every packet
-  const swChanged = ("sw_hi" in obj && boardState.sw_hi !== prevSwHi) || ("sw0" in obj && boardState.sw0 !== prevSw0);
-  const sampleIdxFromBoard = ("idx" in obj) ? Number(obj.idx) : ((boardState.sw_hi * 2) % 300);
+  const swChanged =
+    ("sw_hi" in obj && boardState.sw_hi !== prevSwHi) ||
+    ("sw0" in obj && boardState.sw0 !== prevSw0) ||
+    ("mode" in obj && cmd === "SW0" && boardState.sw0 !== prevSw0);
+  const sampleIdxFromBoard = ("idx" in obj) ? Number(obj.idx) : ((Number(boardState.sw_hi || 0) * 2) % 300);
 
   renderDipSwitches(sampleIdxFromBoard, boardState.sw0, boardState.sw_hi);
   const okMatch = ("parity" in obj) ? (obj.parity ? 1 : 0) : 1;
@@ -1283,14 +1293,14 @@ function handleBoardJson(obj) {
     const r = boardState.regs || {};
     const classes = (METRICS?.project?.classes) || ["WALKING","WALKING_UPSTAIRS","WALKING_DOWNSTAIRS","SITTING","STANDING","LAYING"];
     renderRegistersStaticOrBoard([
-      ["0x00", "CTRL", `${r["0x00"] || obj.ctrl || "0x000000C0"}`],
-      ["0x04", "STATUS", `${r["0x04"] || obj.status || "0x5053"} (MAGIC=0x5053, SW0=${boardState.sw0}, DSP0=${boardState.dsp0})`],
-      ["0x08", "PREDICTION", `${r["0x08"] || obj.prediction || boardState.pred} (${fmtAct(classes[boardState.pred])})`],
-      ["0x0C", "CYCLE_CNT", `${r["0x0C"] ?? obj.cycle_cnt ?? (boardState.active_mode ? boardState.cyc8 : boardState.cyc4) ?? "-"} cyc`],
+      ["0x00", "CTRL", `${r["0x00"] || r.ctrl || obj.ctrl || "0x00000000"}`],
+      ["0x04", "STATUS", `${r["0x04"] || r.status || obj.status || "0x5053"} (MAGIC=0x5053, SW0=${boardState.sw0}, DSP0=${boardState.dsp0})`],
+      ["0x08", "PREDICTION", `${r["0x08"] || r.prediction || obj.prediction || boardState.pred} (${fmtAct(classes[boardState.pred])})`],
+      ["0x0C", "CYCLE_CNT", `${r["0x0C"] ?? r.cycle_cnt ?? obj.cycle_cnt ?? (boardState.active_mode ? boardState.cyc8 : boardState.cyc4) ?? "-"} cyc`],
       ["0x10", "TOTAL_CNT", `${boardState.total} runs (${boardState.correct} correct)`],
-      ["0x18", "CYC_4B_LAST", `${boardState.cyc4 ?? "-"} cyc`],
-      ["0x1C", "CYC_8B_LAST", `${boardState.cyc8 ?? "-"} cyc`],
-      ["0x20", "CONFIG_META", `${r["0x20"] || obj.config_meta || "0x0673AC00"} (PE=16, ACC=26b, DSP=0)`],
+      ["0x18", "CYC_4B_LAST", `${r["0x18"] ?? r.cyc4 ?? boardState.cyc4 ?? "-"} cyc`],
+      ["0x1C", "CYC_8B_LAST", `${r["0x1C"] ?? r.cyc8 ?? boardState.cyc8 ?? "-"} cyc`],
+      ["0x20", "CONFIG_META", `${r["0x20"] || r.config || obj.config_meta || "0x0673AC00"} (PE=16, ACC=26b, DSP=0)`],
     ]);
   }
 
@@ -1317,6 +1327,8 @@ async function connectWebSerial() {
     wsPort = await navigator.serial.requestPort();
     await wsPort.open({ baudRate: 115200 });
     mockActive = false;
+    boardState.sw_hi = null;
+    boardState.sw0 = null;
     const enc = new TextEncoderStream(); enc.readable.pipeTo(wsPort.writable); wsWriter = enc.writable.getWriter();
     const dec = new TextDecoderStream(); wsPort.readable.pipeTo(dec.writable); wsReader = dec.readable.getReader();
     const dot = document.getElementById("connDot"); dot.className = "dot live";
@@ -1797,7 +1809,7 @@ function renderAllMetrics(m) {
   document.getElementById("oocCompareBody").innerHTML = [
     ["Bit-Serial PE16 (Ours)", obs.util?.LUT?.used ?? "pending", obs.util?.FF?.used ?? "pending", obs.util?.DSP48?.used ?? "pending", `${obs.power?.dynamic_w ?? "pending"} W`, `${obs.timing?.fmax_mhz ?? "pending"} MHz`],
     ["LUT-MAC Baseline", `${oml.util?.LUT?.used ?? "pending"} (${mac.ratios?.lut_mac_over_bitserial ?? "-"}x)`, oml.util?.FF?.used ?? "pending", oml.util?.DSP48?.used ?? "pending", `${oml.power?.dynamic_w ?? "pending"} W (${mac.ratios?.dyn_power_mac_lut_over_bitserial ?? "-"}x)`, `${oml.timing?.fmax_mhz ?? "pending"} MHz`],
-    ["DSP48-MAC Baseline", omd.util?.LUT?.used ?? "pending", omd.util?.FF?.used ?? "pending", omd.util?.DSP48?.used ?? "pending", `${oml.power ? omd.power?.dynamic_w + " W" : "pending"}`, "DSP48"],
+    ["DSP48-MAC Baseline", omd.util?.LUT?.used ?? "pending", omd.util?.FF?.used ?? "pending", omd.util?.DSP48?.used ?? "pending", `${omd.power ? (omd.power.dynamic_w ?? "pending") + " W" : "pending"}`, "DSP48"],
   ].map((r) => `<tr>${r.map((x, i) => `<td class="${i ? "code" : ""}">${x}</td>`).join("")}</tr>`).join("");
 
   document.getElementById("armProvTag").textContent = `ARM Status: ${arm.status || "pending"}`;

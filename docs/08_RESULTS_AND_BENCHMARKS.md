@@ -2,7 +2,7 @@
 
 > **What is this file?** Auto-generated benchmark report produced by `tools/gen_docs.py` strictly from measured JSON artifacts in `reports/` and `golden/results.json` (unmeasured board metrics remain explicitly marked `pending`).
 
-Generated at: `2026-12-19 14:03:29 UTC`
+Generated at: `2026-12-19 14:26:53 UTC`
 
 ---
 
@@ -15,6 +15,7 @@ Generated at: `2026-12-19 14:03:29 UTC`
 | Simulation summary | `reports/sim/summary.json` | `2026-12-19 14:02:30 UTC` | primary |
 | MAC vs Bit-Serial | `reports/mac_vs_bitserial.json` | `2026-12-19 14:03:14 UTC` | primary |
 | HIL verification | `reports/hil.json` | `2026-12-19 14:03:16 UTC` | primary |
+| On-board ARM UART | `reports/arm_uart_measured.json` | `2026-12-19 14:26:34 UTC` | primary |
 
 ---
 
@@ -86,5 +87,5 @@ Generated at: `2026-12-19 14:03:29 UTC`
 
 | Mode | **FPGA** (`Field-Programmable Gate Array`) **PL** (`Programmable Logic`) Compute Latency (`100 MHz`) | **ARM** (`Advanced RISC Machine`) Cortex-A9 C Baseline (On-Board **USB-UART** [`Universal Serial Bus to Universal Asynchronous Receiver-Transmitter`]) | Measured Speedup (ARM / PL) |
 |---|---|---|---|
-| **8-bit (`W8A8`)** | `185.44 us` (`18,544` cyc, Simulation / Deterministic) | `pending (awaiting physical ZedBoard USB-UART capture)` | `pending` |
-| **4-bit (`W4A4`)** | `93.12 us` (`9,312` cyc, Simulation / Deterministic) | `pending (awaiting physical ZedBoard USB-UART capture)` | `pending` |
+| **8-bit (`W8A8`)** | `185.44 us` (`18,544` cyc, Simulation / Deterministic) | `63.85 us` | `0.33x` |
+| **4-bit (`W4A4`)** | `93.12 us` (`9,312` cyc, Simulation / Deterministic) | `63.84 us` | `0.65x` |

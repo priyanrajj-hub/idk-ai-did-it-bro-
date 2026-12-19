@@ -30,5 +30,5 @@
 ## 4. PL Accelerator vs. ARM Cortex-A9 C Baseline
 | Mode | PL Compute Latency | ARM Cortex-A9 C Baseline Latency | Measured Speedup (ARM / PL) |
 |---|---|---|---|
-| **8-bit (`W8A8`)** | 185.44 us (18,544 cyc @ 100 MHz) | pending (awaiting physical ZedBoard UART capture) | pending (awaiting physical ZedBoard UART capture) |
-| **4-bit (`W4A4`)** | 93.12 us (9,312 cyc @ 100 MHz) | pending (awaiting physical ZedBoard UART capture) | pending (awaiting physical ZedBoard UART capture) |
+| **8-bit (`W8A8`)** | 185.44 us (18,544 cyc @ 100 MHz) | 63.85 us | 0.33x |
+| **4-bit (`W4A4`)** | 93.12 us (9,312 cyc @ 100 MHz) | 63.84 us | 0.65x |

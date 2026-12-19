@@ -1,6 +1,6 @@
 # PS 4 Final Verification & Compliance Report
 
-> **What is this file?** Machine-verified compliance report generated at `2026-12-19 14:03:32 UTC` directly from `golden/results.json`, `reports/summary.json`, `reports/sim/summary.json`, `reports/mac_vs_bitserial.json`, and `reports/hil.json`.
+> **What is this file?** Machine-verified compliance report generated at `2026-12-19 14:26:57 UTC` directly from `golden/results.json`, `reports/summary.json`, `reports/sim/summary.json`, `reports/mac_vs_bitserial.json`, and `reports/hil.json`.
 
 ## 1. Automated Gate Summary
 
