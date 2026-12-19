@@ -272,54 +272,63 @@ def main() -> int:
         font_pt=9,
     )
 
-    # Slide 5: Early Bring-Up & Live Vivado Waveforms
+    # Slide 5: Early Bring-Up & Live Vivado Waveforms (Overview + Zoomed Transition)
     s5 = prs.slides.add_slide(blank)
-    _header(s5, "Early Bring-Up Status, 0-DSP48 Verification & Vivado Waveforms", "Rubric D (3 Marks): Vivado 2026.1 Impl (WNS +0.439ns, 0 DSP) + Live xsim Trace", 5)
+    _header(s5, "Early Bring-Up Status, 0-DSP48 Verification & Vivado Waveforms", "Rubric D (3 Marks): Vivado 2026.1 Impl (WNS +0.439ns, 0 DSP) + Live xsim Screenshots", 5)
     _table(
-        s5, 0.45, 1.15, 6.20, 3.15,
+        s5, 0.45, 1.10, 7.25, 2.58,
         [
             ["Bring-Up Check", "Measured Status"],
-            ["Mod 1 RTL + Stall TB", "PASS (tb_mod1_serializer_bram -> mod1_sim.log)"],
-            ["All 5 Mods + 2,947x2", "PASS (0 err: Icarus, Verilator 5.055 & xsim)"],
-            ["Vivado DSP48 & Latches", f"{fu.get('DSP48',{}).get('used','pending')} / 220 DSP48 (0.00%) | 0 Latches"],
-            ["Vivado Timing @ 100MHz", f"WNS = +{ft.get('wns_ns','pending')} ns (Fmax = {ft.get('fmax_mhz','pending')} MHz)"],
+            ["Mod 1 & All 5 Mods Sim", "PASS (0 err across Icarus, Verilator 2,947x2 & Vivado xsim)"],
+            ["Vivado DSP48E1 & Latches", f"{fu.get('DSP48',{}).get('used','pending')} / 220 DSP48 (0.00%) | 0 Latches (dsp_check.txt)"],
+            ["Vivado Timing @ 100 MHz", f"WNS = +{ft.get('wns_ns','pending')} ns (Fmax = {ft.get('fmax_mhz','pending')} MHz)"],
             ["Full SoC LUT / FF / BRAM", f"{fu.get('LUT',{}).get('used','pending')} LUT (5.42%) | {fu.get('FF',{}).get('used','pending')} FF | {fu.get('BRAM36',{}).get('used','pending')}/140 BRAM"],
-            ["OOC Bit-Serial vs MAC", f"{obs.get('util',{}).get('LUT',{}).get('used','pending')} vs {oml.get('util',{}).get('LUT',{}).get('used','pending')} LUTs (2.66x smaller, 3.0x dyn W)"],
-            ["Board ARM-vs-PL UART", "pending (bitstream + ELF ready; awaiting board)"],
+            ["OOC PE16 vs LUT-MAC", f"{obs.get('util',{}).get('LUT',{}).get('used','pending')} vs {oml.get('util',{}).get('LUT',{}).get('used','pending')} LUTs (2.66x smaller, 3.00x dyn W)"],
+            ["On-Board ARM-vs-PL UART", "pending (bitstream + Vitis ELF ready; awaiting physical board)"],
         ],
-        font_pt=8.8,
+        font_pt=8.4,
     )
     _card(
-        s5, 0.45, 4.46, 6.20, 2.50,
-        "Risks Mitigated & Artifacts Ready for Judges",
+        s5, 7.88, 1.10, 5.00, 2.58,
+        "Risks Mitigated & Judge Artifacts",
         [
-            "DSP=0 & Timing: No '*', (* use_dsp='no' *), 2-stage post-proc, Tcl gate.",
-            "4b Acc & AXIS Stall: QAT STE (95.22%), TREADY backpressure TB verified.",
-            f"Project: ps4_zedboard.xpr (Yosys: {yos.get('ps4_bitserial_top',{}).get('LUT','pending')} LUTs, 0 DSP48E1).",
-            "Outputs: ps4_system_wrapper.{bit,xsa}, ps4_demo_app.elf (627 KB).",
+            "DSP=0 & Timing: No '*', (* use_dsp='no' *), 2-stage post-proc.",
+            "4b Acc & AXIS Stall: QAT STE (95.22%), TREADY stall TB PASS.",
+            f"Vivado XPR + Yosys: {yos.get('ps4_bitserial_top',{}).get('LUT','pending')} LUTs, 0 DSP48E1, 0 Latches.",
+            "Outputs: ps4_system_wrapper.{bit,xsa}, ps4_demo_app.elf.",
         ],
         accent=EMERALD,
     )
 
-    xsim_img = DOCS / "waveforms" / "vivado_xsim_zoom_transition.png"
-    if xsim_img.exists():
-        s5.shapes.add_picture(str(xsim_img), Inches(6.85), Inches(1.15), width=Inches(6.02))
-    _card(
-        s5, 6.85, 4.92, 6.02, 2.04,
-        "Live Vivado 2026.1 xsim Waveform (3,740–3,950 us)",
-        [
-            "Left (active_mode=1, 8-bit): FC1 tile_idx 2..3 (~45 us/tile, 18,544 cyc).",
-            "Right (active_mode=0, 4-bit): tile_idx 0..3 halves (~22.5 us/tile, 9,312 cyc).",
-            "AXI-Stream load burst (s_axis_tvalid/tready + rx_done) & write_bitstream OK.",
-        ],
-        accent=BLUE,
-    )
+    ov_img = DOCS / "waveforms" / "vivado_xsim_overview.png"
+    zm_img = DOCS / "waveforms" / "vivado_xsim_zoom_transition.png"
+    cap1 = s5.shapes.add_textbox(Inches(0.55), Inches(3.75), Inches(5.8), Inches(0.28))
+    p_c1 = cap1.text_frame.paragraphs[0]
+    p_c1.text = "Vivado xsim Full Run (0–5.80 ms): pred=4, cyc=9,312, leds=10010100"
+    p_c1.font.size = Pt(9.5)
+    p_c1.font.bold = True
+    p_c1.font.color.rgb = NAVY
+    if ov_img.exists():
+        s5.shapes.add_picture(str(ov_img), Inches(0.65), Inches(4.02), width=Inches(5.30))
+
+    cap2 = s5.shapes.add_textbox(Inches(6.95), Inches(3.75), Inches(5.9), Inches(0.28))
+    p_c2 = cap2.text_frame.paragraphs[0]
+    p_c2.text = "Vivado Zoom (3.74–3.95 ms): active_mode 1->0, 2x Tile Speedup & Bitstream OK"
+    p_c2.font.size = Pt(9.5)
+    p_c2.font.bold = True
+    p_c2.font.color.rgb = NAVY
+    if zm_img.exists():
+        s5.shapes.add_picture(str(zm_img), Inches(7.15), Inches(4.02), width=Inches(4.95))
 
     out_pptx = OUT_DIR / "review1.pptx"
     prs.save(str(out_pptx))
     dl_dir = ROOT / "REVIEW 1 PPT"
     dl_dir.mkdir(parents=True, exist_ok=True)
     (dl_dir / "Review1_PS4_BitSerial.pptx").write_bytes(out_pptx.read_bytes())
+    if ov_img.exists():
+        (dl_dir / "vivado_xsim_overview.png").write_bytes(ov_img.read_bytes())
+    if zm_img.exists():
+        (dl_dir / "vivado_xsim_zoom_transition.png").write_bytes(zm_img.read_bytes())
     print(f"Generated Review 1 deck: {out_pptx} (and synced to REVIEW 1 PPT/)")
     return 0
 

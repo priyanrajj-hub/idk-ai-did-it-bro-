@@ -217,12 +217,15 @@ def main() -> int:
     # ------------------------------------------------------------------
     s3 = prs.slides.add_slide(blank)
     _add_header(s3, "Simulation Waveforms & Bit-Exact Verification", "All 5 Unit TBs + AXI-Stream Stall Tests + Full 2,947-Sample Both-Mode Verification", 3)
-    w1 = DOCS / "waveforms" / "waveform_zoom_detail.png"
+    w1 = DOCS / "waveforms" / "vivado_xsim_overview.png"
     w2 = DOCS / "waveforms" / "vivado_xsim_zoom_transition.png"
+    w3 = DOCS / "waveforms" / "waveform_zoom_detail.png"
     if w1.exists():
-        s3.shapes.add_picture(str(w1), Inches(0.45), Inches(1.22), width=Inches(6.85))
+        s3.shapes.add_picture(str(w1), Inches(0.45), Inches(1.16), width=Inches(4.05))
     if w2.exists():
-        s3.shapes.add_picture(str(w2), Inches(7.45), Inches(1.12), width=Inches(5.40))
+        s3.shapes.add_picture(str(w2), Inches(4.65), Inches(1.16), width=Inches(3.85))
+    if w3.exists():
+        s3.shapes.add_picture(str(w3), Inches(8.65), Inches(1.28), width=Inches(4.25))
     _add_table(
         s3, 0.45, 4.45, 12.45, 2.50,
         [
