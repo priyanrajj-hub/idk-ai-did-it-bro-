@@ -1,7 +1,7 @@
 # PS 4: MAC-Free Bit-Serial Neural Computation Engine (Digilent ZedBoard)
 
-> **LIVE END-TO-END STUDIO APP:** `python3 app/server.py --port 8080` &rarr; `http://127.0.0.1:8080`  
-> **LIVE VERCEL JUDGE Q&A RAG:** https://ps4-judge-rag.vercel.app (`judge_rag/`)  
+> **LIVE VERCEL END-TO-END APPLICATION:** https://ps4-judge-rag.vercel.app (`judge_rag/` — Interactive Architecture, Live Bit-Serial HW+SW Inference, Chrome WebSerial ZedBoard UART, 2,947-Sample Confusion Matrices, Vivado/Yosys Proof & Judge RAG)  
+> **LOCAL VERILATOR RTL + C STUDIO:** `python3 app/server.py --port 8080` &rarr; `http://127.0.0.1:8080`  
 > **Team Members:** PRIYANRAJ J (`CCE25020`), MAHADEVAN MS (`CCE25004`) — Zed Rush (19–20 Dec 2026)
 
 ---

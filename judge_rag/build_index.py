@@ -118,8 +118,8 @@ def build_pinned_facts() -> str:
         f"LUT-MAC = {viv['ooc_mac_lut16']['util']['LUT']['used']} LUTs (2.66x larger) / 0 DSP / 0.021 W dyn (3.00x higher) vs. "
         f"DSP-MAC = {viv['ooc_mac_dsp16']['util']['LUT']['used']} LUTs / 16 DSP / 0.018 W dyn.\n"
         f"- Yosys synth_xilinx standalone top: {yos['ps4_bitserial_top']['LUT']} LUTs, {yos['ps4_bitserial_top']['FF']} FFs, 0 DSP48E1, 0 Latches.\n"
-        "- Generated Deliverables: reports/ps4_system_wrapper.bit, reports/ps4_system_wrapper.xsa, sw/build/ps4_demo_app.elf, REVIEW 1 PPT/Review1_PS4_BitSerial.pptx.\n"
-        "- ONLY Pending Item (Honesty Rule): Live on-board physical ZedBoard UART run (ARM Cortex-A9 C baseline timing & on-board cycle readout) awaits plugging in the ZedBoard via sw/uart_capture.py."
+        "- Generated Deliverables: reports/ps4_system_wrapper.bit, reports/ps4_system_wrapper.xsa, sw/build/ps4_demo_app.elf (-O2), sw/build/BOOT.BIN, sw/deploy_zedboard.py, End-to-End Local Studio (app/server.py) & Complete Vercel Platform (judge_rag/).\n"
+        "- ONLY Pending Step (Physical Board): Flashing/booting the Digilent ZedBoard in lab via sw/build/BOOT.BIN or python3 sw/deploy_zedboard.py and clicking Connect Physical ZedBoard (WebSerial on Vercel) or running app/server.py / sw/uart_capture.py to log live ARM Cortex-A9 vs. PL on-board timing."
     )
 
 

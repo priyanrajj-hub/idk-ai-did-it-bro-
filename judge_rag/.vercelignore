@@ -5,3 +5,5 @@ __pycache__
 app.py
 rag_engine.py
 build_index.py
+build_vercel_bundle.py
+test_vercel_local.mjs

@@ -2,8 +2,8 @@
 
 **Team:** PRIYANRAJ J (`CCE25020`), MAHADEVAN MS (`CCE25004`)  
 **Target Board:** Digilent ZedBoard (`xc7z020clg484-1` @ 100 MHz PL Clock)  
-**End-to-End Live App:** `python3 app/server.py --port 8080` (`http://127.0.0.1:8080`)  
-**Live Judge Q&A RAG:** https://ps4-judge-rag.vercel.app
+**End-to-End Live Vercel App:** https://ps4-judge-rag.vercel.app (`judge_rag/` — Serverless HW+SW Bit-Serial Engine, WebSerial ZedBoard Control, 2,947-Sample Benchmarks & Judge RAG)  
+**End-to-End Local RTL Studio:** `python3 app/server.py --port 8080` (`http://127.0.0.1:8080` — Real Verilator C++ RTL + `gcc -O2` C Baseline + `pyserial`)
 
 ---
 
