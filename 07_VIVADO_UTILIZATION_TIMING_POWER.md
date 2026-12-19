@@ -52,3 +52,15 @@ All user specified timing constraints are met.
 | `mac_baseline_dsp` (ref only) | `2` | `0` | `0` | `0` | `16` | **`0`** |
 
 Raw reports: [`reports/utilization.rpt`](reports/utilization.rpt), [`reports/timing_summary.rpt`](reports/timing_summary.rpt), [`reports/power.rpt`](reports/power.rpt), [`reports/drc.rpt`](reports/drc.rpt), [`reports/methodology.rpt`](reports/methodology.rpt).
+
+---
+
+## 4. Live Vivado 2026.1 GUI Screenshots (Floorplan, Timing & Power)
+
+| Implemented Device Floorplan & Timing (`WNS +1.413 ns`) | Power Summary (`1.757 W` Total, `PS7 = 1.539 W`) |
+|---|---|
+| ![Vivado Implemented Device Floorplan and Timing Summary](docs/screenshots/16_vivado_impl_device_timing_1413ns.png) | ![Vivado Power Summary 1.757 W](docs/screenshots/19_vivado_power_summary_1757w.png) |
+
+| Combined `DSP48 = 0 / 220` + Timing Proof |
+|---|
+| ![Vivado DSP48 0/220 and Timing Summary](docs/screenshots/18_vivado_dsp0_and_timing_combined.png) |

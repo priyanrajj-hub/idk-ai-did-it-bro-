@@ -34,3 +34,11 @@
 - Full detailed proof: [`proofs/01_rule_zero_dsp48_proof.md`](proofs/01_rule_zero_dsp48_proof.md) and [`reports/dsp_check.txt`](reports/dsp_check.txt).
 
 *(Comparison core [`rtl/mac_baseline_ref.v`](rtl/mac_baseline_ref.v) is strictly **out-of-context only** and is **never** included in the ZedBoard bitstream.)*
+
+---
+
+## 3. Live Vivado 2026.1 GUI Proof (`DSPs = 0 / 220` + `WNS +1.413 ns`)
+
+![Vivado 2026.1 DSP 0/220 and Timing Summary Combined Proof](docs/screenshots/18_vivado_dsp0_and_timing_combined.png)
+
+![Vivado 2026.1 Synth Utilization DSP 0/220 and Reports Panel](docs/screenshots/17_vivado_synth_dsp0_reports.png)

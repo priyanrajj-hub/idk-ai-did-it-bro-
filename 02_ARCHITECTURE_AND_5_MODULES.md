@@ -4,6 +4,9 @@ This design runs a **561 → 64 (ReLU) → 6 Multi-Layer Perceptron (MLP)** on t
 
 ![PS 4 System Architecture Block Diagram](docs/block_diagram.png)
 
+### Live Vivado 2026.1 Block Design (`ps4_system`)
+![Vivado 2026.1 Block Design with ps4_core_0, Zynq PS7, AXI-DMA, SmartConnect and AXI GPIO](docs/screenshots/15_vivado_block_design_ps4_system.png)
+
 ---
 
 ## The 5 Mandatory PL Modules (`rtl/`)

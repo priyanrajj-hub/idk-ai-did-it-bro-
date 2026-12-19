@@ -16,3 +16,9 @@
 | 12 | [12_vivado_xsim_zoom_fit_bottom.png](12_vivado_xsim_zoom_fit_bottom.png) | 12:42 PM - Zoom Fit 0-5.804 ms bottom (busy, layer_sel, done_pulse, pred_class, leds) |
 | 13 | [13_vivado_xsim_zoom_fit_cursor.png](13_vivado_xsim_zoom_fit_cursor.png) | 12:42 PM - Zoom Fit 0-5.804 ms with cursor at 1.3745 ms |
 | 14 | [14_vivado_xsim_zoomed_2x_transition.png](14_vivado_xsim_zoomed_2x_transition.png) | 12:44 PM - Zoomed 3.74-3.95 ms 8b->4b mode switch (45us -> 22.5us/tile) & AXIS burst |
+| 15 | [15_vivado_block_design_ps4_system.png](15_vivado_block_design_ps4_system.png) | Vivado 2026.1 Block Design (`ps4_system`): `ps7_0`, `axi_dma_0`, `axi_smc`, `axi_gpio_0`, `rst_ps7_0_100M`, `ps4_core_0` |
+| 16 | [16_vivado_impl_device_timing_1413ns.png](16_vivado_impl_device_timing_1413ns.png) | Implemented Device Floorplan (`xc7z020clg484-1`) + Timing Summary (`WNS +1.413 ns`, `TNS 0.000 ns`, `WHS +0.030 ns`, `0` failing endpoints) |
+| 17 | [17_vivado_synth_dsp0_reports.png](17_vivado_synth_dsp0_reports.png) | Vivado Synth Utilization (`DSPs = 0 / 220, 0.00%`) + Reports pane |
+| 18 | [18_vivado_dsp0_and_timing_combined.png](18_vivado_dsp0_and_timing_combined.png) | Combined Vivado proof: `DSPs = 0 / 220 (0.00%)` AND `WNS +1.413 ns / WHS +0.030 ns` in one screenshot |
+| 19 | [19_vivado_power_summary_1757w.png](19_vivado_power_summary_1757w.png) | Vivado Power Summary: `1.757 W` total (`1.610 W` dynamic, `0.147 W` static, `PS7 1.539 W`, `BRAM 0.043 W`) |
+| 20 | [20_vivado_hw_manager_programmed.png](20_vivado_hw_manager_programmed.png) | Vivado Hardware Manager (`Digilent/210248B77DE3` Open, `xc7z020_1` -> **`Programmed`**) |

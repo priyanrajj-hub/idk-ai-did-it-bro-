@@ -41,6 +41,9 @@ Physical ZedBoard (`CH0A11217`, `xc7z020clg484-1` @ `100 MHz`) running **`releas
 |---|---|
 | ![MIO jumpers and J17 PROG](docs/board_evidence/03_zedboard_mio_jumpers_j17_prog.jpg) | ![Bench wiring](docs/board_evidence/04_zedboard_laptop_bench_wiring.jpg) |
 
+### Vivado 2026.1 Hardware Manager — `xc7z020_1` Programmed Live (`210248B77DE3`)
+![Vivado Hardware Manager xc7z020_1 Programmed](docs/screenshots/20_vivado_hw_manager_programmed.png)
+
 ---
 
 ## 4. Live UART (`COM14`, `115200 8N1`) & Chrome WebSerial Captures
