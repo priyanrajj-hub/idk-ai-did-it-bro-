@@ -4,12 +4,11 @@ __pycache__/
 .pytest_cache/
 golden/data/
 
-# Simulation & waveform build artifacts (keep final docs/waveforms PNG/VCD excerpts explicitly)
+# Simulation & waveform build artifacts (keep final docs/waveforms PNG/GTKW/WCFG; VCDs regenerate cleanly via tb/run_sims.py)
 tb/build/
 *.vvp
 *.vcd
 *.wdb
-!docs/waveforms/*.vcd
 sim_build/
 obj_dir/
 
@@ -24,12 +23,15 @@ vivado_pid*.debug
 xsim.dir/
 webtalk*
 
-# Bare-metal ELF binaries/objects
+# Bare-metal ELF binaries/objects & compiled app binaries
 sw/build/
+app/bin/
 *.o
 *.elf
 *.bit
 *.xsa
+*.bin
+BOOT.BIN
 
 # Local secrets & Vercel CLI state (NEVER commit API keys or link metadata)
 .env

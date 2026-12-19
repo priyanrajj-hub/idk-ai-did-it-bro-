@@ -1,19 +1,32 @@
 """
-Generate Vitis 2026.1 bare-metal ARM Cortex-A9 platform + application ELF from Vivado XSA.
-Supports Vitis 2026.1 Unified Python CLI (`vitis -s`).
+Generate Vitis 2026.1 bare-metal ARM Cortex-A9 platform + application ELF + SD-card BOOT.BIN
+from Vivado XSA (reports/ps4_system_wrapper.xsa) and bitstream (reports/ps4_system_wrapper.bit).
+Works seamlessly from both Windows Python and WSL Linux.
 """
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VITIS_BAT = Path(r"E:\2026.1\Vitis\bin\vitis.bat")
 XSA_PATH = ROOT / "reports" / "ps4_system_wrapper.xsa"
+BIT_PATH = ROOT / "reports" / "ps4_system_wrapper.bit"
 SW_BUILD_DIR = ROOT / "sw" / "build"
+
+if os.name == "nt":
+    VITIS_BAT = Path(r"E:\2026.1\Vitis\bin\vitis.bat")
+    BOOTGEN_EXE = Path(r"E:\2026.1\Vitis\bin\bootgen.bat")
+    WIN_STAGE = Path(r"C:\ps4_vitis_stage")
+    WIN_WS = Path(r"C:\ps4_vitis_ws")
+else:
+    VITIS_BAT = Path("/mnt/e/2026.1/Vitis/bin/vitis.bat")
+    BOOTGEN_EXE = Path("/mnt/e/2026.1/Vitis/bin/bootgen.bat")
+    WIN_STAGE = Path("/mnt/c/ps4_vitis_stage")
+    WIN_WS = Path("/mnt/c/ps4_vitis_ws")
 
 
 VITIS_SCRIPT_TEMPLATE = r'''
@@ -48,12 +61,27 @@ app = client.create_app_component(
 )
 app = client.get_component(name="ps4_demo_app")
 app.import_files(from_loc=sw_dir, files=["main.c", "model_data.h"], dest_dir_in_cmp="src")
+
+# Enable -O2 optimization for honest ARM Cortex-A9 C baseline benchmarking
+try:
+    app.set_app_config(key="USER_COMPILE_OPTIMIZATION_LEVEL", values="-O2")
+    print("VITIS_OPT_LEVEL=-O2")
+except Exception as exc:
+    print("VITIS_OPT_WARN:", exc)
+    try:
+        app.set_app_config(key="USER_COMPILE_OTHER_FLAGS", values="-O2")
+    except Exception:
+        pass
+
 app.build()
 
-# Also copy generated xparameters.h for auditability
 xparam_candidates = list(Path(ws, "ps4_zed_plat").rglob("xparameters.h"))
 if xparam_candidates:
     shutil.copy2(xparam_candidates[0], r"{xparam_out}")
+
+fsbl_candidates = list(Path(ws, "ps4_zed_plat").rglob("fsbl.elf"))
+if fsbl_candidates:
+    shutil.copy2(fsbl_candidates[0], r"{fsbl_out}")
 
 elf_src = os.path.join(ws, "ps4_demo_app", "build", "ps4_demo_app.elf")
 if not os.path.exists(elf_src):
@@ -65,7 +93,7 @@ vitis.dispose()
 
 
 def _short_path(p: Path) -> str:
-    if sys.platform != "win32":
+    if os.name != "nt":
         return str(p)
     import ctypes
     buf = ctypes.create_unicode_buffer(512)
@@ -82,53 +110,108 @@ def main() -> int:
         return 1
 
     SW_BUILD_DIR.mkdir(parents=True, exist_ok=True)
-    # Use fresh nonexistent space-free temp dirs for Vitis 2026.1 compatibility on Windows
-    ws_dir = Path(r"C:\ps4_vitis_ws")
-    stage_dir = Path(r"C:\ps4_vitis_stage")
-    shutil.rmtree(ws_dir, ignore_errors=True)
-    shutil.rmtree(stage_dir, ignore_errors=True)
-    (stage_dir / "src").mkdir(parents=True, exist_ok=True)
+    shutil.rmtree(WIN_WS, ignore_errors=True)
+    shutil.rmtree(WIN_STAGE, ignore_errors=True)
+    (WIN_STAGE / "src").mkdir(parents=True, exist_ok=True)
 
-    stage_xsa = stage_dir / "ps4_system_wrapper.xsa"
+    stage_xsa = WIN_STAGE / "ps4_system_wrapper.xsa"
     shutil.copy2(XSA_PATH, stage_xsa)
-    shutil.copy2(ROOT / "sw" / "main.c", stage_dir / "src" / "main.c")
-    shutil.copy2(ROOT / "sw" / "model_data.h", stage_dir / "src" / "model_data.h")
+    shutil.copy2(ROOT / "sw" / "main.c", WIN_STAGE / "src" / "main.c")
+    shutil.copy2(ROOT / "sw" / "model_data.h", WIN_STAGE / "src" / "model_data.h")
 
-    vitis_py = SW_BUILD_DIR / "vitis_build.py"
-    elf_out = SW_BUILD_DIR / "ps4_demo_app.elf"
-    xparam_out = SW_BUILD_DIR / "xparameters.h"
+    stage_out_elf = WIN_STAGE / "ps4_demo_app.elf"
+    stage_out_fsbl = WIN_STAGE / "fsbl.elf"
+    stage_out_xparam = WIN_STAGE / "xparameters.h"
+    vitis_py = WIN_STAGE / "vitis_build.py"
+
     vitis_py.write_text(
         VITIS_SCRIPT_TEMPLATE.format(
-            ws_dir=str(ws_dir),
-            xsa_path=str(stage_xsa),
-            sw_dir=str(stage_dir / "src"),
-            elf_out=str(elf_out),
-            xparam_out=str(xparam_out),
+            ws_dir=r"C:\ps4_vitis_ws",
+            xsa_path=r"C:\ps4_vitis_stage\ps4_system_wrapper.xsa",
+            sw_dir=r"C:\ps4_vitis_stage\src",
+            elf_out=r"C:\ps4_vitis_stage\ps4_demo_app.elf",
+            fsbl_out=r"C:\ps4_vitis_stage\fsbl.elf",
+            xparam_out=r"C:\ps4_vitis_stage\xparameters.h",
         ),
         encoding="utf-8",
     )
 
     try:
         print(f"[sw] Running Vitis 2026.1 headless build from {XSA_PATH.name} ...")
-        proc = subprocess.run(
-            [str(VITIS_BAT), "-s", _short_path(vitis_py)],
-            cwd=str(ROOT),
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        if os.name == "nt":
+            proc = subprocess.run(
+                [str(VITIS_BAT), "-s", _short_path(vitis_py)],
+                cwd=str(ROOT),
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        else:
+            proc = subprocess.run(
+                ["cmd.exe", "/c", r"E:\2026.1\Vitis\bin\vitis.bat -s C:\ps4_vitis_stage\vitis_build.py"],
+                cwd="/mnt/c",
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
         (ROOT / "reports" / "vitis_sw_build.log").write_text(
             proc.stdout + "\n" + proc.stderr, encoding="utf-8"
         )
-        if proc.returncode != 0 or not elf_out.exists():
-            print(proc.stdout[-2000:])
-            print(proc.stderr[-2000:], file=sys.stderr)
+        if proc.returncode != 0 or not stage_out_elf.exists():
+            print(proc.stdout[-2500:])
+            print(proc.stderr[-2500:], file=sys.stderr)
             return proc.returncode or 1
+
+        elf_out = SW_BUILD_DIR / "ps4_demo_app.elf"
+        xparam_out = SW_BUILD_DIR / "xparameters.h"
+        fsbl_out = SW_BUILD_DIR / "fsbl.elf"
+        shutil.copy2(stage_out_elf, elf_out)
+        if stage_out_xparam.exists():
+            shutil.copy2(stage_out_xparam, xparam_out)
+        if stage_out_fsbl.exists():
+            shutil.copy2(stage_out_fsbl, fsbl_out)
+        shutil.copy2(vitis_py, SW_BUILD_DIR / "vitis_build.py")
+
         print(f"[sw] Bare-metal ARM ELF built: {elf_out} ({elf_out.stat().st_size} bytes)")
+
+        # Generate SD-card BOOT.BIN using bootgen if FSBL & bitstream are available
+        if fsbl_out.exists() and BIT_PATH.exists() and BOOTGEN_EXE.exists():
+            shutil.copy2(BIT_PATH, WIN_STAGE / "ps4_system_wrapper.bit")
+            bif = WIN_STAGE / "ps4_boot.bif"
+            bif.write_text(
+                "the_ROM_image:\n{\n  [bootloader]fsbl.elf\n  ps4_system_wrapper.bit\n  ps4_demo_app.elf\n}\n",
+                encoding="utf-8",
+            )
+            if os.name == "nt":
+                b_proc = subprocess.run(
+                    [str(BOOTGEN_EXE), "-arch", "zynq", "-image", "ps4_boot.bif", "-w", "-o", "BOOT.BIN"],
+                    cwd=str(WIN_STAGE),
+                    stdin=subprocess.DEVNULL,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+            else:
+                b_proc = subprocess.run(
+                    ["cmd.exe", "/c", r"cd /d C:\ps4_vitis_stage && E:\2026.1\Vitis\bin\bootgen.bat -arch zynq -image ps4_boot.bif -w -o BOOT.BIN"],
+                    cwd="/mnt/c",
+                    stdin=subprocess.DEVNULL,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+            if b_proc.returncode == 0 and (WIN_STAGE / "BOOT.BIN").exists():
+                shutil.copy2(WIN_STAGE / "BOOT.BIN", SW_BUILD_DIR / "BOOT.BIN")
+                shutil.copy2(bif, SW_BUILD_DIR / "ps4_boot.bif")
+                print(f"[sw] SD-card BOOT.BIN built: {SW_BUILD_DIR / 'BOOT.BIN'} ({(SW_BUILD_DIR / 'BOOT.BIN').stat().st_size} bytes)")
+            else:
+                print(f"[sw] Warning: bootgen failed:\n{b_proc.stdout}\n{b_proc.stderr}")
         return 0
     finally:
-        shutil.rmtree(ws_dir, ignore_errors=True)
-        shutil.rmtree(stage_dir, ignore_errors=True)
+        shutil.rmtree(WIN_WS, ignore_errors=True)
+        shutil.rmtree(WIN_STAGE, ignore_errors=True)
 
 
 if __name__ == "__main__":

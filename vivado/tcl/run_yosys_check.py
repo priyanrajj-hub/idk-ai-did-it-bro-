@@ -11,12 +11,15 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-YOSYS_EXE = Path(
-    r"C:\Users\PRIYANRAJ J\.gemini\antigravity\tools\oss-cad-suite\bin\yosys.exe"
+YOSYS_EXE = (
+    Path(r"C:\Users\PRIYANRAJ J\.gemini\antigravity\tools\oss-cad-suite\bin\yosys.exe")
+    if os.name == "nt"
+    else Path("/mnt/c/Users/PRIYANRAJ J/.gemini/antigravity/tools/oss-cad-suite/bin/yosys.exe")
 )
 
 
@@ -24,14 +27,20 @@ def _run_yosys(script_text: str, cwd: Path) -> str:
     ys_file = ROOT / "tb" / "build" / "yosys_tmp.ys"
     ys_file.parent.mkdir(parents=True, exist_ok=True)
     ys_file.write_text(script_text, encoding="utf-8")
-    exe = str(YOSYS_EXE) if YOSYS_EXE.exists() else "yosys"
+    native_ys = shutil.which("yosys")
+    exe = native_ys if native_ys else (str(YOSYS_EXE) if YOSYS_EXE.exists() else "yosys")
     env = os.environ.copy()
-    oss_root = YOSYS_EXE.parent.parent
-    env["PATH"] = f"{oss_root / 'bin'};{oss_root / 'lib'};" + env.get("PATH", "")
+    if YOSYS_EXE.exists() and not native_ys:
+        oss_root = YOSYS_EXE.parent.parent
+        sep = ";" if os.name == "nt" else ":"
+        env["PATH"] = f"{oss_root / 'bin'}{sep}{oss_root / 'lib'}{sep}" + env.get("PATH", "")
+        if os.name != "nt":
+            env["WSLENV"] = (env.get("WSLENV", "") + ":PATH/l").lstrip(":")
     proc = subprocess.run(
         [exe, "-s", str(ys_file)],
         cwd=str(cwd),
         env=env,
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         check=False,

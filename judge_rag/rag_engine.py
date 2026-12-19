@@ -165,7 +165,7 @@ class JudgeRAG:
             "generationConfig": {"temperature": 0.1, "maxOutputTokens": 420},
         }).encode("utf-8")
         hdrs = {"Content-Type": "application/json", "x-goog-api-key": key}
-        models = ("gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-flash-latest")
+        models = ("gemini-2.5-flash-lite", "gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-flash-latest")
         last_err: Exception | None = None
         for mdl in models:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{mdl}:generateContent"

@@ -95,12 +95,19 @@ def _win_short_path(p: Path) -> str:
 
 def run_verilator_2947() -> dict:
     """Compile RTL + tb/verilator_main.cpp with Verilator + g++ and verify ALL 2,947 vectors in 8b & 4b."""
-    verilator_bin = Path(r"C:\Users\PRIYANRAJ J\.gemini\antigravity\tools\oss-cad-suite\bin\verilator_bin.exe")
-    mingw_bin = Path(r"E:\2026.1\Vivado\tps\mingw\10.0.0\win64.o\nt\bin")
-    verilator_root = r"C:\Users\PRIYAN~1\.gemini\antigravity\tools\oss-cad-suite\share\verilator"
+    if os.name == "nt":
+        verilator_bin = Path(r"C:\Users\PRIYANRAJ J\.gemini\antigravity\tools\oss-cad-suite\bin\verilator_bin.exe")
+        mingw_bin = Path(r"E:\2026.1\Vivado\tps\mingw\10.0.0\win64.o\nt\bin")
+        verilator_root = r"C:\Users\PRIYAN~1\.gemini\antigravity\tools\oss-cad-suite\share\verilator"
+    else:
+        wsl_v = Path("/mnt/c/Users/PRIYANRAJ J/.gemini/antigravity/tools/oss-cad-suite/bin/verilator_bin.exe")
+        native_v = shutil.which("verilator_bin")
+        verilator_bin = Path(native_v) if native_v else wsl_v
+        verilator_root = "/mnt/c/Users/PRIYANRAJ J/.gemini/antigravity/tools/oss-cad-suite/share/verilator"
+        mingw_bin = Path("/usr/bin")
 
-    if not verilator_bin.exists() or not (mingw_bin / "g++.exe").exists():
-        raise RuntimeError("Verilator or MinGW g++ not found!")
+    if not verilator_bin.exists():
+        raise RuntimeError(f"Verilator binary not found at {verilator_bin}")
 
     obj_dir = BUILD_DIR / "verilator_obj"
     shutil.rmtree(obj_dir, ignore_errors=True)
@@ -108,8 +115,13 @@ def run_verilator_2947() -> dict:
     obj_dir_short = Path(_win_short_path(obj_dir.resolve()))
 
     env = os.environ.copy()
-    env["VERILATOR_ROOT"] = verilator_root
-    env["PATH"] = f"{mingw_bin};{verilator_bin.parent};" + env.get("PATH", "")
+    if os.name == "nt":
+        env["VERILATOR_ROOT"] = verilator_root
+        env["PATH"] = f"{mingw_bin};{verilator_bin.parent};" + env.get("PATH", "")
+    elif str(verilator_bin).endswith(".exe"):
+        win_vroot = r"C:\Users\PRIYAN~1\.gemini\antigravity\tools\oss-cad-suite\share\verilator"
+        env["VERILATOR_ROOT"] = win_vroot
+        env["WSLENV"] = (env.get("WSLENV", "") + ":VERILATOR_ROOT").lstrip(":")
 
     # Relative paths from tb/build/verilator_obj keep exact .v/.cpp extensions with zero spaces
     rtl_rel = [f"../../../{f}" for f in RTL_ALL]
@@ -133,50 +145,21 @@ def run_verilator_2947() -> dict:
     if rc != 0:
         raise RuntimeError(f"Verilator C++ generation failed:\n{gen_out}")
 
-    # 2. Compile generated C++ (prefer WSL g++ 11+ on Windows to avoid MinGW GCC 9.5 Verilator 5.055 ABI bug)
+    # 2. Compile generated C++ (use Linux g++ directly on WSL/Linux, or WSL g++ on Windows)
     vinc = Path(verilator_root) / "include"
-    use_wsl = (os.name == "nt") and (shutil.which("wsl") is not None)
-    if use_wsl:
-        def _to_wsl(p: Path | str) -> str:
-            s = str(p).replace("\\", "/")
-            if len(s) >= 2 and s[1] == ":":
-                return f"/mnt/{s[0].lower()}{s[2:]}"
-            return s
-
-        wsl_obj = _to_wsl(obj_dir)
-        wsl_vinc = _to_wsl(vinc)
-        wsl_main = _to_wsl(ROOT / "tb" / "verilator_main.cpp")
-        wsl_srcs = " ".join(f'"{_to_wsl(p)}"' for p in sorted(obj_dir.glob("*.cpp")))
-        wsl_exe = "/tmp/Vps4_bitserial_top_sim"
-        build_sh = (
-            f'set -e\n'
-            f'g++ -O3 -std=c++17 -faligned-new '
-            f'-DVERILATOR=1 -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TRACE=0 -DVM_TIMING=0 -DVM_DPI=0 '
-            f'-I"{wsl_obj}" -I"{wsl_vinc}" -I"{wsl_vinc}/vltstd" '
-            f'{wsl_srcs} "{wsl_vinc}/verilated.cpp" "{wsl_vinc}/verilated_threads.cpp" "{wsl_main}" '
-            f'-pthread -o "{wsl_exe}"\n'
-        )
-        t0 = time.perf_counter()
-        p_mk = subprocess.run(["wsl", "bash", "-s"], input=build_sh.encode("utf-8"), capture_output=True, check=False)
-        dt_mk = time.perf_counter() - t0
-        if p_mk.returncode != 0:
-            raise RuntimeError(f"Verilator WSL g++ compile failed:\n{p_mk.stdout.decode(errors='replace')}{p_mk.stderr.decode(errors='replace')}")
-
-        # 3. Execute full 2,947-sample x 2-mode verification inside golden/vectors
-        rc, sim_out, dt_sim = _run(
-            ["wsl", "--cd", str(ROOT / "golden" / "vectors"), wsl_exe],
-            ROOT,
-        )
-    else:
-        v_srcs = [str(p) for p in obj_dir.glob("*.cpp")] + [
+    if os.name != "nt":
+        gpp_exe = shutil.which("g++")
+        if not gpp_exe:
+            raise RuntimeError("g++ not found on Linux/WSL")
+        v_srcs = [str(p) for p in sorted(obj_dir.glob("*.cpp"))] + [
             str(vinc / "verilated.cpp"),
             str(vinc / "verilated_threads.cpp"),
             str(ROOT / "tb" / "verilator_main.cpp"),
         ]
-        exe_path = obj_dir / "Vps4_bitserial_top.exe"
+        exe_path = Path("/tmp/Vps4_bitserial_top_sim")
         cmd_gpp = [
-            str(mingw_bin / "g++.exe"),
-            "-O2",
+            gpp_exe,
+            "-O3",
             "-std=c++17",
             "-faligned-new",
             "-DVERILATOR=1",
@@ -192,10 +175,68 @@ def run_verilator_2947() -> dict:
         ] + v_srcs + ["-o", str(exe_path)]
         rc, mk_out, dt_mk = _run(cmd_gpp, ROOT, env=env)
         if rc != 0:
-            raise RuntimeError(f"Verilator C++ g++ compile failed:\n{mk_out}")
-
-        # 3. Execute full 2,947-sample x 2-mode verification inside golden/vectors
+            raise RuntimeError(f"Verilator g++ compile failed:\n{mk_out}")
         rc, sim_out, dt_sim = _run([str(exe_path)], ROOT / "golden" / "vectors", env=env)
+    else:
+        use_wsl = shutil.which("wsl") is not None
+        if use_wsl:
+            def _to_wsl(p: Path | str) -> str:
+                s = str(p).replace("\\", "/")
+                if len(s) >= 2 and s[1] == ":":
+                    return f"/mnt/{s[0].lower()}{s[2:]}"
+                return s
+
+            wsl_obj = _to_wsl(obj_dir)
+            wsl_vinc = _to_wsl(vinc)
+            wsl_main = _to_wsl(ROOT / "tb" / "verilator_main.cpp")
+            wsl_srcs = " ".join(f'"{_to_wsl(p)}"' for p in sorted(obj_dir.glob("*.cpp")))
+            wsl_exe = "/tmp/Vps4_bitserial_top_sim"
+            build_sh = (
+                f'set -e\n'
+                f'g++ -O3 -std=c++17 -faligned-new '
+                f'-DVERILATOR=1 -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TRACE=0 -DVM_TIMING=0 -DVM_DPI=0 '
+                f'-I"{wsl_obj}" -I"{wsl_vinc}" -I"{wsl_vinc}/vltstd" '
+                f'{wsl_srcs} "{wsl_vinc}/verilated.cpp" "{wsl_vinc}/verilated_threads.cpp" "{wsl_main}" '
+                f'-pthread -o "{wsl_exe}"\n'
+            )
+            t0 = time.perf_counter()
+            p_mk = subprocess.run(["wsl", "bash", "-s"], input=build_sh.encode("utf-8"), capture_output=True, check=False)
+            dt_mk = time.perf_counter() - t0
+            if p_mk.returncode != 0:
+                raise RuntimeError(f"Verilator WSL g++ compile failed:\n{p_mk.stdout.decode(errors='replace')}{p_mk.stderr.decode(errors='replace')}")
+            rc, sim_out, dt_sim = _run(
+                ["wsl", "--cd", str(ROOT / "golden" / "vectors"), wsl_exe],
+                ROOT,
+            )
+        else:
+            if not (mingw_bin / "g++.exe").exists():
+                raise RuntimeError("MinGW g++ not found!")
+            v_srcs = [str(p) for p in obj_dir.glob("*.cpp")] + [
+                str(vinc / "verilated.cpp"),
+                str(vinc / "verilated_threads.cpp"),
+                str(ROOT / "tb" / "verilator_main.cpp"),
+            ]
+            exe_path = obj_dir / "Vps4_bitserial_top.exe"
+            cmd_gpp = [
+                str(mingw_bin / "g++.exe"),
+                "-O2",
+                "-std=c++17",
+                "-faligned-new",
+                "-DVERILATOR=1",
+                "-DVM_COVERAGE=0",
+                "-DVM_SC=0",
+                "-DVM_TRACE=0",
+                "-DVM_TIMING=0",
+                "-DVM_DPI=0",
+                "-pthread",
+                f"-I{obj_dir}",
+                f"-I{vinc}",
+                f"-I{vinc / 'vltstd'}",
+            ] + v_srcs + ["-o", str(exe_path)]
+            rc, mk_out, dt_mk = _run(cmd_gpp, ROOT, env=env)
+            if rc != 0:
+                raise RuntimeError(f"Verilator C++ g++ compile failed:\n{mk_out}")
+            rc, sim_out, dt_sim = _run([str(exe_path)], ROOT / "golden" / "vectors", env=env)
 
     print(f"[verilator_2947_full] (build={dt_gen+dt_mk:.2f}s, sim={dt_sim:.2f}s) -> {sim_out.strip()}")
     if rc != 0 or "PASS:" not in sim_out or "FAIL:" in sim_out:
@@ -212,21 +253,68 @@ def run_verilator_2947() -> dict:
 
 
 def run_xsim_smoke() -> dict:
-    vivado_bin = Path(r"E:\2026.1\Vivado\bin")
-    xvlog = vivado_bin / "xvlog.bat"
-    xelab = vivado_bin / "xelab.bat"
-    xsim = vivado_bin / "xsim.bat"
+    if os.name == "nt":
+        vivado_bin = Path(r"E:\2026.1\Vivado\bin")
+        xvlog = vivado_bin / "xvlog.bat"
+        xelab = vivado_bin / "xelab.bat"
+        xsim = vivado_bin / "xsim.bat"
+    else:
+        vivado_bin = Path("/mnt/e/2026.1/Vivado/bin")
+        xvlog = vivado_bin / "xvlog.bat"
+        xelab = vivado_bin / "xelab.bat"
+        xsim = vivado_bin / "xsim.bat"
     if not xvlog.exists():
         print("[xsim] Vivado xvlog not found; skipping xsim.")
         return {"xsim": "SKIPPED"}
 
-    rc, out, _ = _run([str(xvlog), "-sv"] + [str(ROOT / f) for f in RTL_ALL + ["tb/tb_ps4_system.v"]], ROOT)
-    if rc != 0:
-        raise RuntimeError(f"xvlog failed:\n{out}")
-    rc, out, _ = _run([str(xelab), "tb_ps4_system", "-s", "ps4_xsim", "--timescale", "1ns/1ps"], ROOT)
-    if rc != 0:
-        raise RuntimeError(f"xelab failed:\n{out}")
-    rc, sim_out, dt = _run([str(xsim), "ps4_xsim", "--runall"], ROOT)
+    # Vivado .bat tools use cmd.exe, which cannot use UNC (\\wsl.localhost\...) as cwd.
+    use_stage = (os.name != "nt") or str(ROOT).startswith("\\\\")
+    work_dir = ROOT
+    stage_dir = Path("/mnt/c/ps4_xsim_stage") if os.name != "nt" else Path(r"C:\ps4_xsim_stage")
+    if use_stage:
+        shutil.rmtree(stage_dir, ignore_errors=True)
+        (stage_dir / "rtl").mkdir(parents=True, exist_ok=True)
+        (stage_dir / "tb").mkdir(parents=True, exist_ok=True)
+        (stage_dir / "golden" / "vectors").mkdir(parents=True, exist_ok=True)
+        for f in RTL_ALL + ["tb/tb_ps4_system.v"]:
+            shutil.copy2(ROOT / f, stage_dir / f)
+        for memf in (ROOT / "golden" / "vectors").glob("*.mem"):
+            shutil.copy2(memf, stage_dir / "golden" / "vectors" / memf.name)
+        work_dir = stage_dir
+
+    try:
+        if os.name == "nt":
+            rc, out, _ = _run([str(xvlog), "-sv"] + RTL_ALL + ["tb/tb_ps4_system.v"], work_dir)
+            if rc != 0:
+                raise RuntimeError(f"xvlog failed:\n{out}")
+            rc, out, _ = _run([str(xelab), "tb_ps4_system", "-s", "ps4_xsim", "--timescale", "1ns/1ps"], work_dir)
+            if rc != 0:
+                raise RuntimeError(f"xelab failed:\n{out}")
+            rc, sim_out, dt = _run([str(xsim), "ps4_xsim", "--runall"], work_dir)
+        else:
+            files_arg = " ".join(RTL_ALL + ["tb/tb_ps4_system.v"])
+            t0 = time.perf_counter()
+            rc, out, _ = _run(
+                ["cmd.exe", "/c", rf"cd /d C:\ps4_xsim_stage && E:\2026.1\Vivado\bin\xvlog.bat -sv {files_arg}"],
+                Path("/mnt/c"),
+            )
+            if rc != 0:
+                raise RuntimeError(f"xvlog failed:\n{out}")
+            rc, out, _ = _run(
+                ["cmd.exe", "/c", r"cd /d C:\ps4_xsim_stage && E:\2026.1\Vivado\bin\xelab.bat tb_ps4_system -s ps4_xsim --timescale 1ns/1ps"],
+                Path("/mnt/c"),
+            )
+            if rc != 0:
+                raise RuntimeError(f"xelab failed:\n{out}")
+            rc, sim_out, _ = _run(
+                ["cmd.exe", "/c", r"cd /d C:\ps4_xsim_stage && E:\2026.1\Vivado\bin\xsim.bat ps4_xsim --runall"],
+                Path("/mnt/c"),
+            )
+            dt = time.perf_counter() - t0
+    finally:
+        if use_stage:
+            shutil.rmtree(stage_dir, ignore_errors=True)
+
     last_line = [ln for ln in sim_out.splitlines() if "PASS:" in ln or "FAIL:" in ln]
     print(f"[xsim_20] ({dt:.2f}s) -> {last_line}")
     if rc != 0 or "PASS:" not in sim_out or "FAIL:" in sim_out:
@@ -240,7 +328,16 @@ def main() -> int:
     parser.add_argument("--samples", type=int, default=20)
     args = parser.parse_args()
 
+    rep_dir = ROOT / "reports"
+    rep_dir.mkdir(parents=True, exist_ok=True)
+    sim_json = rep_dir / "sim_results.json"
     all_res = {}
+    if sim_json.exists() and args.tool != "all":
+        try:
+            all_res = json.loads(sim_json.read_text(encoding="utf-8"))
+        except Exception:
+            all_res = {}
+
     if args.tool in ("iverilog", "all"):
         all_res.update(run_iverilog_suite(args.samples))
     if args.tool in ("verilator", "all"):
@@ -248,9 +345,7 @@ def main() -> int:
     if args.tool in ("xsim", "all"):
         all_res.update(run_xsim_smoke())
 
-    rep_dir = ROOT / "reports"
-    rep_dir.mkdir(parents=True, exist_ok=True)
-    (rep_dir / "sim_results.json").write_text(json.dumps(all_res, indent=2), encoding="utf-8")
+    sim_json.write_text(json.dumps(all_res, indent=2), encoding="utf-8")
     print("=== ALL VERIFICATION TESTS PASSED ===")
     return 0
 

@@ -168,13 +168,15 @@ apply_bd_automation -rule xilinx.com:bd_rule:axi4 -config { \
 foreach {seg_pat target_addr} {
     *axi_dma_0*  0x40400000
     *axi_gpio_0* 0x41200000
-    *ps4_core_0* 0x43C00000
+    *ps4_core_0* 0x40000000
 } {
-    set segs [get_bd_addr_segs -of_objects [get_bd_addr_spaces ps7_0/Data] $seg_pat -quiet]
-    if {[llength $segs] > 0} {
-        set seg0 [lindex $segs 0]
-        set_property offset $target_addr $seg0
-        puts "ADDR_MAP: $seg0 -> $target_addr"
+    set segs [get_bd_addr_segs -of_objects [get_bd_addr_spaces ps7_0/Data] -quiet]
+    foreach s $segs {
+        if {[string match $seg_pat $s]} {
+            set_property offset $target_addr $s
+            puts "ADDR_MAP: $s -> $target_addr"
+            break
+        }
     }
 }
 

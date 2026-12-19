@@ -1,16 +1,22 @@
 # PS 4: MAC-Free Bit-Serial Neural Computation Engine (Digilent ZedBoard)
 # Portable Makefile compatible with Windows GNU Make (E:/2026.1/Vivado/gnuwin/bin/make.exe) and Linux Make.
 
+ifeq ($(OS),Windows_NT)
 PYTHON ?= python
+VIVADO ?= E:/2026.1/Vivado/bin/vivado.bat
+XSCT ?= E:/2026.1/Vitis/bin/xsct.bat
+else
+PYTHON ?= python3
+VIVADO ?= /mnt/e/2026.1/Vivado/bin/vivado
+XSCT ?= /mnt/e/2026.1/Vitis/bin/xsct
+endif
 IVERILOG ?= iverilog
 VVP ?= vvp
 YOSYS ?= yosys
-VIVADO ?= E:/2026.1/Vivado/bin/vivado.bat
-XSCT ?= E:/2026.1/Vitis/bin/xsct.bat
 
-.PHONY: all golden sim synth_check vivado sim_vivado sw docs clean
+.PHONY: all golden sim sim_verilator sim_vivado synth_check vivado sw deploy app test docs clean
 
-all: golden sim synth_check
+all: golden sim sim_verilator synth_check test
 
 golden:
 	$(PYTHON) golden/run_golden.py

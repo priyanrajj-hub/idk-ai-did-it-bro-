@@ -51,6 +51,10 @@ TARGET_FILES = [
     ("tb/tb_ps4_system.v", "Full-System Self-Checking Testbench"),
     ("sw/main.c", "Bare-Metal ARM Cortex-A9 DMA/AXI4-Lite Driver, C Baseline & UART Demo"),
     ("sw/uart_capture.py", "UART Live Capture & ARM Speedup Parser"),
+    ("sw/deploy_zedboard.py", "ZedBoard JTAG XSDB + SD BOOT.BIN Deployment Script"),
+    ("app/server.py", "PS 4 Edge AI Studio End-to-End Web App & Verilator/C/UART Server"),
+    ("app/rtl_infer_runner.cpp", "Interactive Verilator RTL Inference Runner"),
+    ("docs/REVIEW2_CHECKLIST.md", "Review 2 & Review 3 Readiness Proof Matrix"),
 ]
 
 STOPWORDS = {

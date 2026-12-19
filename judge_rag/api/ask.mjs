@@ -95,7 +95,7 @@ async function callGemini(system, user, key) {
     contents: [{ role: "user", parts: [{ text: user }] }],
     generationConfig: { temperature: 0.1, maxOutputTokens: 420 },
   });
-  const models = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-flash-latest"];
+  const models = ["gemini-2.5-flash-lite", "gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-flash-latest"];
   let lastErr = null;
   for (const mdl of models) {
     try {

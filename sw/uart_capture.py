@@ -36,22 +36,43 @@ def parse_summary(text: str) -> dict | None:
         r"4-bit \(W4A4\):.*?PL=(\d+) cyc \(([\d.]+)us\).*?DMA\+PL=([\d.]+)us.*?ARM=([\d.]+)us",
         text,
     )
-    if not (m8 and m4):
-        return None
-    pl8, arm8 = float(m8.group(2)), float(m8.group(4))
-    pl4, arm4 = float(m4.group(2)), float(m4.group(4))
-    return {
-        "pl_8b_cycles": int(m8.group(1)),
-        "pl_8b_us": pl8,
-        "dma_pl_8b_us": float(m8.group(3)),
-        "arm_8b_us": arm8,
-        "speedup_8b": round(arm8 / pl8, 2) if pl8 > 0 else 0.0,
-        "pl_4b_cycles": int(m4.group(1)),
-        "pl_4b_us": pl4,
-        "dma_pl_4b_us": float(m4.group(3)),
-        "arm_4b_us": arm4,
-        "speedup_4b": round(arm4 / pl4, 2) if pl4 > 0 else 0.0,
-    }
+    if m8 and m4:
+        pl8, arm8 = float(m8.group(2)), float(m8.group(4))
+        pl4, arm4 = float(m4.group(2)), float(m4.group(4))
+        return {
+            "source": "zedboard_boot_summary",
+            "pl_8b_cycles": int(m8.group(1)),
+            "pl_8b_us": pl8,
+            "dma_pl_8b_us": float(m8.group(3)),
+            "arm_8b_us": arm8,
+            "speedup_8b": round(arm8 / pl8, 2) if pl8 > 0 else 0.0,
+            "pl_4b_cycles": int(m4.group(1)),
+            "pl_4b_us": pl4,
+            "dma_pl_4b_us": float(m4.group(3)),
+            "arm_4b_us": arm4,
+            "speedup_4b": round(arm4 / pl4, 2) if pl4 > 0 else 0.0,
+        }
+    # Fallback: check for @JSON {"cmd":"BOTH",...} line
+    for ln in reversed(text.splitlines()):
+        if ln.startswith("@JSON "):
+            try:
+                obj = json.loads(ln[6:])
+                if obj.get("cmd") == "BOTH":
+                    m8j, m4j = obj["m8"], obj["m4"]
+                    return {
+                        "source": "zedboard_json_both",
+                        "pl_8b_cycles": int(m8j["cyc"]),
+                        "pl_8b_us": round(m8j["pl_us_x10"] / 10.0, 2),
+                        "arm_8b_us": round(m8j["arm_us_x10"] / 10.0, 2),
+                        "speedup_8b": round(m8j["spd_x10"] / 10.0, 2),
+                        "pl_4b_cycles": int(m4j["cyc"]),
+                        "pl_4b_us": round(m4j["pl_us_x10"] / 10.0, 2),
+                        "arm_4b_us": round(m4j["arm_us_x10"] / 10.0, 2),
+                        "speedup_4b": round(m4j["spd_x10"] / 10.0, 2),
+                    }
+            except Exception:
+                pass
+    return None
 
 
 def main() -> int:

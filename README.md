@@ -1,35 +1,64 @@
 # PS 4: MAC-Free Bit-Serial Neural Computation Engine (Digilent ZedBoard)
 
-> **LIVE VERCEL JUDGE Q&A RAG APP:** https://ps4-judge-rag.vercel.app  
-> **Vercel Dashboard:** https://vercel.com/priyanraj/ps4-judge-rag | **Code Folder:** [judge_rag/](judge_rag/)  
-> **Review 1 PPT Download:** [REVIEW 1 PPT/Review1_PS4_BitSerial.pptx](REVIEW%201%20PPT/Review1_PS4_BitSerial.pptx)  
+> **LIVE END-TO-END STUDIO APP:** `python3 app/server.py --port 8080` &rarr; `http://127.0.0.1:8080`  
+> **LIVE VERCEL JUDGE Q&A RAG:** https://ps4-judge-rag.vercel.app (`judge_rag/`)  
 > **Team Members:** PRIYANRAJ J (`CCE25020`), MAHADEVAN MS (`CCE25004`) — Zed Rush (19–20 Dec 2026)
 
-## Overview
-Area-optimized **561 -> 64 -> 6** MLP inference accelerator for UCI HAR (6 human activity classes) targeting the **Digilent ZedBoard (`xc7z020clg484-1`)** at **100 MHz PL clock** using:
-- **Zero DSP48E1 slices & zero hardware multipliers (`*`)** (`(* use_dsp = "no" *)`)
-- **Bit-serial shift-and-add/sub PE array** (`P = 16` PEs, 26-bit overflow-free accumulators)
-- **Runtime precision scaling via slide switch `SW0`**:
-  - `SW0 = 1`: 8-bit high-accuracy mode (**W8A8**, `B = 8` planes)
-  - `SW0 = 0`: 4-bit fast mode (**W4A4**, `B = 4` planes, ~2x lower latency)
-- **True PS–PL co-design**: All 5 core inference modules in Verilog PL; ARM Cortex-A9 PS handles weight/vector DMA loading, AXI4-Lite orchestration, UART live demo, and the unaccelerated C baseline.
+---
 
-## Repository Layout
-- `docs/` — Architecture diagrams, bit-width tables, `STATUS.md`, `PLAN.md`, Q&A cheat sheet, 7-slide PPTX
-- `golden/` — UCI HAR dataset loader, float + power-of-two QAT training, exact bit-serial Python reference, `.mem`/`.coe` + vector exporters
-- `rtl/` — 5 mandatory PL Verilog modules, `ps4_bitserial_top.v`, and `mac_baseline_ref.v` (area/power baseline only)
-- `tb/` — Self-checking testbenches + AXI-Stream stall tests + 2,947-sample full-system verification
-- `vivado/` — Batch Tcl scripts (`create_project`, block design, synth, impl, automated DSP=0/WNS>=0/no-latch gate) and official Digilent ZedBoard XDC
-- `sw/` — Bare-metal ARM Cortex-A9 C application (`main.c`, AXI-DMA/AXI4-Lite driver, unaccelerated C baseline, UART demo) and generated `model_data.h`
-- `reports/` — Synthesis/implementation utilization, timing, power, DSP=0 proof, and PL vs. ARM benchmark tables
+## 1. What This Project Is For
+An **end-to-end, multiplier-free edge AI hardware/software inference system** targeting the **Digilent ZedBoard (`xc7z020clg484-1`)** at **100 MHz PL clock** for **6-class Human Activity Recognition** (`WALKING`, `WALKING_UPSTAIRS`, `WALKING_DOWNSTAIRS`, `SITTING`, `STANDING`, `LAYING`) on the **UCI HAR** dataset (`561` IMU features &rarr; `64` ReLU hidden neurons &rarr; `6` classes).
 
-## Quick Commands
-On Windows, ensure `E:\2026.1\Vivado\gnuwin\bin` is in `PATH` or invoke `E:\2026.1\Vivado\gnuwin\bin\make.exe`:
-```powershell
-make golden       # Train float/W8A8/W4A4 models, verify exact integer ref, export .mem/.coe/vectors & sw/model_data.h
-make sim          # Run self-checking Icarus Verilog testbenches (all 5 modules + full system)
-make synth_check  # Run Yosys synth_xilinx DSP=0 & zero-multiplier structural check
-make vivado       # Run Vivado 2026.1 batch synth + impl + timing/utilization/power reports + hard gates
-make sw           # Build bare-metal ARM Cortex-A9 ELF (if Vitis/arm-none-eabi toolchain configured)
-make docs         # Build benchmark charts and 7-slide presentation
+- **Zero DSP48E1 slices (`0 / 220`) & zero hardware multipliers (`*`)** (`(* use_dsp = "no" *)`)
+- **Runtime precision scaling via slide switch `SW0`:**
+  - `SW0 = 1`: **8-bit high-accuracy mode (`W8A8`)** &mdash; `94.88%` accuracy (`2,947` test vectors), `18,544` cycles (`185.44 us`)
+  - `SW0 = 0`: **4-bit fast mode (`W4A4`)** &mdash; `95.22%` accuracy (`2,947` test vectors), `9,312` cycles (`93.12 us`, **`1.991x` speedup**)
+- **True PS–PL co-design:** All 5 core inference modules execute in PL Verilog; ARM Cortex-A9 PS handles DDR3 vector loading, AXI-DMA MM2S (`0x4040_0000`), AXI4-Lite telemetry (`0x4000_0000`), USB-UART interactive control (`115200 8N1`), and the `-O2` unaccelerated ARM C baseline.
+
+---
+
+## 2. How It Works End-to-End
+1. **Golden Quantization (`golden/`):** Float32 MLP (`94.67%`) &rarr; Power-of-two QAT with Straight-Through Estimators (`W8A8` `94.88%`, `W4A4` `95.22%`), converting requantization into pure arithmetic right-shifts (`>>>`) and proving `26-bit` signed accumulators (`±33.55M`) never overflow (`max MAC = 9.19M`). Exports `.mem`/`.coe` BRAM images, `2,947` test vectors, and `sw/model_data.h`.
+2. **5-Module Zero-DSP PL Pipeline (`rtl/`):**
+   1. `bit_serial_serializer_bram.v`: 32-bit AXI4-Stream RX with `TVALID`/`TREADY` stalls, dual-mode tiled weight BRAMs (`2308×128b` & `2308×64b`), and LSB-first activation bit-plane serializer (`1` weight read held constant for `B` cycles).
+   2. `bit_serial_pe_array.v`: `16` parallel MAC-free PEs computing `acc[p] ±= (sext(w[p]) << plane_idx)` using LUT carry chains only (subtracts on MSB `sign_plane` for signed FC1, adds all planes for unsigned post-ReLU FC2).
+   3. `precision_ctrl_fsm.v`: 2-FF synchronized `SW0` + AXI4-Lite override sequencing FC1 (`4` tiles &times; `561`) &rarr; Post-Proc &rarr; FC2 (`1` tile &times; `64`) &rarr; ArgMax.
+   4. `post_proc_argmax.v`: 2-stage pipelined 26b bias add, ReLU, arithmetic shift `>>>`, saturation, hidden BRAM writeback, and deterministic 6-class ArgMax.
+   5. `axi_demo_if.v`: 9-register AXI4-Lite slave (`0x00..0x20`), `0-DSP48` verification flag (`STATUS[4]=1`), 4b/8b cycle tracking, accuracy counters, and ZedBoard `LD[7:0]` LEDs.
+3. **Bare-Metal ARM PS Firmware & Boot (`sw/`):**
+   - `sw/main.c`: Enables Cortex-A9 Global Timer, runs `N=300` PL vs `-O2` ARM C baseline benchmark over AXI-DMA, polls `SW[7:0]` & `BTN[4:0]` (`C/D/L/R/U`), and serves a non-blocking USB-UART `@JSON` protocol (`PING`, `STATUS`, `RUN`, `BOTH`, `BURST`, `VEC`).
+   - `sw/build_sw.py` & `sw/deploy_zedboard.py`: Produces `sw/build/ps4_demo_app.elf` + SD-card bootable `sw/build/BOOT.BIN` (`bootgen`) + 1-click JTAG deployment (`xsdb`).
+4. **PS 4 Edge AI Studio (`app/`):**
+   - Full web application (`app/server.py` + `app/public/index.html`) driving **real Verilator-compiled Verilog RTL (`app/rtl_infer_runner.cpp`)**, **native `-O2` C baseline (`app/c_infer_runner.c`)**, **Python bit-exact golden reference**, **live ZedBoard USB-UART hardware**, **6×6 confusion matrix batch benchmarks**, and **embedded Judge Defense Q&A RAG**.
+
+---
+
+## 3. Repository Layout
+- `app/` — **End-to-End PS 4 Edge AI Studio** (`server.py`, `public/index.html`, `rtl_infer_runner.cpp`, `c_infer_runner.c`, `test_end_to_end.py`)
+- `golden/` — UCI HAR loader, float + power-of-two QAT training, exact bit-serial Python reference, `.mem`/`.coe` + vector exporters, `pytest` suite
+- `rtl/` — All 5 mandatory PL Verilog modules, `ps4_bitserial_top.v`, and `mac_baseline_ref.v`
+- `tb/` — Self-checking unit TBs (`mod1..mod5`), system TB (`tb_ps4_system.v`), Verilator 2,947-sample harness (`verilator_main.cpp`), host C baseline test (`test_c_baseline.c`)
+- `vivado/` — Batch Tcl scripts (`package_ip.tcl`, `build_bd_and_impl.tcl`, `compare_mac_vivado.tcl`, `run_yosys_check.py`) & Digilent ZedBoard XDC
+- `sw/` — Bare-metal ARM Cortex-A9 firmware (`main.c`, `model_data.h`), Vitis 2026.1 ELF + `BOOT.BIN` builder (`build_sw.py`), JTAG deployer (`deploy_zedboard.py`), UART logger (`uart_capture.py`)
+- `reports/` — Vivado 2026.1 post-impl utilization (`WNS +0.439 ns`, `0 DSP48E1`), OOC PE16 vs MAC comparison, Yosys summary, simulation results, benchmarks
+- `docs/` — Architecture diagrams, `REVIEW2_CHECKLIST.md`, `QA_CHEATSHEET.md`, `PS4_BitSerial_ZedRush_Final.pptx`, `review1/`
+- `judge_rag/` — Vercel Judge Q&A RAG assistant (`https://ps4-judge-rag.vercel.app`)
+
+---
+
+## 4. Quick Start & Verification Commands
+```bash
+# 1. Launch the complete End-to-End Web Application (Verilator RTL + C Baseline + ZedBoard UART + RAG)
+python3 app/server.py --port 8080
+
+# 2. Run ALL verification suites (Golden pytest + Icarus 5 unit & system + Verilator 2947x2 + Yosys 0-DSP + E2E Studio + Host C)
+python3 -m pytest golden/test_golden.py app/test_end_to_end.py -v
+python3 tb/run_sims.py --tool iverilog --samples 20
+python3 tb/run_sims.py --tool verilator
+python3 vivado/tcl/run_yosys_check.py
+gcc -O2 -Wall -Wextra tb/test_c_baseline.c -o /tmp/test_c_baseline && /tmp/test_c_baseline
+
+# 3. Build Vitis 2026.1 ARM ELF + SD-Card BOOT.BIN & Deploy to ZedBoard
+python3 sw/build_sw.py
+python3 sw/deploy_zedboard.py   # JTAG launch (or copy sw/build/BOOT.BIN to FAT32 SD card)
 ```
