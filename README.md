@@ -91,6 +91,21 @@ Every number below is read directly from generated verification files — zero i
 | :---: | :---: |
 | ![Vitis 2026.1 Benchmarks Workspace](docs/screenshots/21_vitis_2026_1_benchmarks_workspace.png) | ![Vivado Hardware Manager Programmed](docs/screenshots/20_vivado_hw_manager_programmed.png) |
 
+| Live ZedBoard `all_benchmarks_suite` (`COM14`, `N=300`) | Vitis `2026.1` Bootgen (`all_benchmarks_suite/BOOT.bin`) |
+| :---: | :---: |
+| ![Live ZedBoard All-In-One Benchmark Suite COM14](docs/board_evidence/17_zedboard_all_benchmarks_suite_live_com14.png) | ![Vitis 2026.1 Bootgen Success](docs/screenshots/22_vitis_bootgen_all_benchmarks_suite_ok.png) |
+
+| Full Simulation Pass (`Icarus` + `Verilator 2,947x2` + `XSim`) | Vivado `0-DSP` / `use_dsp="no"` / `Utilization` Check |
+| :---: | :---: |
+| ![Full Simulation Suite Pass](docs/screenshots/23_full_sim_suite_iverilog_verilator_xsim_pass.png) | ![Vivado 0-DSP and Utilization Proof](docs/screenshots/24_powershell_dsp0_usedsp_and_util_proof.png) |
+
+<details>
+<summary>Timing (<code>WNS +1.413 ns</code>) &amp; Power (<code>1.757 W</code>) CLI Verification Screenshot</summary>
+
+![Vivado Timing Summary and Power CLI Proof](docs/screenshots/25_powershell_timing_wns_and_power_proof.png)
+
+</details>
+
 > Full isolated **PS**, **PL**, and **C** instructions & Vitis ELF sizes: [`docs/VITIS_PS_PL_C_BENCHMARKS.md`](docs/VITIS_PS_PL_C_BENCHMARKS.md)
 
 ### 3. Quantitative Benchmarks & Cycle-Accurate Waveforms

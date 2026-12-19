@@ -79,9 +79,20 @@ Two independent checks isolate the PL hardware completely:
 ### D. Test All Peripherals, Connections & Full Comparison Inside Vitis (`conn_periph_bench` & `all_benchmarks_suite`)
 - **`sw/conn_periph_bench.c` (`conn_periph_bench.elf`):** Benchmarks every Zynq PS <-> PL hardware link (`AXI4-Lite GP0` `0x4000_0000`, `AXI-DMA MM2S -> HP0` `0x4040_0000`, `AXI-GPIO` `0x4120_0000`, `PS7 DDR3 + D-Cache Flush`, `UART1`, `Global Timer`).
 - **`sw/all_benchmarks_suite.c` (`all_benchmarks_suite.elf`):** Runs Connection Checks -> Just PS (`-O2`) -> Just PL -> Whole System back-to-back and prints the unified comparison table directly to UART / Vitis Terminal.
+- **Measured Live ZedBoard Capture (`COM14`, `N=300` via `all_benchmarks_suite/BOOT.bin`):**
+  - **Conn Check:** `Magic=0x5053 (OK) | 0-DSP48=1 | GPIO_SW=0x00 | AXI-DMA=READY`
+  - **Just PS Alone (`ARM -O2`):** `232.6 us` (`8b`) / `232.8 us` (`4b`) (`295/293` of `300`)
+  - **Just PL Alone (`100 MHz`):** `191.0 us` (`19,106` cyc, `1.21x` vs PS) / `98.7 us` (`9,874` cyc, `2.35x` vs PS, **`1.93x`** `8b->4b`, `300/300` golden match)
+  - **Whole System (`PS+DMA+PL`):** `196.7 us` (`1.18x` vs PS) / `104.3 us` (`2.23x` vs PS, `300/300` golden match, `0-DSP48`)
 - **Full component size table:** See [`reports/VITIS_WORKSPACE_TABLE.md`](../reports/VITIS_WORKSPACE_TABLE.md) & [`reports/vitis_components_summary.json`](../reports/vitis_components_summary.json).
 
-### E. Prove Combined PS + PL Accelerator on Live ZedBoard (`BOOT.BIN` + `COM14`)
+| Live `all_benchmarks_suite` Capture (`COM14`) | Vitis `Bootgen 2026.1` (`all_benchmarks_suite/BOOT.bin`) |
+| :---: | :---: |
+| ![Live all_benchmarks_suite COM14](board_evidence/17_zedboard_all_benchmarks_suite_live_com14.png) | ![Vitis Bootgen all_benchmarks_suite OK](screenshots/22_vitis_bootgen_all_benchmarks_suite_ok.png) |
+
+> **SD Card Image Note:** `all_benchmarks_suite/BOOT.bin` automatically runs the `N=300` 4-way benchmark printout at boot. For interactive physical switches (`SW[7:0]`), LEDs, `tools/hil_test.py`, and the Chrome WebSerial **Walking Hologram** live UI, swap [`release/BOOT.BIN`](../release/BOOT.BIN) (`ps4_demo_app`) onto the FAT32 SD card and flip `JP7-JP11` to SD boot (`MIO[5:4] = 1`, others `0`).
+
+### E. Prove Combined PS + PL Accelerator on Live ZedBoard (`release/BOOT.BIN` + `COM14`)
 If you already booted from SD card `release/BOOT.BIN` (no `J17` JTAG cable needed), verify the live board over `J14` UART (`COM14`):
 ```powershell
 python tools/hil_test.py --port COM14 --samples 50 --sw0-check
