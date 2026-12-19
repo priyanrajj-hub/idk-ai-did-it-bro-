@@ -1,0 +1,327 @@
+[
+  {
+    "term": "MAC",
+    "full_form": "Multiply-ACcumulate",
+    "meaning": "Multiply two numbers and add the answer to a running total (what normal AI chips do)."
+  },
+  {
+    "term": "FPGA",
+    "full_form": "Field-Programmable Gate Array",
+    "meaning": "A chip whose internal wiring you design with code to build custom hardware."
+  },
+  {
+    "term": "PS",
+    "full_form": "Processing System",
+    "meaning": "The built-in ARM processor side of the Zynq chip that runs normal C software."
+  },
+  {
+    "term": "PL",
+    "full_form": "Programmable Logic",
+    "meaning": "The custom FPGA hardware side of the Zynq chip where our 5 Verilog modules live."
+  },
+  {
+    "term": "ARM",
+    "full_form": "Advanced RISC Machine",
+    "meaning": "The CPU core family (Cortex-A9 here) inside the ZedBoard's PS."
+  },
+  {
+    "term": "SoC",
+    "full_form": "System on Chip",
+    "meaning": "One single chip (Zynq-7000) that holds both a CPU (PS) and FPGA logic (PL)."
+  },
+  {
+    "term": "DSP48E1",
+    "full_form": "Digital Signal Processing slice, 48-bit (7-series E1)",
+    "meaning": "A hardwired multiplier/adder block inside the FPGA that our rules forbid us from using."
+  },
+  {
+    "term": "LUT",
+    "full_form": "Look-Up Table",
+    "meaning": "A tiny programmable table in FPGA logic that builds gates, shifters, and adders."
+  },
+  {
+    "term": "FF",
+    "full_form": "Flip-Flop",
+    "meaning": "A 1-bit memory element that saves a value on each clock tick."
+  },
+  {
+    "term": "BRAM",
+    "full_form": "Block Random Access Memory",
+    "meaning": "Built-in on-chip memory blocks used to store weights and activations."
+  },
+  {
+    "term": "RTL",
+    "full_form": "Register-Transfer Level",
+    "meaning": "Code style that describes how data moves between registers every clock cycle."
+  },
+  {
+    "term": "HDL",
+    "full_form": "Hardware Description Language",
+    "meaning": "A programming language (like Verilog) that describes electronic circuits, not CPU steps."
+  },
+  {
+    "term": "Verilog",
+    "full_form": "Verilog HDL (IEEE 1364)",
+    "meaning": "The hardware language used to write all 5 modules in rtl/."
+  },
+  {
+    "term": "FSM",
+    "full_form": "Finite State Machine",
+    "meaning": "A control circuit that steps cleanly through named states like IDLE, FC1, and DONE."
+  },
+  {
+    "term": "PE",
+    "full_form": "Processing Element",
+    "meaning": "One small math worker inside our parallel array (we have 16 PEs working together)."
+  },
+  {
+    "term": "AXI",
+    "full_form": "Advanced eXtensible Interface",
+    "meaning": "A standard Xilinx/ARM bus protocol that lets blocks on the chip talk to each other."
+  },
+  {
+    "term": "AXI4-Stream",
+    "full_form": "AXI version 4 Streaming interface (also AXIS)",
+    "meaning": "A one-way pipe that streams input bytes into our hardware without needing addresses."
+  },
+  {
+    "term": "AXI4-Lite",
+    "full_form": "AXI version 4 Lite interface",
+    "meaning": "A simple address-based bus the ARM CPU uses to read and write our 9 control registers."
+  },
+  {
+    "term": "DMA",
+    "full_form": "Direct Memory Access",
+    "meaning": "A helper engine that copies input data from DDR3 memory straight into our hardware stream."
+  },
+  {
+    "term": "TVALID/TREADY/TLAST",
+    "full_form": "Transfer Valid / Transfer Ready / Transfer Last",
+    "meaning": "Three handshake wires on AXI4-Stream: sender has data, receiver can take it, last word of frame."
+  },
+  {
+    "term": "MLP",
+    "full_form": "Multi-Layer Perceptron",
+    "meaning": "A simple neural network made of stacked layers of weighted sums (561 -> 64 -> 6 here)."
+  },
+  {
+    "term": "ReLU",
+    "full_form": "Rectified Linear Unit",
+    "meaning": "A simple rule that turns negative numbers into 0 and leaves positive numbers alone."
+  },
+  {
+    "term": "ArgMax",
+    "full_form": "Argument of the Maximum",
+    "meaning": "Picks the index (0..5) of the largest class score as the final guessed activity."
+  },
+  {
+    "term": "QAT",
+    "full_form": "Quantization-Aware Training",
+    "meaning": "Training the AI while pretending numbers are small (4-bit or 8-bit) so accuracy stays high."
+  },
+  {
+    "term": "W8A8/W4A4",
+    "full_form": "8-bit Weights & 8-bit Activations / 4-bit Weights & 4-bit Activations",
+    "meaning": "Our two precision modes selected by switch SW0: accurate 8-bit or fast 4-bit."
+  },
+  {
+    "term": "LSB/MSB",
+    "full_form": "Least Significant Bit / Most Significant Bit",
+    "meaning": "The smallest-value rightmost bit (bit 0) and largest-value leftmost bit (sign bit in signed numbers)."
+  },
+  {
+    "term": "UCI HAR",
+    "full_form": "University of California, Irvine \u2014 Human Activity Recognition",
+    "meaning": "Public dataset of 6 human activities measured by smartphone motion sensors (561 features)."
+  },
+  {
+    "term": "IMU",
+    "full_form": "Inertial Measurement Unit",
+    "meaning": "A motion sensor chip with an accelerometer (acceleration) and gyroscope (rotation)."
+  },
+  {
+    "term": "WNS",
+    "full_form": "Worst Negative Slack",
+    "meaning": "Spare time left on the slowest signal path before a clock deadline; >= 0 ns means timing passed."
+  },
+  {
+    "term": "TNS",
+    "full_form": "Total Negative Slack",
+    "meaning": "Sum of all late-signal violations across the whole chip; 0.0 ns means zero paths failed timing."
+  },
+  {
+    "term": "WHS",
+    "full_form": "Worst Hold Slack",
+    "meaning": "Spare time ensuring a signal does not change too quickly after a clock tick; >= 0 ns means pass."
+  },
+  {
+    "term": "Fmax",
+    "full_form": "Maximum Clock Frequency",
+    "meaning": "The fastest clock speed (in MHz) the built circuit can safely run at."
+  },
+  {
+    "term": "UART",
+    "full_form": "Universal Asynchronous Receiver-Transmitter",
+    "meaning": "Simple two-wire serial link used over the ZedBoard USB cable (J14) at 115200 baud."
+  },
+  {
+    "term": "JTAG",
+    "full_form": "Joint Test Action Group",
+    "meaning": "Debug and programming cable port (J17) used to load the FPGA bitstream and ARM program."
+  },
+  {
+    "term": "XDC",
+    "full_form": "Xilinx Design Constraints",
+    "meaning": "Text file telling Vivado which physical ZedBoard pins (SW0, LEDs, buttons) map to our signals."
+  },
+  {
+    "term": "Tcl",
+    "full_form": "Tool Command Language",
+    "meaning": "Scripting language used to automate Vivado builds and waveform views without clicking menus."
+  },
+  {
+    "term": ".mem/.coe",
+    "full_form": "Memory hex file / Coefficient initialization file",
+    "meaning": "Plain text files holding weights and test vectors loaded into BRAM and testbenches."
+  },
+  {
+    "term": "bitstream",
+    "full_form": "FPGA configuration file (.bit)",
+    "meaning": "The binary file that wires up the FPGA logic inside the ZedBoard."
+  },
+  {
+    "term": "testbench",
+    "full_form": "Simulation test program (tb/)",
+    "meaning": "Code that feeds fake inputs into a hardware module and checks outputs automatically."
+  },
+  {
+    "term": "golden model",
+    "full_form": "Reference software model (golden/)",
+    "meaning": "Our trusted Python implementation used to check that the hardware gets the exact same answer."
+  },
+  {
+    "term": "bit-exact",
+    "full_form": "Bit-for-bit identical",
+    "meaning": "Every single output bit and class guess matches the Python and C reference with zero errors."
+  },
+  {
+    "term": "accumulator",
+    "full_form": "Running-sum register",
+    "meaning": "A wide 26-bit register inside each PE that holds the total sum so it never overflows."
+  },
+  {
+    "term": "bit-plane",
+    "full_form": "Single bit position across activations",
+    "meaning": "One slice of bits (all bit 0s, then all bit 1s, etc.) fed one cycle at a time."
+  },
+  {
+    "term": "sign plane",
+    "full_form": "Most significant bit-plane of a signed number",
+    "meaning": "The top bit (b = B-1) of a signed two's-complement input; we subtract instead of add here."
+  },
+  {
+    "term": "edge AI",
+    "full_form": "Edge Artificial Intelligence",
+    "meaning": "Running AI locally on a small device like the ZedBoard instead of sending data to the cloud."
+  },
+  {
+    "term": "HIL",
+    "full_form": "Hardware-in-the-Loop",
+    "meaning": "Running automated tests directly against the real physical ZedBoard over USB serial."
+  },
+  {
+    "term": "SDF",
+    "full_form": "Standard Delay Format",
+    "meaning": "A timing file of real wire and gate delays used in post-implementation timing simulation."
+  },
+  {
+    "term": "OOC",
+    "full_form": "Out-of-Context",
+    "meaning": "Synthesizing one single module alone (without the whole Zynq SoC) to compare area and power fairly."
+  },
+  {
+    "term": "Q&A/RAG",
+    "full_form": "Question & Answer / Retrieval-Augmented Generation",
+    "meaning": "The judge chatbot that searches real project reports before answering a question."
+  },
+  {
+    "term": "STE",
+    "full_form": "Straight-Through Estimator",
+    "meaning": "A training trick that lets gradients pass through rounding steps during QAT."
+  },
+  {
+    "term": "Q1/Q8",
+    "full_form": "Quantized 1-bit / 8-bit notation (here QAT integer scales)",
+    "meaning": "Compact shorthand for fixed-point/integer-bit formats where numbers use exact bit widths (Q8 = 8-bit, Q4 = 4-bit; Q1 = 1-bit)."
+  },
+  {
+    "term": "MM2S",
+    "full_form": "Memory-Mapped to Stream",
+    "meaning": "AXI-DMA channel that reads input bytes from DDR3 RAM and sends them out on AXI4-Stream."
+  },
+  {
+    "term": "DRC",
+    "full_form": "Design Rule Check",
+    "meaning": "Automated Vivado check catching wiring, electrical, or memory mistakes before making a bitstream."
+  },
+  {
+    "term": "CDC",
+    "full_form": "Clock Domain Crossing",
+    "meaning": "Passing a signal safely between clocks (or from a human switch into a 100 MHz clock via 2 FFs)."
+  },
+  {
+    "term": "VCD",
+    "full_form": "Value Change Dump",
+    "meaning": "Text waveform log saved by simulation tools so we can inspect signals over time."
+  },
+  {
+    "term": "ELF",
+    "full_form": "Executable and Linkable Format",
+    "meaning": "Compiled bare-metal C program (ps4_demo_app.elf) that runs on the ARM Cortex-A9 CPU."
+  },
+  {
+    "term": "XSA",
+    "full_form": "Xilinx Support Archive",
+    "meaning": "Hardware handoff file exported by Vivado so Vitis knows the chip addresses and peripherals."
+  },
+  {
+    "term": "BOOT.BIN",
+    "full_form": "Zynq SD-card boot image",
+    "meaning": "Single file copied to a microSD card so the ZedBoard boots our design standalone at power-on."
+  },
+  {
+    "term": "GPIO",
+    "full_form": "General-Purpose Input/Output",
+    "meaning": "Simple digital pins connected to the ZedBoard slide switches (SW1..SW7) and push buttons."
+  },
+  {
+    "term": "FC1/FC2",
+    "full_form": "Fully Connected layer 1 / layer 2",
+    "meaning": "The two neural layers in our 561 -> 64 -> 6 network."
+  },
+  {
+    "term": "RMSE",
+    "full_form": "Root Mean Squared Error",
+    "meaning": "Average size of numeric error between two vectors (smaller is better)."
+  },
+  {
+    "term": "r",
+    "full_form": "Pearson correlation coefficient (mean_pearson_r)",
+    "meaning": "How closely two signal shapes move together (1.0 is an exact shape match)."
+  },
+  {
+    "term": "HP0/GP0",
+    "full_form": "High-Performance port 0 / General-Purpose port 0",
+    "meaning": "Two bridges linking ARM PS to FPGA PL: HP0 moves DMA data fast; GP0 accesses control registers."
+  },
+  {
+    "term": "SW0",
+    "full_form": "Slide switch 0 (pin F22)",
+    "meaning": "Physical ZedBoard switch choosing 4-bit (0) or 8-bit (1) precision live."
+  },
+  {
+    "term": "LD0..LD7",
+    "full_form": "User LEDs 0 through 7",
+    "meaning": "Eight green lights on the ZedBoard showing predicted class, mode, match, busy, done, and 0-DSP."
+  }
+]

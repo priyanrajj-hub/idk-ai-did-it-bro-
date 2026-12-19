@@ -7,6 +7,7 @@ reserved for physical ZedBoard measurements.
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 from unittest import mock
@@ -47,7 +48,7 @@ class _FakeSerial:
             obj = {
                 "cmd": "BOTH", "idx": idx, "truth": yt, "pred8": p8, "pred4": p4,
                 "cycles8": 19106, "cycles4": 9874, "parity": True, "dsp": 0, "dsp0": 1,
-                "m8": {"pred": p8, "arm_pred": p8, "cyc": 19106, "pl_us_x10": 1911, "arm_us_x10": 6800, "spd_x10": 35},
+                "m8": {"pred": p8, "arm_pred": p8, "cyc": 19106, "pl_us_x10": 1910, "arm_us_x10": 6800, "spd_x10": 35},
                 "m4": {"pred": p4, "arm_pred": p4, "cyc": 9874, "pl_us_x10": 987, "arm_us_x10": 4200, "spd_x10": 42},
             }
             self.queue.append(("@JSON " + json.dumps(obj) + "\r\n").encode("utf-8"))
@@ -59,7 +60,7 @@ class _FakeSerial:
             m8 = int(cmd.split()[1])
             obj = {
                 "cmd": "sweep", "n": 300, "mode": m8, "cycles8": 19106, "cycles4": 9874,
-                "pl_us_x10": 1911 if m8 else 987, "dma_pl_us_x10": 1960 if m8 else 1030,
+                "pl_us_x10": 1910 if m8 else 987, "dma_pl_us_x10": 1960 if m8 else 1030,
                 "arm_us_x10": 6800 if m8 else 4200, "spd_x10": 35 if m8 else 42, "dsp": 0, "dsp0": 1,
             }
             self.queue.append(("@JSON " + json.dumps(obj) + "\r\n").encode("utf-8"))
@@ -81,3 +82,40 @@ def test_hil_protocol_against_mock_zedboard(tmp_path: Path) -> None:
     data = json.loads(fake_out.read_text(encoding="utf-8"))
     assert data["status"] == "PASS" and data["mismatches"] == 0 and data["dsp48_used"] == 0
     assert data["cycles_8b"] == 19106 and data["cycles_4b"] == 9874
+    assert data["pl_8b_us"] == 191.0 and data["pl_4b_us"] == 98.7
+
+
+def test_hil_cli_mock_flag(tmp_path: Path) -> None:
+    fake_out = tmp_path / "hil_mock.json"
+    real_hil = ROOT / "reports" / "hil.json"
+    existed_before = real_hil.exists()
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "tools" / "hil_test.py"), "--mock", "--samples", "10", "--out", str(fake_out)],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "PASS [HIL-MOCK]" in proc.stdout
+    assert fake_out.is_file()
+    data = json.loads(fake_out.read_text(encoding="utf-8"))
+    assert data["mock"] is True
+    assert data["available"] is False
+    assert data["status"] == "PASS"
+    assert data["n_samples_verified"] == 10
+    assert data["mismatches"] == 0
+    assert data["dsp48_used"] == 0
+    assert data["cycles_8b"] == 19106 and data["cycles_4b"] == 9874
+    assert data["pl_8b_us"] == 191.0 and data["pl_4b_us"] == 98.7
+    assert real_hil.exists() == existed_before
+
+    # Guardrail: refusing to pollute real reports/hil.json with --mock data
+    bad = subprocess.run(
+        [sys.executable, str(ROOT / "tools" / "hil_test.py"), "--mock", "--out", str(real_hil)],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert bad.returncode != 0

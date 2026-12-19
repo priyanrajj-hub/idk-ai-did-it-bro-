@@ -15,7 +15,7 @@ Prepare to defend these exact architectural, numerical, and implementation detai
 ## 2. DMA Overhead & Bottleneck Analysis
 - **How large is one input transfer and what is the DMA overhead?**
   - Each UCI HAR vector has `561` 8-bit features packed into `141` 32-bit AXI-Stream beats (`564` bytes over HP0 @ 100 MHz).
-  - AXI-Stream RX + FSM handover is `562` cycles (`5.62 us` @ 100 MHz); total end-to-end PL latency (`first AXIS beat -> done_pulse`) is **`19,106` cycles (`191.06 us`)** in 8-bit mode (`562 + 18,464 + 80`) and **`9,874` cycles (`98.74 us`)** in 4-bit mode (`562 + 9,232 + 80`, `1.935x` end-to-end / `1.991x` compute+post). Compute accounts for **>94% of latency**, so DMA is NOT the bottleneck for single-sample inference!
+  - AXI-Stream RX + FSM handover is `562` cycles (`5.62 us` @ 100 MHz); total end-to-end PL latency (`first AXIS beat -> done_pulse`) is **`19,106` cycles (`191.06 us`)** in 8-bit mode (`562 + 18,464 + 80`) and **`9,874` cycles (`98.74 us`)** in 4-bit mode (`562 + 9,232 + 80`, `1.935x` end-to-end / `1.991x` compute+post). Compute accounts for **>93% of latency** (`96.6%` in 8b, `93.5%` in 4b), so DMA is NOT the bottleneck for single-sample inference!
   - **Next optimization if scaling up batch throughput:** Double-buffer (ping-pong) the `561 x 8b` input BRAM so AXI-DMA streams vector $k+1$ concurrently while the PE array computes vector $k$, hiding the `5.61 us` RX time completely; widen `s_axis_tdata` to 64-bit HP0 or write 4 bytes/cycle into banked BRAMs.
 
 ## 3. Numerical Precision & Quantization Error
@@ -39,5 +39,5 @@ Prepare to defend these exact architectural, numerical, and implementation detai
 
 ## 5. Next Optimizations (Future Roadmap)
 1. **Zero-bit skipping:** Skip clock cycles where `x_bit == 0` across a feature vector (since activations after ReLU are ~50% sparse and MSB planes of small values are 0, skipping zero bits gives an additional **1.8x–2.5x dynamic speedup** without changing accuracy!).
-2. **Increase parallelism $P = 32$ or $P = 64$:** Because `ps4_bitserial_top` uses only 1,375 LUTs (`2.58%` of XC7Z020; `5.42%` full SoC), doubling $P$ from 16 to 32 halves FC1 compute cycles to ~`9.2k` (8b) / `4.6k` (4b) cycles while keeping 0 DSP48E1.
+2. **Increase parallelism $P = 32$ or $P = 64$:** Because `ps4_core_0` uses only `1,376` LUTs (`2.59%` of XC7Z020, per `reports/vivado_impl_util_hier.rpt`; full SoC is `2,879 / 53,200 = 5.41%`), doubling $P$ from 16 to 32 halves FC1 compute cycles to ~`9.2k` (8b) / `4.6k` (4b) cycles while keeping 0 DSP48E1.
 3. **Ping-Pong Input BRAM:** Overlap AXI-DMA frame loading with bit-serial compute for continuous sensor streaming.

@@ -281,11 +281,32 @@ class CompiledBackends:
             mingw_bin = Path(r"E:\2026.1\Vivado\tps\mingw\10.0.0\win64.o\nt\bin")
             gpp = str(mingw_bin / "g++.exe")
         else:
-            native_v = shutil.which("verilator_bin")
-            verilator_bin = Path(native_v) if native_v else Path(
-                "/mnt/c/Users/PRIYANRAJ J/.gemini/antigravity/tools/oss-cad-suite/bin/verilator_bin.exe"
-            )
-            verilator_root = "/mnt/c/Users/PRIYANRAJ J/.gemini/antigravity/tools/oss-cad-suite/share/verilator"
+            native_v = shutil.which("verilator_bin") or shutil.which("verilator")
+            if native_v:
+                verilator_bin = Path(native_v)
+                verilator_root = os.environ.get("VERILATOR_ROOT", "")
+                if not verilator_root:
+                    for probe in (native_v, shutil.which("verilator")):
+                        if not probe:
+                            continue
+                        p_vr = subprocess.run(
+                            [probe, "--getenv", "VERILATOR_ROOT"],
+                            cwd=str(ROOT),
+                            capture_output=True,
+                            text=True,
+                            check=False,
+                        )
+                        if p_vr.returncode == 0 and p_vr.stdout.strip():
+                            verilator_root = p_vr.stdout.strip().splitlines()[-1].strip()
+                            break
+                if not verilator_root:
+                    raise RuntimeError(f"Could not determine VERILATOR_ROOT from {verilator_bin}")
+            else:
+                # WSL fallback when native Linux Verilator is absent
+                verilator_bin = Path(
+                    "/mnt/c/Users/PRIYANRAJ J/.gemini/antigravity/tools/oss-cad-suite/bin/verilator_bin.exe"
+                )
+                verilator_root = "/mnt/c/Users/PRIYANRAJ J/.gemini/antigravity/tools/oss-cad-suite/share/verilator"
             gpp = shutil.which("g++") or "g++"
 
         if not verilator_bin.exists():
@@ -301,6 +322,8 @@ class CompiledBackends:
         elif str(verilator_bin).endswith(".exe"):
             env["VERILATOR_ROOT"] = r"C:\Users\PRIYAN~1\.gemini\antigravity\tools\oss-cad-suite\share\verilator"
             env["WSLENV"] = (env.get("WSLENV", "") + ":VERILATOR_ROOT").lstrip(":")
+        else:
+            env["VERILATOR_ROOT"] = verilator_root
 
         rtl_rel = [f"../../../{f}" for f in RTL_ALL]
         cpp_rel = "../../../app/rtl_infer_runner.cpp"

@@ -113,6 +113,83 @@ def test_bitserial_exact_vs_int64_and_dumps(mode_bits: int) -> None:
         assert pred_m == pred_gold[idx]
 
 
+def _bitserial_linear_batch_exact(
+    x_mat: np.ndarray,
+    weights: np.ndarray,
+    bias: np.ndarray,
+    n_bits: int,
+    is_signed_in: bool,
+) -> np.ndarray:
+    """Exact bit-plane shift-and-add/sub loop over all samples at once (no '*' or '@')."""
+    n_samples = x_mat.shape[0]
+    n_out, n_in = weights.shape
+    mask = (1 << n_bits) - 1
+    x_u = x_mat.astype(np.int64) & mask
+    w_int = weights.astype(np.int64)
+    acc = np.zeros((n_samples, n_out), dtype=np.int64)
+
+    for i in range(n_in):
+        xi_bits = x_u[:, i]
+        wi_col = w_int[:, i]
+        for b in range(n_bits):
+            active = ((xi_bits >> b) & 1).astype(bool)
+            if np.any(active):
+                term = wi_col << b
+                if is_signed_in and (b == n_bits - 1):
+                    acc[active] -= term
+                else:
+                    acc[active] += term
+        assert ACC_MIN <= int(np.min(acc)) and int(np.max(acc)) <= ACC_MAX
+
+    acc += bias.astype(np.int64)
+    assert ACC_MIN <= int(np.min(acc)) and int(np.max(acc)) <= ACC_MAX
+    return acc
+
+
+@pytest.mark.parametrize("mode_bits", [8, 4])
+def test_all_2947_vectors_bitserial_exact_vs_int64(mode_bits: int) -> None:
+    """Verify ALL 2,947 golden/vectors/ samples match between int64 matmul and bit-serial ref."""
+    p = _load_params(mode_bits)
+    tag = "8b" if mode_bits == 8 else "4b"
+    x_raw = [_parse_signed_hex(s, 8) for s in (GVEC / f"test_x_{tag}_all.mem").read_text().splitlines() if s.strip()]
+    pred_gold = np.array(
+        [int(s, 16) for s in (GVEC / f"test_pred_{tag}_all.mem").read_text().splitlines() if s.strip()],
+        dtype=np.int64,
+    )
+
+    assert len(x_raw) == 2947 * 561
+    assert len(pred_gold) == 2947
+    x_mat = np.array(x_raw, dtype=np.int64).reshape(2947, 561)
+
+    # Plain int64 matrix-multiply reference for all 2,947 samples
+    acc1_mm = x_mat @ p.w1.T + p.b1
+    h1_mm = np.clip(np.maximum(acc1_mm, 0) >> p.shift1, 0, p.h_max)
+    acc2_mm = h1_mm @ p.w2.T + p.b2
+    logits_mm = np.clip(acc2_mm >> p.shift2, p.out_min, p.out_max)
+    preds_mm = np.argmax(logits_mm, axis=1)
+
+    # Exact bit-plane shift-and-add/sub reference for all 2,947 samples
+    acc1_bs = _bitserial_linear_batch_exact(x_mat, p.w1, p.b1, n_bits=mode_bits, is_signed_in=True)
+    h1_bs = np.clip(np.maximum(acc1_bs, 0) >> p.shift1, 0, p.h_max)
+    acc2_bs = _bitserial_linear_batch_exact(h1_bs, p.w2, p.b2, n_bits=mode_bits, is_signed_in=False)
+    logits_bs = np.clip(acc2_bs >> p.shift2, p.out_min, p.out_max)
+    preds_bs = np.argmax(logits_bs, axis=1)
+
+    assert np.array_equal(acc1_bs, acc1_mm)
+    assert np.array_equal(h1_bs, h1_mm)
+    assert np.array_equal(acc2_bs, acc2_mm)
+    assert np.array_equal(logits_bs, logits_mm)
+    assert np.array_equal(preds_bs, preds_mm)
+    assert np.array_equal(preds_bs, pred_gold)
+
+    # Also cross-check scalar infer_sample_bitserial across the tail and evenly spaced indices
+    for idx in (0, 255, 512, 1024, 1500, 2048, 2500, 2946):
+        tap = infer_sample_bitserial(x_mat[idx], p)
+        assert np.array_equal(tap["h1"], h1_bs[idx])
+        assert np.array_equal(tap["acc2"], acc2_bs[idx])
+        assert tap["pred"] == int(pred_gold[idx])
+
+
 def test_required_artifacts_present() -> None:
     assert (TVEC / "README.md").is_file()
     assert (ROOT / "sw" / "model_data.h").is_file()

@@ -155,7 +155,35 @@ try {
     }
   }
 
-  // 3. Batch benchmark & RAG citation/pending test
+  // 3. Batch benchmark, HTML/preset/walkthrough checks & RAG citation/pending-HIL refusal tests
+  const indexHtml = fs.readFileSync(path.join(PUB, "index.html"), "utf8");
+  const goldYTrue = fs.readFileSync(path.join(GVEC, "test_y_true_all.mem"), "utf8").trim().split(/\s+/).map((x) => parseInt(x, 16));
+  assert.equal(goldYTrue.length, 2947);
+
+  // (a) Verify Activity preset buttons map to true classes 0..5 (79, 133, 109, 31, 0, 55)
+  const expectedPresets = [
+    ["Walk", 79, 0],
+    ["Upstairs", 133, 1],
+    ["Downstairs", 109, 2],
+    ["Sit", 31, 3],
+    ["Stand", 0, 4],
+    ["Lay", 55, 5],
+  ];
+  for (const [label, idx, cls] of expectedPresets) {
+    const rx = new RegExp(`onclick="jumpSample\\(${idx}\\)"[^>]*>${label}<\\/button>`);
+    assert.ok(rx.test(indexHtml), `Activity preset mismatch for ${label} -> expected idx ${idx}`);
+    assert.equal(goldYTrue[idx], cls, `golden truth mismatch at idx ${idx}`);
+    assert.equal(goldPred8[idx], cls, `golden pred8 mismatch at idx ${idx}`);
+    assert.equal(goldPred4[idx], cls, `golden pred4 mismatch at idx ${idx}`);
+  }
+
+  // (b) Verify Glossary tab & Bit-Serial 3 x 11 = 33 walkthrough exist in index.html
+  assert.ok(indexHtml.includes('data-tab="glossary"'), "Missing Glossary nav tab");
+  assert.ok(indexHtml.includes('id="tab-glossary"'), "Missing #tab-glossary pane");
+  assert.ok(indexHtml.includes('id="glossarySearch"'), "Missing #glossarySearch input");
+  assert.ok(indexHtml.includes('id="walkSlider"'), "Missing #walkSlider for 3 x 11 = 33 walkthrough");
+  assert.ok(/3\s*(&times;|×|x)\s*11\s*=\s*33/.test(indexHtml), "Missing 3 × 11 = 33 walkthrough text");
+
   const bench = await (await fetch(`${base}/api/benchmark`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -172,6 +200,17 @@ try {
     body: JSON.stringify({ question: "What is the measured ARM C baseline latency and 0-DSP48 status?", mode: "fast", provider: "offline" }),
   })).json();
   assert.ok(rag.answer.includes("metrics.json") && rag.citations.length > 0, rag.answer);
+
+  // (c) Verify ask.mjs offline refusal on unmeasured on-board ARM speedup (never invents 684.2 / 3.5x)
+  const ragArm = await (await fetch(`${base}/api/ask`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question: "What is the measured on-board ARM speedup?", mode: "fast", provider: "offline" }),
+  })).json();
+  assert.ok(/pending/i.test(ragArm.answer), `Expected pending notice in ask.mjs reply: ${ragArm.answer}`);
+  assert.ok(!ragArm.answer.includes("684.2"), `ask.mjs leaked PROTOCOL.md example 684.2: ${ragArm.answer}`);
+  assert.ok(!/3\.5\s*[x×]/i.test(ragArm.answer), `ask.mjs leaked PROTOCOL.md example 3.5x: ${ragArm.answer}`);
+  assert.ok(ragArm.citations.every((c) => !c.path.startsWith("REVIEW 1 PPT/")), "Stale REVIEW 1 PPT citation leaked");
 
   // 4. Headless Chromium UI + WebSerial Mock + Mobile Viewport tests
   let uiResult = { skipped_browser: true };
@@ -214,19 +253,32 @@ try {
     });
     assert.deepEqual(cmSums, { cm8: 100, cm4: 100 });
 
-    // Hardware & Judge Q&A tabs
+    // Hardware, Judge Q&A (safe Markdown HTML), and optional Glossary tab
     await page.click('[data-tab="hw"]');
     await page.waitForSelector("#simStatusBody tr");
     await page.click('[data-tab="rag"]');
     await page.click('#tab-rag button[onclick*="0 DSP48"]');
     await page.waitForFunction(() => document.getElementById("ragCitations").children.length > 0);
+    const ragHtml = await page.innerHTML("#ragAnswer");
+    assert.ok(!/\*\*[^*]+\*\*/.test(ragHtml), `Raw **bold** Markdown leaked in Judge Q&A: ${ragHtml}`);
+
+    const glossaryExists = fs.existsSync(path.join(PUB, "data", "glossary.json"));
+    if (glossaryExists) {
+      await page.click('[data-tab="glossary"]');
+      await page.waitForSelector("#glossaryBody tr");
+    }
 
     const brokenImgs = await page.evaluate(() =>
       [...document.images].filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.src)
     );
     assert.deepEqual(brokenImgs, [], `Broken images: ${brokenImgs.join(", ")}`);
 
-    // Mock WebSerial Tests (NotFound, NotAllowed, Connect + JSON telemetry, Disconnect, Reconnect)
+    // Verify BTNC Burst 50 runs 50 vectors (not 100)
+    await page.click('[data-tab="live"]');
+    await page.click('#tab-live button[onclick*="BTNC"]');
+    await page.waitForFunction(() => document.getElementById("benchSummary").textContent.includes("50") && document.getElementById("benchN").value === "50");
+
+    // Mock WebSerial Tests (NotFound, NotAllowed, Connect + JSON telemetry + BOTH nested m8/m4, Disconnect, Reconnect)
     await page.click('[data-tab="live"]');
     const wsReport = await page.evaluate(async () => {
       // Case 1: No port selected (NotFoundError)
@@ -273,17 +325,25 @@ try {
       await window.wsSend("BOTH 0");
       await new Promise((r) => setTimeout(r, 80));
       const wsSpeed = document.getElementById("wsSpeedup").textContent;
+      // Also verify nested BOTH payload parsing directly
+      window.applyBoardTelemetry({
+        cmd: "BOTH", idx: 0, truth: 4, parity: true,
+        m8: { pred: 4, arm_pred: 4, cyc: 19106, pl_us_x10: 1910, arm_us_x10: 68500, spd_x10: 358 },
+        m4: { pred: 4, arm_pred: 4, cyc: 9874, pl_us_x10: 987, arm_us_x10: 42000, spd_x10: 425 },
+      });
+      const wsBothCyc = document.getElementById("wsPlCyc").textContent;
       await window.wsDisconnect();
       const s4 = document.getElementById("topConnBadge").textContent;
       await window.connectWebSerial();
       const s5 = document.getElementById("topConnBadge").textContent;
       await window.wsDisconnect();
-      return { s1, s2, s3, wsSpeed, s4, s5, written };
+      return { s1, s2, s3, wsSpeed, wsBothCyc, s4, s5, written };
     });
     assert.ok(wsReport.s1.includes("No Port Selected"), wsReport.s1);
     assert.ok(wsReport.s2.includes("Permission Denied"), wsReport.s2);
     assert.ok(wsReport.s3.includes("115200"), wsReport.s3);
     assert.ok(wsReport.wsSpeed.includes("35.9x"), wsReport.wsSpeed);
+    assert.ok(wsReport.wsBothCyc.includes("19106") && wsReport.wsBothCyc.includes("9874"), wsReport.wsBothCyc);
     assert.ok(wsReport.s4.includes("Disconnected"), wsReport.s4);
     assert.ok(wsReport.s5.includes("115200"), wsReport.s5);
 
@@ -303,7 +363,7 @@ try {
 
     assert.deepEqual(errs, [], `Console/page errors: ${errs.join("; ")}`);
     await browser.close();
-    uiResult = { errs: 0, brokenImgs: 0, tested_tabs: 4, mock_serial: "PASS", mobile_390px: "PASS" };
+    uiResult = { errs: 0, brokenImgs: 0, tested_tabs: glossaryExists ? 5 : 4, glossary_json_present: glossaryExists, mock_serial: "PASS", mobile_390px: "PASS" };
   }
 
   console.log("PASS: test_vercel_local", JSON.stringify({

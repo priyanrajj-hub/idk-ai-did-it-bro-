@@ -98,18 +98,39 @@ def _win_short_path(p: Path) -> str:
     return buf.value if res else str(p)
 
 
-def run_verilator_2947() -> dict:
-    """Compile RTL + tb/verilator_main.cpp with Verilator + g++ and verify ALL 2,947 vectors in 8b & 4b."""
+def _resolve_verilator() -> tuple[Path, str, Path]:
+    """Locate Verilator binary, VERILATOR_ROOT, and C++ toolchain bin dir cross-platform."""
     if os.name == "nt":
         verilator_bin = Path(r"C:\Users\PRIYANRAJ J\.gemini\antigravity\tools\oss-cad-suite\bin\verilator_bin.exe")
-        mingw_bin = Path(r"E:\2026.1\Vivado\tps\mingw\10.0.0\win64.o\nt\bin")
         verilator_root = r"C:\Users\PRIYAN~1\.gemini\antigravity\tools\oss-cad-suite\share\verilator"
-    else:
-        wsl_v = Path("/mnt/c/Users/PRIYANRAJ J/.gemini/antigravity/tools/oss-cad-suite/bin/verilator_bin.exe")
-        native_v = shutil.which("verilator_bin")
-        verilator_bin = Path(native_v) if native_v else wsl_v
-        verilator_root = "/mnt/c/Users/PRIYANRAJ J/.gemini/antigravity/tools/oss-cad-suite/share/verilator"
-        mingw_bin = Path("/usr/bin")
+        mingw_bin = Path(r"E:\2026.1\Vivado\tps\mingw\10.0.0\win64.o\nt\bin")
+        return verilator_bin, verilator_root, mingw_bin
+
+    native_v = shutil.which("verilator_bin") or shutil.which("verilator")
+    if native_v:
+        verilator_bin = Path(native_v)
+        verilator_root = os.environ.get("VERILATOR_ROOT", "")
+        if not verilator_root:
+            for probe in (native_v, shutil.which("verilator")):
+                if not probe:
+                    continue
+                rc, out, _ = _run([probe, "--getenv", "VERILATOR_ROOT"], ROOT)
+                if rc == 0 and out.strip():
+                    verilator_root = out.strip().splitlines()[-1].strip()
+                    break
+        if not verilator_root:
+            raise RuntimeError(f"Could not determine VERILATOR_ROOT from {verilator_bin}")
+        return verilator_bin, verilator_root, Path("/usr/bin")
+
+    # WSL fallback to Windows oss-cad-suite when native Linux Verilator is absent
+    wsl_v = Path("/mnt/c/Users/PRIYANRAJ J/.gemini/antigravity/tools/oss-cad-suite/bin/verilator_bin.exe")
+    wsl_root = "/mnt/c/Users/PRIYANRAJ J/.gemini/antigravity/tools/oss-cad-suite/share/verilator"
+    return wsl_v, wsl_root, Path("/usr/bin")
+
+
+def run_verilator_2947() -> dict:
+    """Compile RTL + tb/verilator_main.cpp with Verilator + g++ and verify ALL 2,947 vectors in 8b & 4b."""
+    verilator_bin, verilator_root, mingw_bin = _resolve_verilator()
 
     if not verilator_bin.exists():
         raise RuntimeError(f"Verilator binary not found at {verilator_bin}")
@@ -127,6 +148,8 @@ def run_verilator_2947() -> dict:
         win_vroot = r"C:\Users\PRIYAN~1\.gemini\antigravity\tools\oss-cad-suite\share\verilator"
         env["VERILATOR_ROOT"] = win_vroot
         env["WSLENV"] = (env.get("WSLENV", "") + ":VERILATOR_ROOT").lstrip(":")
+    else:
+        env["VERILATOR_ROOT"] = verilator_root
 
     # Relative paths from tb/build/verilator_obj keep exact .v/.cpp extensions with zero spaces
     rtl_rel = [f"../../../{f}" for f in RTL_ALL]
