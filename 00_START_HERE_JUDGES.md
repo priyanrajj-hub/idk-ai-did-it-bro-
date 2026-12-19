@@ -27,7 +27,8 @@
 | Show me **Vivado utilization, timing & power** | [07_VIVADO_UTILIZATION_TIMING_POWER.md](07_VIVADO_UTILIZATION_TIMING_POWER.md) | `2,879` LUT (`5.41%`), `24.5` BRAM (`17.5%`), **`WNS +1.413 ns`**, `0` latches |
 | Show me **benchmarks, 4b vs 8b & MAC comparison** | [08_BENCHMARKS_AND_MAC_COMPARISON.md](08_BENCHMARKS_AND_MAC_COMPARISON.md) | `19,106` vs `9,874` cyc (`1.935x`); `2.66x` LUT / `3.0x` dyn W vs MAC |
 | Show me **physical ZedBoard proof & how to flip switches** | [09_ON_BOARD_ZEDBOARD_RESULTS_AND_SWITCH_GUIDE.md](09_ON_BOARD_ZEDBOARD_RESULTS_AND_SWITCH_GUIDE.md) | Photos, UART screenshots, live `SW0` video, all 6 class switch codes |
-| What are the **honest limitations & future work**? | [10_LIMITATIONS_AND_HONEST_TRADEOFFS.md](10_LIMITATIONS_AND_HONEST_TRADEOFFS.md) | ARM `~60 us` vs 16-PE PL `98.7/191.1 us`; `1.935x` vs `2x`; `v2-upgrade` |
+| What are the **honest limitations & future work**? | [10_LIMITATIONS_AND_HONEST_TRADEOFFS.md](10_LIMITATIONS_AND_HONEST_TRADEOFFS.md) | Calibrated `COM14`: ARM `232.7/233.0 us` vs PL `191.0/98.7 us` (**`1.22x` / `2.36x`**); `1.935x` 8b->4b |
+| **Standalone Vitis PS, PL & C Benchmarks** | [docs/VITIS_PS_PL_C_BENCHMARKS.md](docs/VITIS_PS_PL_C_BENCHMARKS.md) | Pure C (`sw/c_standalone_bench.c`), PS (`ps_only_bench.elf`), PL (`pl_only_bench.elf`) |
 | **Q&A defense cheat sheet & glossary (full forms)** | [11_JUDGE_QA_AND_FULL_FORMS_GLOSSARY.md](11_JUDGE_QA_AND_FULL_FORMS_GLOSSARY.md) | Fast answers to judge questions + every acronym expanded |
 | Clear **PS vs PL split & team task plan** | [12_PS_PL_PARTITION_AND_TEAM_PLAN.md](12_PS_PL_PARTITION_AND_TEAM_PLAN.md) | Exact ARM vs FPGA boundary + Priyanraj J & Mahadevan MS split |
 | **Reproduce everything & download release files** | [13_HOW_TO_REPRODUCE_AND_RELEASE_FILES.md](13_HOW_TO_REPRODUCE_AND_RELEASE_FILES.md) | `BOOT.BIN`, `.bit`, `.xsa`, `.elf`, `SHA256SUMS.txt`, `make` commands |

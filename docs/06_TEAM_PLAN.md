@@ -23,7 +23,7 @@ Abbreviations used here: **PS** (Processing System, ARM CPU), **PL** (Programmab
 |---|---|---|
 | **Review 1 (15 Marks)** | **DONE** | 5-module diagram, golden model + `26-bit` proof, PS–PL split, team plan, early RTL + Vivado check (`docs/review1/`). |
 | **Review 2 (25 Marks)** | **DONE** | All 5 module TBs + `2,947 x 2` Verilator sim (`0` mismatches), Vivado `0 DSP48E1` / `0` latch / `WNS +1.413 ns`, custom IP `ps4_core_0` routed in SoC (`reports/summary.json`). |
-| **Review 3 (60 Marks)** | **READY (board capture pending)** | Automated gates, plain-language docs, `tools/hil_test.py`, and web demo are ready. Regenerate `.bit`/`.xsa`/`.elf`/`BOOT.BIN` on the lab PC and run physical ZedBoard capture (`docs/10_HARDWARE_BRINGUP.md`, `docs/RUN_ON_LAB_PC.md`). |
+| **Review 3 (60 Marks)** | **DONE** | Automated gates, plain-language docs, Vitis `2026.1` ELFs (`ps_only_bench`, `pl_only_bench`, `ps4_demo_app`, `BOOT.BIN` in `release/`), live `COM14` capture (`reports/hil.json`, `1.22x` / `2.36x` vs. ARM), and live Vercel workbench complete. |
 
 ## Top 5 Risks & How We Handled Them
 1. **Accidental DSP use:** Removed every `*` operator on data paths, added `(* use_dsp = "no" *)`, and added automated Vivado + Yosys fail gates (`0 / 220` DSP48E1 verified).

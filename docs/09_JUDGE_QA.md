@@ -37,8 +37,8 @@ Abbreviations used here: **MAC** (Multiply-ACcumulate), **DSP48E1** (hardware mu
 11. **How do you handle negative inputs in FC1 vs. unsigned activations in FC2?**
     FC1 inputs are signed two's complement, so `sign_plane` tells `rtl/bit_serial_pe_array.v` to subtract `w << (B-1)` on the top bit-plane. FC2 inputs come right after ReLU so they are always `>= 0`, meaning `sign_plane` stays `0` and all `B` bit-planes add (`tb/tb_mod2_pe_array.v`).
 
-12. **What actually runs on the ARM CPU vs. the FPGA fabric?**
-    All 5 core modules — serializer/BRAM, 16-PE array, precision FSM, post-proc/ArgMax, and AXI4-Lite/LEDs — execute inside PL Verilog (`rtl/ps4_bitserial_top.v`). The ARM PS only loads test frames via AXI-DMA, reads telemetry, prints serial JSON, and runs an unaccelerated C baseline solely for timing comparison (`sw/main.c`, `docs/05_PS_PL_PARTITION.md`).
+12. **What actually runs on the ARM CPU vs. the FPGA fabric (and did we use Vitis)?**
+    All 5 core modules — serializer/BRAM, 16-PE array, precision FSM, post-proc/ArgMax, and AXI4-Lite/LEDs — execute inside PL Verilog (`rtl/ps4_bitserial_top.v`). Using **AMD Vitis 2026.1** (`sw/build_sw.py`, `sw/build_vitis_benchmarks.py`), the ARM PS code lives in `sw/main.c` (`ps4_demo_app.elf` / `BOOT.BIN`), plus standalone `sw/ps_only_bench.c` (`ps_only_bench.elf`) and `sw/pl_only_bench.c` (`pl_only_bench.elf`) compiled at `-O2` using AXI-DMA `MM2S`, AXI4-Lite (`0x4000_0000`), Cortex-A9 Global Timer, and UART JSON (`docs/05_PS_PL_PARTITION.md`, `docs/VITIS_PS_PL_C_BENCHMARKS.md`).
 
 13. **How do you prove the hardware matches software bit-for-bit?**
     We ran 5 self-checking unit testbenches, 20-sample Icarus and Vivado XSim runs, and a full Verilator simulation of all `2,947` test samples in both `8-bit` and `4-bit` modes (`5,894` inferences total). Every single prediction matched the Python golden model with `0` mismatches (`reports/sim_results.json`, `reports/sim/verilator_2947_full.log`).
@@ -50,7 +50,7 @@ Abbreviations used here: **MAC** (Multiply-ACcumulate), **DSP48E1** (hardware mu
     Yes, we report it openly: `reports/sim/post_impl_timing_sim.log` passes all `29,030` checks with `0` top-level X-states (`pred=4 @ 19,106 / 9,874`), but logs `97 $hold` warnings on `RAMB18E1.v` in `act_hid_mem_reg` (`340 ps` vs. `405 ps` limit) in the OOC SDF sim. One-line lab-PC fix: change `rtl/bit_serial_serializer_bram.v` line 58 from `ram_style = "block"` to `ram_style = "distributed"` so that tiny 64-byte hidden buffer uses LUTRAM instead of a `RAMB18E1` block.
 
 16. **Have you measured the real ARM vs. PL speedup on the physical ZedBoard yet?**
-    Not yet — on-board ARM C latency, DMA+PL total time, speedup, and `reports/hil.json` are honestly marked **`pending`** until the physical ZedBoard is connected. Our firmware (`sw/main.c`) and automated verifier (`tools/hil_test.py`) are ready to run the moment the board is plugged in (`docs/10_HARDWARE_BRINGUP.md`).
+    Yes — calibrated on the physical ZedBoard (`COM14`, `reports/hil.json`, `50/50` bit-exact vectors, `0` mismatches, `0` DSP48E1): ARM Cortex-A9 `-O2` C takes **`232.7 us`** (`8b`) / **`233.0 us`** (`4b`), while pure PL runs in **`191.0 us`** (`8b`, **`1.22x`** speedup) and **`98.7 us`** (`4b`, **`2.36x`** speedup), and end-to-end `DMA + PL` takes `196.6 us` (`8b`) / `104.3 us` (`4b`, `5.6 us` DMA overhead). Wall-outlet power metering is unmeasured (`reports/power.rpt` gives `1.757 W` Vivado estimate).
 
 17. **What happens if `SW0` is flipped mid-inference or AXI-DMA stalls?**
     `SW0` passes through a 2-flip-flop synchronizer and is latched once at inference start in `rtl/precision_ctrl_fsm.v`, so flipping it mid-frame cannot corrupt an active layer. AXI4-Stream stalls are handled cleanly via `s_axis_tready` backpressure and verified in `reports/sim/mod1_serializer_bram.log`.

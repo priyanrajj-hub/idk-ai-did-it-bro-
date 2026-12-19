@@ -26,6 +26,7 @@
 - **Check every PDF rule & rubric item to its proof file:** [`docs/EVIDENCE_MAP.md`](docs/EVIDENCE_MAP.md) & [`proofs/README.md`](proofs/README.md)
 - **Plug in and demo on the physical ZedBoard:** [`docs/HARDWARE_BRINGUP.md`](docs/HARDWARE_BRINGUP.md) & [`docs/board_evidence/README.md`](docs/board_evidence/README.md)
 - **Run a 60-second or 3-minute live demo for judges:** [`docs/JUDGE_DEMO_SCRIPT.md`](docs/JUDGE_DEMO_SCRIPT.md)
-- **Read honest limitations & pending board measurements:** [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md)
+- **Standalone Vitis PS, PL & C benchmarks:** [`docs/VITIS_PS_PL_C_BENCHMARKS.md`](docs/VITIS_PS_PL_C_BENCHMARKS.md) & [`reports/hil.json`](reports/hil.json)
+- **Read honest limitations & timer calibration history:** [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md)
 - **Full documentation directory & acronym dictionary:** [`docs/README.md`](docs/README.md) & [`docs/GLOSSARY.md`](docs/GLOSSARY.md)
 - **Two web apps explained (`app/` local Verilator studio vs. `judge_rag/` Vercel workbench):** [`README.md`](README.md)

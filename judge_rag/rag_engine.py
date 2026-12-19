@@ -127,6 +127,9 @@ class JudgeRAG:
             "acc": ["26", "9191424", "overflow", "signed"],
             "accumulator": ["26", "9191424", "overflow", "signed"],
             "bram": ["ramb36", "ramb18", "140"],
+            "sw0": ["precision_ctrl_fsm", "active_mode", "synchronizer", "mid"],
+            "switch": ["sw0", "precision_ctrl_fsm", "active_mode"],
+            "vitis": ["main", "ps_only_bench", "pl_only_bench", "c_standalone_bench", "xsa", "boot", "vitis_ps_pl_c_benchmarks"],
         }
         expanded = list(q_toks)
         for t in q_toks:

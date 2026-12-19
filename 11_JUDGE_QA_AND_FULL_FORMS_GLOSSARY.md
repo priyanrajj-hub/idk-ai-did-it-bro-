@@ -8,8 +8,8 @@
    For each activation bit `b` from LSB to MSB, each PE conditionally adds `(weight << b)` (or subtracts on the MSB sign plane for signed FC1 inputs) when `x_bit == 1`. Shifts are fixed wiring muxes and adders carry `(* use_dsp = "no" *)`, proving **`0 / 220` DSP48E1** in Vivado and Yosys.
 2. **Why is 4-bit mode `1.935x` faster instead of exactly `2.000x`?**  
    Pure bit-serial compute obeys `2,308 × B`, dropping from `18,464` to `9,232` cycles (**exact `2.000x`**). The fixed `642`-cycle overhead (`562` AXI-Stream RX + `80` prefetch/post) does not shrink with `B`, giving `19,106 / 9,874 = 1.935x`.
-3. **Why is the 16-PE PL slower in latency than the ARM CPU?**  
-   With `16` bit-serial PEs processing one bit-plane per clock, `36,000` MACs take `18,464` cycles (`191.1 us` @ `100 MHz`) vs `~60 us` on the `666.67 MHz` Cortex-A9 `-O2` baseline. Our v1 win is **zero DSP, `5.41%` LUT, and `3.0x` lower dynamic power** than LUT-MAC; scaling to `PE=64` + 4B/clk RX removes the latency gap while staying at `0` DSP48.
+3. **How does the 16-PE PL compare to the ARM Cortex-A9 CPU (`sw/main.c`)?**  
+   With `16` bit-serial PEs (`100 MHz` PL vs `666.67 MHz` Cortex-A9 `-O2`), calibrated ZedBoard telemetry (`reports/hil.json`, `COM14`) measures **PL `191.0 us` vs ARM `232.7 us` (`1.22x`)** in 8-bit and **PL `98.7 us` vs ARM `233.0 us` (`2.36x`)** in 4-bit (`1.18x`/`2.23x` including DMA), while saving **`2.66x` LUTs & `3.0x` dynamic power** at `0` DSP48E1.
 4. **How do you avoid BRAM bandwidth bottlenecks?**  
    Each 16-weight word is read **once per input feature `i`** and held stable for all `B` bit-plane cycles (`8` or `4`), cutting BRAM reads by a factor of `B`.
 5. **What happens if someone flips `SW0` mid-inference?**  

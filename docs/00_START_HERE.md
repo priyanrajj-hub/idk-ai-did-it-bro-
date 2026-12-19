@@ -20,7 +20,7 @@ Instead of using normal hardware multipliers, it does all the math with simple b
   - `8-bit` mode (`SW0 = 1`): `94.88%` accuracy (`2,796 / 2,947`), `19,106` clock cycles (`191.06 us` at 100 MHz, from first input word to done).
   - `4-bit` mode (`SW0 = 0`): `95.22%` accuracy (`2,806 / 2,947`), `9,874` clock cycles (`98.74 us` at 100 MHz) — **`1.935x` faster end-to-end** (`1.991x` compute+post, `2.000x` pure compute).
 - **Exact match:** `0` mismatches across all `2,947` test samples in both `8-bit` and `4-bit` modes (`5,894` inferences total).
-- **Honest pending item:** On-board **HIL** (Hardware-in-the-Loop, testing on the real physical ZedBoard) ARM C timing and speedup numbers are still **`pending`** because no physical ZedBoard was plugged into this Linux host.
+- **Live ZedBoard + Vitis 2026.1 HIL verified (`reports/hil.json`, `COM14`):** `50/50` hardware vectors bit-exact (`0` mismatches, `0` DSP48E1); PL `191.0 us` (`8b`) / `98.7 us` (`4b`) vs. ARM Cortex-A9 `-O2` C (`sw/main.c`) `232.7 us` / `233.0 us` = **`1.22x`** (`8b`) & **`2.36x`** (`4b`) PL speedup (`196.6 us` / `104.3 us` end-to-end `DMA + PL`). Standalone C/PS/PL Vitis benchmarks documented in [VITIS_PS_PL_C_BENCHMARKS.md](VITIS_PS_PL_C_BENCHMARKS.md).
 
 ## Read the docs in this order
 1. [01_GLOSSARY_FULL_FORMS.md](01_GLOSSARY_FULL_FORMS.md) — Every abbreviation explained in one plain line.
