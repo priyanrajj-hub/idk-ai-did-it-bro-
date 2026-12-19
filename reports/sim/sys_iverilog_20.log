@@ -1,0 +1,2 @@
+PASS: tb_ps4_system (N=20 | 8b acc=20/20 (100.00%) @ 19106 cyc | 4b acc=20/20 (100.00%) @ 9874 cyc | speedup=1.935x)
+tb/tb_ps4_system.v:332: $finish called at 5809675000 (1ps)

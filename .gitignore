@@ -17,6 +17,7 @@ vivado/project/
 vivado/ip_repo/
 *.jou
 *.log
+!reports/sim/*.log
 *.str
 .Xil/
 vivado_pid*.debug

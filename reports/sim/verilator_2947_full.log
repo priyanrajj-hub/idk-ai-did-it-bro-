@@ -1,0 +1,15 @@
+PASS: verilator_2947_full (N=2947 | 8b acc=2796/2947 (94.88%) @ 19106 cyc | 4b acc=2806/2947 (95.22%) @ 9874 cyc | speedup=1.935x | 0 mismatches)
+[verilator] mode=8b sample 1/2947
+[verilator] mode=8b sample 501/2947
+[verilator] mode=8b sample 1001/2947
+[verilator] mode=8b sample 1501/2947
+[verilator] mode=8b sample 2001/2947
+[verilator] mode=8b sample 2501/2947
+[verilator] mode=8b sample 2947/2947
+[verilator] mode=4b sample 1/2947
+[verilator] mode=4b sample 501/2947
+[verilator] mode=4b sample 1001/2947
+[verilator] mode=4b sample 1501/2947
+[verilator] mode=4b sample 2001/2947
+[verilator] mode=4b sample 2501/2947
+[verilator] mode=4b sample 2947/2947

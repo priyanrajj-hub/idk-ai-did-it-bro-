@@ -1,0 +1,17 @@
+
+****** xsim v2026.1 (64-bit)
+  **** SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
+  **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+  **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+  **** Start of session at: Sat Dec 19 15:55:28 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/ps4_xsim/xsim_script.tcl
+# xsim {ps4_xsim} -autoloadwcfg -runall
+Time resolution is 1 ps
+run -all
+PASS: tb_ps4_system (N=20 | 8b acc=20/20 (100.00%) @ 19106 cyc | 4b acc=20/20 (100.00%) @ 9874 cyc | speedup=1.935x)
+$finish called at time : 5809675 ns : File "C:/Users/PRIYANRAJ J/.gemini/antigravity/scratch/ps4-bitserial/tb/tb_ps4_system.v" Line 332
+exit
+INFO: [Common 17-206] Exiting xsim at Sat Dec 19 15:55:36 2026...
