@@ -1,3 +1,5 @@
+> HISTORICAL REVIEW 1 SNAPSHOT — see docs/08_RESULTS_AND_BENCHMARKS.md and reports/summary.json for current verified numbers
+
 # Review 1 Readiness Summary — PS 4: MAC-Free Bit-Serial Neural Computation Engine
 
 **Event:** Zed Rush (DREAM, Amrita Chennai) | **Team:** PRIYANRAJ J (`CCE25020`), MAHADEVAN MS (`CCE25004`) | **Review 1 Weight:** 15 Marks (Target >= 20%; **Phases 0–7 already completed early**, awaiting only live ZedBoard UART capture)

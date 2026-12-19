@@ -112,8 +112,8 @@ $$\text{Compute Cycles} = \left\lceil \frac{N_{\text{out}}}{P} \right\rceil \tim
   `562` (141-beat RX + FSM handover) + `5` (prefetch) + `2,308 * B` (compute) + `75` (FC2 post + drain)
   - **8-bit mode (`SW0 = 1, B = 8`):** **`19,106` cycles (`191.06 us` @ 100 MHz)**
   - **4-bit mode (`SW0 = 0, B = 4`):** **`9,874` cycles (`98.74 us` @ 100 MHz)**
-  - **Latency reduction (8b -> 4b):** **`1.935x` (~2x end-to-end; `1.991x` compute+post; `2.000x` pure compute)**
-  *(Cached BRAM `rerun_pulse` skips the 562 RX cycles -> `18,544` / `9,312` cycles.)*
+  - **Latency reduction (8b -> 4b):** **`1.935x` end-to-end (first AXIS beat -> `done_pulse`); `1.991x` compute+post (cached BRAM rerun); `2.000x` pure compute**
+  *(Cached BRAM `rerun_pulse` skips the 562 RX cycles -> `18,544` / `9,312` cycles; see `docs/CYCLE_COUNT.md`.)*
 
 ---
 
@@ -146,7 +146,7 @@ $$\text{Compute Cycles} = \left\lceil \frac{N_{\text{out}}}{P} \right\rceil \tim
 | `0x14` | `CORRECT_COUNT` | 32b | RO | Total hardware inferences matching `expected_label` (`expected_valid=1`) |
 | `0x18` | `CYC_4B_LAST` | 32b | RO | Last recorded full inference cycle count in **4-bit mode** (`9,874` cycles = `98.74 us`, zero-stall) |
 | `0x1C` | `CYC_8B_LAST` | 32b | RO | Last recorded full inference cycle count in **8-bit mode** (`19,106` cycles = `191.06 us`, zero-stall) |
-| `0x20` | `CONFIG_META` | 32b | RO | `[9:0]` `rx_byte_cnt`, `[14:10]` `shift1_8b`, `[19:15]` `shift2_8b`, `[24:20]` `shift1_4b`, `[29:25]` `shift2_4b` |
+| `0x20` | `CONFIG_META` | 32b | RO | `[9:0]` live `rx_byte_cnt` (note: stale RTL header comment in `rtl/axi_demo_if.v:14` says `10'd16`, actual line 203 returns live `rx_byte_cnt`), `[14:10]` `shift1_8b`, `[19:15]` `shift2_8b`, `[24:20]` `shift1_4b`, `[29:25]` `shift2_4b` |
 
 On-board ZedBoard LEDs (`LD[7:0]`): `LD[2:0] = pred_class`, `LD[3] = active_mode`, `LD[4] = match_flag`, `LD[5] = busy`, `LD[6] = done_toggle`, `LD[7] = 1` (0-DSP48 active indicator).
 
@@ -159,16 +159,16 @@ On-board ZedBoard LEDs (`LD[7:0]`): `LD[2:0] = pred_class`, `LD[3] = active_mode
 |---|---|---|---|
 | `w8_mem` (W8A8 tiled weights) | `2,308 x 128b` | `295,424` bits | Shared/mapped across `128b`-wide BRAMs |
 | `w4_mem` (W4A4 tiled weights) | `2,308 x 64b` | `147,712` bits | Mapped cleanly in `64b`-wide BRAMs |
-| `act_in_mem` (FC1 input buffer) | `561 x 8b` | `4,488` bits | `1` RAMB18 (`act_hid_mem` `64x8b` in LUTRAM) |
-| **Total PL Core BRAM (`ps4_core_0`)** | **Weight + Activation ROM/RAM** | **`447,624` bits (~54.6 KB)** | **`22 RAMB36 + 2 RAMB18` (`23` tiles, plus `1` FIFO BRAM in AXI-DMA = `24 / 140 = 17.14%`)** |
+| `act_in_mem` + `act_hid_mem` (FC1 input + hidden buffers) | `561 x 8b` + `64 x 8b` | `5,000` bits | `RAMB18` blocks (`act_hid_mem` inferred as `RAMB18E1`; note OOC SDF `$hold` caveat in `docs/07_VERIFICATION.md`) |
+| **Total PL Core BRAM (`ps4_core_0`)** | **Weight + Activation ROM/RAM** | **`448,136` bits (~54.7 KB)** | **`22 RAMB36 + 3 RAMB18` (`23.5` tiles, plus `1` `RAMB36` FIFO in `axi_dma_0` = `24.5 / 140 = 17.50%`)** |
 
 ### Logic Utilization: Initial Review-1 Estimate vs. Vivado Post-Impl
 - **Early Estimate (for PE16 + BRAM FSM + AXI4-Lite):** ~1,500–2,500 Slice LUTs (~3–5%), ~800–1,000 FFs (<1%), **0 DSP48E1**.
-- **Measured (`reports/vivado_impl_utilization.rpt`, Full SoC w/ PS7 + AXI-DMA + AXI-GPIO + `ps4_core_0`):** **`2,883 / 53,200` Slice LUTs (`5.42%`)** (`ps4_core_0`: `1,375` LUTs, `809` FFs), `2,708 / 106,400` FFs (`2.55%`), **`0 / 220` DSP48E1 (`0.00%`)**, **`0` Latches**, `WNS = +0.439 ns @ 100 MHz` (`104.59 MHz` Fmax).
+- **Measured (`reports/utilization.rpt`, `reports/vivado_impl_util_hier.rpt`, `reports/timing_summary.rpt`, Full SoC w/ PS7 + AXI-DMA + AXI-GPIO + `ps4_core_0`):** **`2,879 / 53,200` Slice LUTs (`5.41%`)** (`ps4_core_0`: `1,376` LUTs, `802` FFs), `2,701 / 106,400` FFs (`2.54%`), **`24.5 / 140` BRAM36 (`17.50%`)**, **`0 / 220` DSP48E1 (`0.00%`)**, **`0` Latches**, `WNS = +1.413 ns`, `TNS = 0.0 ns`, `WHS = +0.030 ns` @ `100 MHz` (`116.46 MHz` Fmax).
 
 ---
 
 ## 8. Design Decisions & Key Risks
-- **Why bit-serial shift-and-add over parallel MACs?** Parallel `8b x 8b` multipliers across 16 PEs consume either 16 forbidden `DSP48E1` slices or `1,537` Slice LUTs (`2.66x` higher PE LUTs) and `0.021 W` dynamic power (`3.00x` higher dynamic power) in Vivado OOC. Bit-serial computes one plane per cycle using `578` LUTs across all 16 PEs, reads weights from BRAM only once per `B` cycles, and scales speed deterministically with bit-width (`1.991x` from 8b to 4b).
+- **Why bit-serial shift-and-add over parallel MACs?** Parallel `8b x 8b` multipliers across 16 PEs consume either 16 forbidden `DSP48E1` slices or `1,537` Slice LUTs (`2.66x` higher PE LUTs) and `0.021 W` dynamic power (`3.00x` higher dynamic power) in Vivado OOC. Bit-serial computes one plane per cycle using `578` LUTs across all 16 PEs, reads weights from BRAM only once per `B` cycles, and scales speed deterministically with bit-width (`1.935x` end-to-end; `1.991x` compute+post; `2.000x` pure compute).
 - **How 0-DSP48 is guaranteed by construction:** Zero `*` operators exist anywhere in the 5 PL modules (all index addressing uses shift-add LUT arithmetic or `case` muxes); every adder/accumulator carries `(* use_dsp = "no" *)`; both Yosys `synth_xilinx` and Vivado post-synth/post-impl Tcl gates fail automatically if `DSP48E1 != 0`.
 - **4-bit accuracy risk & mitigation:** Naive post-training 4-bit quantization degrades UCI HAR logits; power-of-two QAT with Straight-Through Estimators (`STE`), symmetric signed `x_shift=3`, and explicit outlier tuning reaches **`95.22%`** test accuracy (`2806/2947`), exceeding the float32 baseline (`94.67%`) with `0` RTL-vs-Python mismatches.

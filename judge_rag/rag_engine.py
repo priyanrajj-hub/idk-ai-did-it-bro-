@@ -47,6 +47,55 @@ def tokenize(text: str) -> list[str]:
     return [t for t in toks if len(t) > 1 and t not in STOPWORDS]
 
 
+CANONICAL_BOOST_DOCS = {
+    "docs/CYCLE_COUNT.md",
+    "docs/PROTOCOL.md",
+    "reports/FINAL_REPORT.md",
+    "reports/BENCHMARKS.md",
+}
+
+
+def _is_canonical_doc(doc_path: str) -> bool:
+    return (
+        bool(re.match(r"^docs/(0[0-9]|10)_.*\.md$", doc_path))
+        or doc_path.startswith("proofs/")
+        or doc_path in CANONICAL_BOOST_DOCS
+    )
+
+
+def _is_hil_pending(metrics: dict[str, Any] | None) -> bool:
+    if not metrics or not isinstance(metrics.get("hil"), dict):
+        return True
+    hil = metrics["hil"]
+    if hil.get("available") is False:
+        return True
+    return str(hil.get("status", "pending")).lower() == "pending"
+
+
+def _asks_for_unmeasured_onboard(question: str) -> bool:
+    q = (question or "").lower()
+    return bool(
+        re.search(r"\b(arm|cortex[\s-]?a9|c baseline|arm[\s-]?vs[\s-]?pl|vs[\s-]?arm|over arm|arm speedup|arm latency|ps latency|xtime|global timer)\b", q)
+        or re.search(r"\b(hil|hardware[\s-]?in[\s-]?the[\s-]?loop|physical (zedboard|board)|on[\s-]?board|real board|live board|measured on zedboard|dma\+pl|dma_pl_us)\b", q)
+        or re.search(r"\b(power meter|wall power|board power|measured power|wattmeter|multimeter|current draw|on[\s-]?board power)\b", q)
+        or re.search(r"\b(measured.*speedup|speedup.*(board|zedboard|measured))\b", q)
+    )
+
+
+def _sanitize_excerpt_for_pending_hil(doc_path: str, text: str, hil_pending: bool) -> str:
+    if not hil_pending:
+        return text
+    if doc_path != "docs/PROTOCOL.md" and "684.2" not in text:
+        return text
+    out: list[str] = []
+    for ln in text.splitlines():
+        if re.search(r'"(arm_us|dma_pl_us|speedup)"\s*:', ln) or "684.2" in ln or "196.4" in ln:
+            out.append("[illustrative UART JSON format placeholder omitted — physical ZedBoard measurement pending]")
+        else:
+            out.append(ln)
+    return "\n".join(out)
+
+
 class JudgeRAG:
     def __init__(self, index_path: Path = INDEX_PATH) -> None:
         if not index_path.is_file():
@@ -69,6 +118,9 @@ class JudgeRAG:
             "2x": ["1.935x", "19106", "9874", "ratio"],
             "dma": ["axi_dma", "tvalid", "tready", "564", "hp0", "cache"],
             "arm": ["ps", "cortex", "xtime_gettimer", "baseline", "uart", "hil"],
+            "hil": ["hardware", "loop", "pending", "uart", "arm"],
+            "speedup": ["ratio", "hil", "cycle_count", "benchmarks"],
+            "glossary": ["01_glossary_full_forms", "full", "form"],
             "team": ["priyanraj", "mahadevan", "cce25020", "cce25004", "workstream"],
             "member": ["priyanraj", "mahadevan", "cce25020", "cce25004"],
             "vivado": ["wns", "lut", "bram", "timing", "dsp48"],
@@ -85,6 +137,10 @@ class JudgeRAG:
         k1, b = 1.4, 0.65
         scored: list[tuple[float, dict[str, Any]]] = []
         for doc in self.docs:
+            p = doc["path"]
+            # Skip stale Review 1 PPT duplicates even if an older kb_index.json is still present
+            if p.startswith("REVIEW 1 PPT/"):
+                continue
             score = 0.0
             tf = doc["tf"]
             dl = max(1, doc["len"])
@@ -93,9 +149,8 @@ class JudgeRAG:
                     f = tf[t]
                     idf = self.idf.get(t, 0.5)
                     score += idf * (f * (k1 + 1.0)) / (f + k1 * (1.0 - b + b * dl / self.avg_dl))
-            # Prior boost for Review 1 QA / Architecture / Benchmarks docs
-            p = doc["path"]
-            if p.startswith("REVIEW 1 PPT/") or p in ("docs/QA_CHEATSHEET.md", "docs/ARCHITECTURE.md", "docs/partition_and_plan.md", "reports/BENCHMARKS.md"):
+            # Prior boost strictly for canonical docs/00_..10_*.md, CYCLE_COUNT, PROTOCOL, reports/, and proofs/
+            if _is_canonical_doc(p):
                 score *= 1.25
             if score > 0:
                 scored.append((score, doc))
@@ -113,11 +168,20 @@ class JudgeRAG:
                 break
         return picked
 
-    def _metrics_snapshot(self) -> str:
+    def _load_metrics(self) -> dict[str, Any] | None:
         mp = HERE / "public" / "data" / "metrics.json"
         if not mp.is_file():
+            return None
+        try:
+            return json.loads(mp.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return None
+
+    def _metrics_snapshot(self, m: dict[str, Any] | None = None) -> str:
+        if m is None:
+            m = self._load_metrics()
+        if not m:
             return "METRICS.JSON NOT PRESENT: refuse unmeasured numbers and report status as pending."
-        m = json.loads(mp.read_text(encoding="utf-8"))
         g = m.get("gates", {})
         c = m.get("cycles", {})
         a = (m.get("golden") or {}).get("accuracy_pct", {})
@@ -134,7 +198,10 @@ class JudgeRAG:
             f"- HIL ARM vs PL: status={hil.get('status', 'pending')}, arm_8b={hil.get('arm_8b_us', 'pending')}, arm_4b={hil.get('arm_4b_us', 'pending')}, speedup_8b={hil.get('speedup_8b', 'pending')}."
         )
 
-    def _build_prompts(self, question: str, chunks: list[dict[str, Any]], mode: str) -> tuple[str, str]:
+    def _build_prompts(self, question: str, chunks: list[dict[str, Any]], mode: str, metrics: dict[str, Any] | None = None) -> tuple[str, str]:
+        if metrics is None:
+            metrics = self._load_metrics()
+        hil_pending = _is_hil_pending(metrics)
         style = (
             "Answer in 3-5 crisp bullets (max ~110 words) ready to speak aloud to Zed Rush judges."
             if mode == "fast"
@@ -144,13 +211,21 @@ class JudgeRAG:
             "You are the technical spokesperson for Team PS 4 (PRIYANRAJ J - CCE25020, MAHADEVAN MS - CCE25004) at the Zed Rush FPGA Hackathon.\n"
             "Rules:\n"
             "1. Cite ONLY numbers present in public/data/metrics.json or the Retrieved Context below. Never invent unmeasured values.\n"
-            "2. If any metric (e.g. physical ZedBoard ARM latency when hil.status is pending) is 'pending' in metrics.json, REFUSE to state a numeric figure and report it as 'pending'.\n"
+            "2. If any metric (e.g. physical ZedBoard ARM latency, ARM speedup, DMA+PL latency, or board power meter reading when hil.status is pending) is 'pending' in metrics.json, REFUSE to state a numeric figure and explicitly report it as 'pending (not yet measured on the physical ZedBoard)'. NEVER quote illustrative JSON format examples from docs/PROTOCOL.md as real measurements.\n"
             "3. Write clean plain text/Markdown (no LaTeX $...$ math delimiters).\n"
             f"4. {style} Always cite exact supporting repo file paths (including `public/data/metrics.json`)."
         )
-        ctx_parts = [f"[{c['path']} | {c['title']}]\n{c['text'][:1000]}" for c in chunks]
+        ctx_parts = []
+        for c in chunks:
+            hdr = (
+                f"{c['path']} | {c['title']} — WARNING: JSON payload values are illustrative format examples ONLY, NOT measured HIL data"
+                if c["path"] == "docs/PROTOCOL.md"
+                else f"{c['path']} | {c['title']}"
+            )
+            body = _sanitize_excerpt_for_pending_hil(c["path"], c["text"], hil_pending)[:1000]
+            ctx_parts.append(f"[{hdr}]\n{body}")
         user = (
-            f"{self._metrics_snapshot()}\n\n"
+            f"{self._metrics_snapshot(metrics)}\n\n"
             "RETRIEVED CONTEXT:\n" + "\n---\n".join(ctx_parts) + "\n\n"
             f"JUDGE QUESTION: {question}"
         )
@@ -199,21 +274,48 @@ class JudgeRAG:
                 last_err = exc
         raise RuntimeError(f"Gemini call failed: {last_err}")
 
-    def _offline_answer(self, question: str, chunks: list[dict[str, Any]]) -> str:
-        bullets = []
+    def _offline_answer(self, question: str, chunks: list[dict[str, Any]], metrics: dict[str, Any] | None = None) -> str:
+        hil_pending = _is_hil_pending(metrics)
+        wants_onboard = _asks_for_unmeasured_onboard(question)
+        bullets: list[str] = []
+        if hil_pending and wants_onboard:
+            bullets.append(
+                "- **Physical ZedBoard Status:** **pending (not yet measured on the physical ZedBoard)** — "
+                "on-board ARM Cortex-A9 baseline latency, ARM-vs-PL speedup, DMA+PL latency, and physical board "
+                "power meter readings are not yet captured in `reports/hil.json` (`public/data/metrics.json`). "
+                "Illustrative JSON format examples (such as sample payloads in `docs/PROTOCOL.md`) are NOT real measurements."
+            )
+            if metrics:
+                c = metrics.get("cycles", {})
+                g = metrics.get("gates", {})
+                bullets.append(
+                    f"- **Verified Simulation / Vivado Facts Available Now** (`public/data/metrics.json`): "
+                    f"8-bit = {c.get('cycles_8b', 'pending')} cycles ({c.get('pl_us_8b', 'pending')} us), "
+                    f"4-bit = {c.get('cycles_4b', 'pending')} cycles ({c.get('pl_us_4b', 'pending')} us), "
+                    f"8b-to-4b ratio = {c.get('speedup_8b_to_4b', 'pending')}x; "
+                    f"DSP48E1 = {g.get('dsp48_used', 'pending')}/220, WNS = {g.get('wns_ns', 'pending')} ns, Fmax = {g.get('fmax_mhz', 'pending')} MHz."
+                )
         for c in chunks[:3]:
-            lines = [ln.strip() for ln in c["text"].splitlines() if ln.strip() and not ln.strip().startswith("#")]
-            snippet = " ".join(lines[:3])[:280]
+            clean = _sanitize_excerpt_for_pending_hil(c["path"], c["text"], hil_pending)
+            lines = [ln.strip() for ln in clean.splitlines() if ln.strip() and not ln.strip().startswith("#")]
+            snippet = " ".join(lines[:3])[:260]
             bullets.append(f"- **{c['title']}** (`{c['path']}`): {snippet}")
         if not bullets:
             bullets.append(self.pinned_facts)
-        return "Local KB Instant Summary (offline fallback):\n" + "\n".join(bullets)
+        header = (
+            "Verified Grounded Response (offline mode — physical board metrics pending):"
+            if (hil_pending and wants_onboard)
+            else "Verified Summary from `public/data/metrics.json` & indexed repo files (offline fallback):"
+        )
+        return header + "\n" + "\n".join(bullets)
 
     def answer(self, question: str, mode: str = "fast", provider: str = "auto") -> dict[str, Any]:
         t0 = time.perf_counter()
         chunks = self.retrieve(question, top_k=5)
         t_ret = (time.perf_counter() - t0) * 1000.0
-        system, user = self._build_prompts(question, chunks, mode)
+        metrics = self._load_metrics()
+        hil_pending = _is_hil_pending(metrics)
+        system, user = self._build_prompts(question, chunks, mode, metrics)
 
         ans_text = ""
         used_provider = "local_offline"
@@ -227,6 +329,8 @@ class JudgeRAG:
             order = ["openai", "gemini"]
         elif provider == "gemini":
             order = ["gemini", "openai"]
+        elif provider == "offline":
+            order = []
         else:
             order = ["gemini", "openai"]
 
@@ -247,7 +351,7 @@ class JudgeRAG:
                     errors.append(f"Gemini: {type(exc).__name__}")
 
         if not ans_text:
-            ans_text = self._offline_answer(question, chunks)
+            ans_text = self._offline_answer(question, chunks, metrics)
 
         total_ms = (time.perf_counter() - t0) * 1000.0
         return {
@@ -258,7 +362,12 @@ class JudgeRAG:
             "total_ms": round(total_ms, 1),
             "fallback_notes": errors,
             "citations": [
-                {"path": c["path"], "title": c["title"], "score": c["score"], "excerpt": c["text"][:320]}
+                {
+                    "path": c["path"],
+                    "title": c["title"],
+                    "score": c["score"],
+                    "excerpt": _sanitize_excerpt_for_pending_hil(c["path"], c["text"], hil_pending)[:320],
+                }
                 for c in chunks
             ],
         }

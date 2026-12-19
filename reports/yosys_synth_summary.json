@@ -1,6 +1,8 @@
 {
+  "tool_version": "Yosys 0.66",
+  "tool_version_full": "Yosys 0.66 (git sha1 86f2ddebc-dirty, g++ 16.1.1 -march=x86-64 -mtune=generic -O2 -fno-plt -fexceptions -fstack-clash-protection -fcf-protection -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -ffile-prefix-map=/build/yosys/src=/usr/src/debug/yosys -fPIC -O3) [startdir/yosys at makepkg]",
   "ps4_bitserial_top": {
-    "LUT": 2014,
+    "LUT": 2112,
     "FF": 805,
     "BRAM36": 9,
     "BRAM18": 11,
@@ -8,7 +10,7 @@
     "LATCH": 0
   },
   "bit_serial_pe_array": {
-    "LUT": 866,
+    "LUT": 818,
     "FF": 416,
     "BRAM36": 0,
     "BRAM18": 0,
@@ -16,7 +18,7 @@
     "LATCH": 0
   },
   "mac_baseline_lut": {
-    "LUT": 2653,
+    "LUT": 2994,
     "FF": 416,
     "BRAM36": 0,
     "BRAM18": 0,

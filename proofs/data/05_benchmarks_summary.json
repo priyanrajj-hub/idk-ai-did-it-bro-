@@ -10,10 +10,14 @@
     "pl_us_4b": 98.74,
     "compute_cycles_8b": 18464,
     "compute_cycles_4b": 9232,
+    "compute_plus_post_cycles_8b": 18544,
+    "compute_plus_post_cycles_4b": 9312,
     "rx_handshake_cycles": 562,
     "post_cycles": 80,
     "speedup_8b_to_4b": 1.935,
-    "tag": "measured on 2026-12-19 17:51 from golden/results.json"
+    "speedup_compute_plus_post": 1.991,
+    "speedup_pure_compute": 2.0,
+    "tag": "measured on 2026-12-19 17:40 from golden/results.json"
   },
   "accuracy_pct": {
     "float32": 94.6725,
@@ -69,10 +73,17 @@
       "ps7_w": 1.539
     }
   },
+  "power_confidence": "Low",
   "ooc_ratios": {
     "lut_ratio_mac_over_bitserial": 2.66,
     "power_ratio_mac_over_bitserial": 3.0,
     "mac_dsp_slices_used": 16
+  },
+  "timesim_warnings": {
+    "warning_count": 97,
+    "hold_warnings": 97,
+    "inst_str": "act_hid_mem_reg",
+    "note": "97 $hold warnings (OOC RAMB18E1 act_hid_mem_reg)"
   },
   "hil": {
     "available": false,

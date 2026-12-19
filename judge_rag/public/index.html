@@ -395,7 +395,24 @@
   .topbar { flex-wrap: wrap; row-gap: 8px; }
   .pill-tag { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); background: var(--well); border: 1px solid var(--border); border-radius: 4px; padding: 3px 7px; }
   .alert-warn { background: rgba(245,158,11,0.09); border: 1px solid rgba(245,158,11,0.38); border-radius: 5px; padding: 9px 12px; font-size: 12px; color: #fde68a; margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
-  .rag-ans { background: var(--well); border: 1px solid var(--border); border-radius: 5px; padding: 13px 14px; font-size: 13px; line-height: 1.55; white-space: pre-wrap; color: var(--text); }
+  .rag-ans { background: var(--well); border: 1px solid var(--border); border-radius: 5px; padding: 13px 14px; font-size: 13px; line-height: 1.6; color: var(--text); overflow-wrap: anywhere; }
+  .rag-ans p { margin: 0 0 8px; }
+  .rag-ans p:last-child, .rag-ans ul:last-child { margin-bottom: 0; }
+  .rag-ans ul { margin: 4px 0 8px; padding-left: 18px; }
+  .rag-ans li { margin: 4px 0; }
+  .rag-code { font-family: var(--font-mono); font-size: 11.5px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 3px; padding: 1px 4px; color: #6ee7b7; }
+  .tag-warn { color: var(--amber); font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
+  .walk-details summary { cursor: pointer; font-family: var(--font-disp); font-size: 13px; font-weight: 600; color: var(--text); list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .walk-details summary::-webkit-details-marker { display: none; }
+  .walk-body { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .walk-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin: 8px 0; }
+  .walk-step { background: var(--well); border: 1px solid var(--border); border-radius: 4px; padding: 6px 5px; text-align: center; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-2); cursor: pointer; }
+  .walk-step.active { border-color: rgba(16,185,129,0.65); background: rgba(16,185,129,0.12); color: #ecfdf5; }
+  .walk-step.skip { border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.08); color: #fde68a; }
+  .walk-step.done { border-color: var(--border-hi); color: var(--text); }
+  .walk-eq { background: var(--well); border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; font-family: var(--font-mono); font-size: 11.5px; color: var(--text); }
+  .glossary-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .glossary-wrap { overflow-x: auto; max-width: 100%; }
   .cit-item { background: var(--well); border: 1px solid var(--border); border-radius: 5px; padding: 9px 11px; margin-bottom: 8px; }
   @media (max-width: 720px) {
     .topbar, .dock, .shell { padding-left: 12px; padding-right: 12px; }
@@ -411,6 +428,7 @@
     .h1-grid { grid-template-columns: repeat(8, 1fr); }
     .led-rail, .dip-housing, .plane-strip { gap: 3px; padding: 6px 4px; }
     .dip-slot { width: 14px; }
+    .walk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .uart-cmd-row { flex-wrap: wrap; }
     .uart-cmd-row input { min-width: 0; width: 100%; }
   }
@@ -447,6 +465,7 @@
     <button class="tab" data-tab="batch" onclick="showTab('batch')">Dataset &amp; Matrix</button>
     <button class="tab" data-tab="hw" onclick="showTab('hw')">Hardware &amp; Code</button>
     <button class="tab" data-tab="rag" onclick="showTab('rag')">Judge Q&amp;A</button>
+    <button class="tab" data-tab="glossary" onclick="showTab('glossary')">Glossary</button>
   </nav>
 
   <div class="conn-strip">
@@ -474,19 +493,19 @@
 
     <span class="lbl-inline" style="margin-left:6px;">Sample</span>
     <button onclick="stepSample(-1)" title="Previous test vector">&larr;</button>
-    <input id="sampleIdx" type="number" min="0" max="2946" value="115" style="width:74px;" onchange="runInfer()" />
+    <input id="sampleIdx" type="number" min="0" max="2946" value="79" style="width:74px;" onchange="runInfer()" />
     <button onclick="stepSample(1)" title="Next test vector">&rarr;</button>
     <button id="btnStream" class="btn-hi" onclick="toggleStream()">Stream</button>
   </div>
 
   <div class="grp">
     <span class="lbl-inline">Activity</span>
-    <button class="chip" onclick="jumpSample(115)">Walk</button>
-    <button class="chip" onclick="jumpSample(150)">Upstairs</button>
-    <button class="chip" onclick="jumpSample(130)">Downstairs</button>
-    <button class="chip" onclick="jumpSample(79)">Sit</button>
-    <button class="chip" onclick="jumpSample(55)">Stand</button>
-    <button class="chip" onclick="jumpSample(0)">Lay</button>
+    <button class="chip" onclick="jumpSample(79)">Walk</button>
+    <button class="chip" onclick="jumpSample(133)">Upstairs</button>
+    <button class="chip" onclick="jumpSample(109)">Downstairs</button>
+    <button class="chip" onclick="jumpSample(31)">Sit</button>
+    <button class="chip" onclick="jumpSample(0)">Stand</button>
+    <button class="chip" onclick="jumpSample(55)">Lay</button>
 
     <span class="lbl-inline" style="margin-left:8px;">Noise &sigma;=<span id="noiseLbl" class="mono-num">0.00</span></span>
     <input id="noiseSlider" type="range" min="0" max="0.20" step="0.02" value="0" style="width:82px;accent-color:#f59e0b;" oninput="document.getElementById('noiseLbl').textContent=Number(this.value).toFixed(2)" onchange="runInfer()" />
@@ -523,19 +542,22 @@
 
           <div class="hero-pred">
             <div>
-              <div class="hero-label">Classified Activity <span id="metricsProvTag" class="pill-tag" style="margin-left:6px;">loading...</span></div>
+              <div class="hero-label">Classified Activity <span id="predSrcTag" class="pill-tag" style="margin-left:6px;">Cloud Bit-Exact Engine</span></div>
               <div id="predBannerText" class="hero-act">-</div>
               <div id="predBannerSub" class="hero-meta">-</div>
             </div>
-            <div class="hero-times">
-              <div class="time-col">
-                <div id="heroTime8" class="time-val" style="color:var(--text);">pending</div>
-                <div id="heroSub8" class="time-sub">8b &middot; pending</div>
+            <div style="text-align:right;">
+              <div class="hero-times" style="justify-content:flex-end;">
+                <div class="time-col">
+                  <div id="heroTime8" class="time-val" style="color:var(--text);">pending</div>
+                  <div id="heroSub8" class="time-sub">8b &middot; pending</div>
+                </div>
+                <div class="time-col">
+                  <div id="heroTime4" class="time-val" style="color:var(--amber);">pending</div>
+                  <div id="heroSub4" class="time-sub">4b &middot; pending</div>
+                </div>
               </div>
-              <div class="time-col">
-                <div id="heroTime4" class="time-val" style="color:var(--amber);">pending</div>
-                <div id="heroSub4" class="time-sub">4b &middot; pending</div>
-              </div>
+              <div class="time-sub" style="margin-top:5px;">HW specs &amp; cycles: <span id="metricsProvTag" class="pill-tag">loading...</span></div>
             </div>
           </div>
 
@@ -629,6 +651,30 @@
             <button onclick="sendManualUart()">Send</button>
           </div>
         </div>
+
+        <div class="panel">
+          <details class="walk-details" open>
+            <summary>
+              <span>Bit-Serial 3 &times; 11 = 33 Interactive Walkthrough</span>
+              <span class="pill-tag">Shift &amp; Add Only</span>
+            </summary>
+            <div class="walk-body">
+              <div style="font-size:12px;color:var(--text-2);margin-bottom:8px;">
+                Instead of using a hardware multiplier (DSP48E1 = Digital Signal Processor slice on the FPGA), each Processing Element (PE) multiplies a weight (<code>3</code>) by an input (<code>11</code> = <code>1011</code> in 4-bit binary) one bit plane at a time &mdash; just shift left and add!
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+                <span class="lbl-inline">Plane <strong id="walkPlaneLbl" class="mono-num">0..3</strong></span>
+                <input id="walkSlider" type="range" min="0" max="3" step="1" value="3" style="flex:1;accent-color:#10b981;" oninput="renderWalkthrough(Number(this.value))" />
+                <span class="mono-num" style="font-size:12px;color:var(--emerald);">Total: <strong id="walkTotalVal">33</strong></span>
+              </div>
+              <div id="walkSteps" class="walk-grid"></div>
+              <div id="walkEq" class="walk-eq"></div>
+              <div style="font-size:11px;color:var(--muted);margin-top:6px;">
+                Example shows an unsigned post-ReLU (Rectified Linear Unit) input in FC2 (Fully Connected Layer 2), where every 1-bit adds. For signed inputs in FC1 (Fully Connected Layer 1), the top sign bit subtracts instead of adding (two&rsquo;s complement).
+              </div>
+            </div>
+          </details>
+        </div>
       </div>
     </div>
   </div>
@@ -662,6 +708,7 @@
           <h2 class="panel-title">UCI HAR Full Test Suite Evaluator</h2>
           <div class="grp">
             <select id="benchN">
+              <option value="50">50 vectors</option>
               <option value="100">100 vectors</option>
               <option value="300" selected>300 vectors</option>
               <option value="1000">1,000 vectors</option>
@@ -776,10 +823,32 @@
       <div id="ragCitations"></div>
     </div>
   </div>
+
+  <!-- TAB 5: GLOSSARY (PLAIN-LANGUAGE FULL FORMS) -->
+  <div id="tab-glossary" class="pane">
+    <div class="panel">
+      <div class="panel-hd">
+        <h2 class="panel-title">Glossary &amp; Plain-English Full Forms</h2>
+        <span id="glossaryCount" class="pill-tag">Open tab to load</span>
+      </div>
+      <div class="glossary-tools">
+        <input id="glossarySearch" type="text" style="flex:1;min-width:220px;" placeholder="Search Term, Full Form, or Simple Meaning (e.g. DSP, AXI, ReLU, DMA)..." oninput="renderGlossary()" />
+        <button class="chip" onclick="document.getElementById('glossarySearch').value='';renderGlossary();">Clear</button>
+      </div>
+      <div id="glossaryStatusNote" class="panel-sub" style="margin-bottom:8px;">Plain-language guide explaining acronyms used across the hardware, firmware, and benchmark tabs.</div>
+      <div class="glossary-wrap">
+        <table>
+          <thead><tr><th>Term</th><th>Full Form</th><th>Simple Meaning</th></tr></thead>
+          <tbody id="glossaryBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
 let OVERVIEW = null, METRICS = null, LAST_INFER = null, SW0_MODE = "both", STREAM_TIMER = null;
+let LAST_BOARD_PARITY = null, GLOSSARY_DATA = null, GLOSSARY_LOADED = false;
 let wsPort = null, wsReader = null, wsWriter = null, wsPipeInDone = null, wsPipeOutDone = null, wsBuf = "", wsWaiters = [];
 
 const NICE_LABEL = {
@@ -806,6 +875,56 @@ function getCycleMeta() {
   return { c8, c4, u8, u4, spd };
 }
 
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatInlineMarkdown(escapedLine) {
+  // Split on inline code spans first so **bold** inside `code` stays literal
+  const parts = escapedLine.split(/(`[^`]+`)/g);
+  return parts.map((part) => {
+    if (part.startsWith('`') && part.endsWith('`') && part.length >= 2) {
+      return `<code class="rag-code">${part.slice(1, -1)}</code>`;
+    }
+    return part.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  }).join('');
+}
+
+function renderSafeMarkdown(rawText) {
+  const safe = escapeHtml(rawText || '');
+  const lines = safe.split(/\r?\n/);
+  const out = [];
+  let inList = false;
+  const closeList = () => { if (inList) { out.push('</ul>'); inList = false; } };
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      closeList();
+      continue;
+    }
+    const bulletMatch = line.match(/^[-*]\s+(.*)$/);
+    if (bulletMatch) {
+      if (!inList) { out.push('<ul>'); inList = true; }
+      out.push(`<li>${formatInlineMarkdown(bulletMatch[1])}</li>`);
+      continue;
+    }
+    closeList();
+    const hdrMatch = line.match(/^#{1,4}\s+(.*)$/);
+    if (hdrMatch) {
+      out.push(`<p><strong>${formatInlineMarkdown(hdrMatch[1])}</strong></p>`);
+    } else {
+      out.push(`<p>${formatInlineMarkdown(line)}</p>`);
+    }
+  }
+  closeList();
+  return out.join('') || '<p>No response</p>';
+}
+
 function showTab(name) {
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
@@ -817,6 +936,9 @@ function showTab(name) {
     } else {
       runBenchmarkUI();
     }
+  }
+  if (name === 'glossary' && !GLOSSARY_LOADED) {
+    loadGlossary();
   }
 }
 function setSw0Mode(m) { SW0_MODE = m; document.getElementById('sw0ModeSel').value = m; runInfer(); }
@@ -849,7 +971,7 @@ async function btnPress(btn) {
   if (btn === 'BTNL') return stepSample(-1);
   if (btn === 'BTNU') return stepSample(1);
   if (btn === 'BTND') { setSw0Mode('both'); if (wsWriter) await wsSendCurrent('BOTH'); return; }
-  if (btn === 'BTNC') { if (wsWriter) await wsSend(`burst 50 ${SW0_MODE==='4b'?0:1}`); else { showTab('batch'); document.getElementById('benchN').value='100'; runBenchmarkUI(); } return; }
+  if (btn === 'BTNC') { if (wsWriter) await wsSend(`burst 50 ${SW0_MODE==='4b'?0:1}`); else { showTab('batch'); document.getElementById('benchN').value='50'; runBenchmarkUI(); } return; }
   if (btn === 'BTNR') { if (wsWriter) await wsSend(`sweep ${SW0_MODE==='4b'?0:1}`); else { showTab('batch'); document.getElementById('benchN').value='300'; runBenchmarkUI(); } }
 }
 
@@ -907,13 +1029,26 @@ function renderInference(d, src = 'Cloud') {
   document.getElementById('pred4Lbl').style.color = r4 ? (r4.correct ? 'var(--emerald)' : 'var(--red)') : 'var(--muted)';
   document.getElementById('pred4Meta').textContent = r4 ? `${r4.correct ? 'Match' : 'Miss'} · ${r4.cycles} cyc` : 'SW0=1';
 
-  // Badge is computed from actual current comparison AND metrics.json Verilator parity (never constant!)
+  const srcLabel = src === 'ZedBoard' ? 'ZedBoard UART (Live PL)' : (String(src).includes('IMU') ? 'Software-side Demo Input (IMU)' : src === 'Imported' ? 'Imported Dataset (Cloud Engine)' : 'Cloud Bit-Exact Engine');
+  const predSrcEl = document.getElementById('predSrcTag');
+  if (predSrcEl) predSrcEl.textContent = srcLabel;
+
+  // Badge is computed from actual current comparison, synthetic-noise/custom checks, board parity & metrics.json
   const liveOk = (!r8 || r8.hw_vs_sw_exact) && (!r4 || r4.hw_vs_sw_exact);
+  const boardBad = src === 'ZedBoard' && LAST_BOARD_PARITY === false;
+  const hasNoise = Number(d.noise_std || 0) > 0;
+  const isCustom = String(src).includes('IMU') || String(src).includes('Imported');
   const suiteOk = METRICS?.hw_sw_parity?.verified === true;
   const mb = document.getElementById('hwSwMatchBadge');
-  if (!liveOk) {
-    mb.textContent = 'Mismatch Detected';
+  if (!liveOk || boardBad) {
+    mb.textContent = boardBad ? 'Board Mismatch Detected (PL != ARM)' : 'Mismatch Detected (HW != SW)';
     mb.className = 'tag-err';
+  } else if (hasNoise) {
+    mb.textContent = `Synthetic Noise σ=${Number(d.noise_std).toFixed(2)}: Cloud Exact (not a golden RTL vector)`;
+    mb.className = 'tag-warn';
+  } else if (isCustom) {
+    mb.textContent = 'Custom/Demo Input: Cloud Exact (not a golden RTL vector)';
+    mb.className = 'tag-warn';
   } else if (suiteOk) {
     mb.textContent = METRICS.hw_sw_parity.badge_text;
     mb.className = 'tag-ok';
@@ -931,16 +1066,38 @@ function renderInference(d, src = 'Cloud') {
   }).join('');
 
   const dspFlag = METRICS?.gates?.dsp48_used === 0 ? 1 : (p.dsp0 ?? 0);
-  const peCnt = METRICS?.cycles?.pe_count ?? 16;
-  const accBits = METRICS?.cycles?.acc_bits ?? 26;
+  const peCnt = METRICS?.cycles?.pe_count ?? 'pending';
+  const accBits = METRICS?.cycles?.acc_bits ?? 'pending';
+  const activeModeBit = p.mode_bits === 8 ? 1 : 0;
+  const sw0LiveBit = activeModeBit;
+  const matchBit = p.correct ? 1 : 0;
+  const expectedLbl = (d.true_class ?? 0) & 0x7;
+  const ctrlWord = (0x80 | (expectedLbl << 4) | (activeModeBit << 2) | 0x02) >>> 0;
+  const ctrlHex = '0x' + ctrlWord.toString(16).toUpperCase().padStart(8, '0');
+  const statusWord = (0x50530000 | (matchBit << 8) | ((p.pred_class & 0x7) << 5) | (dspFlag << 4) | (sw0LiveBit << 3) | (activeModeBit << 2) | (1 << 1)) >>> 0;
+  const statusHex = '0x' + statusWord.toString(16).toUpperCase().padStart(8, '0');
+  const maxLogitByte = (Math.max(...(p.logits || [0])) & 0xFF);
+  const predWord = ((activeModeBit << 16) | (maxLogitByte << 8) | (matchBit << 7) | (expectedLbl << 4) | (p.pred_class & 0x7)) >>> 0;
+  const predHex = '0x' + predWord.toString(16).toUpperCase().padStart(8, '0');
+  const p2s = METRICS?.golden?.power_of_two_shifts || {};
+  const s1_8 = p2s?.w8a8?.shift1;
+  const s2_8 = p2s?.w8a8?.shift2;
+  const s1_4 = p2s?.w4a4?.shift1;
+  const s2_4 = p2s?.w4a4?.shift2;
+  const rxByteCnt = (d.x8?.length ?? d.x4?.length ?? 561) & 0x3FF;
+  const hasShifts = [s1_8, s2_8, s1_4, s2_4].every((v) => Number.isFinite(v));
+  const cfgHex = hasShifts
+    ? '0x' + ((((s2_4 & 0x1F) << 25) | ((s1_4 & 0x1F) << 20) | ((s2_8 & 0x1F) << 15) | ((s1_8 & 0x1F) << 10) | rxByteCnt) >>> 0).toString(16).toUpperCase().padStart(8, '0')
+    : 'pending';
+  const cfgDesc = `${cfgHex} ([9:0]=rx_byte_cnt=${rxByteCnt}${hasShifts ? `, shifts 8b:${s1_8}/${s2_8} 4b:${s1_4}/${s2_4}` : ', shifts pending'}; PE=${peCnt}, ACC=${accBits}b from metrics.json)`;
   const regs = [
-    ['0x00', 'CTRL', `0x0000000${r8?'5':'1'} (mode_8b=${r8?1:0})`],
-    ['0x04', 'STATUS', `0x505300${dspFlag?'1':'0'}6 (MAGIC=0x5053, DSP0=${dspFlag}, done=1)`],
-    ['0x08', 'PREDICTION', `0x0000000${p.pred_class} (${fmtAct(p.pred_label)})`],
+    ['0x00', 'CTRL', `${ctrlHex} (mode_8b=${activeModeBit}, exp=${expectedLbl})`],
+    ['0x04', 'STATUS', `${statusHex} (MAGIC=0x5053, mode8=${activeModeBit}, sw0=${sw0LiveBit}, DSP0=${dspFlag}, match=${matchBit}, done=1)`],
+    ['0x08', 'PREDICTION', `${predHex} (class=${p.pred_class} ${fmtAct(p.pred_label)})`],
     ['0x0C', 'CYCLE_CNT', `${p.cycles} cyc (${p.pl_us} us @ 100 MHz)`],
     ['0x18', 'CYC_4B_LAST', `${c4} cyc (${u4} us)`],
     ['0x1C', 'CYC_8B_LAST', `${c8} cyc (${u8} us)`],
-    ['0x20', 'CONFIG_META', `PE=${peCnt} · ACC=${accBits}b · DSP48=${METRICS?.gates?.dsp48_used ?? 'pending'}`],
+    ['0x20', 'CONFIG_META', cfgDesc],
   ];
   document.getElementById('axiRegBody').innerHTML = regs.map(([o, n, v]) =>
     `<tr><td class="code">${o}</td><td class="code" style="color:var(--text);">${n}</td><td class="code">${v}</td></tr>`
@@ -968,7 +1125,7 @@ function renderInference(d, src = 'Cloud') {
 
   const tb = document.getElementById('eventLogBody');
   const tr = document.createElement('tr');
-  tr.innerHTML = `<td class="code">${new Date().toTimeString().slice(0,8)}</td><td>${src}</td><td class="num">#${d.idx}</td><td>${fmtAct(d.true_label)}</td><td>${r8?fmtAct(r8.pred_label):'&mdash;'}</td><td>${r4?fmtAct(r4.pred_label):'&mdash;'}</td><td>${liveOk?'<span class="tag-ok">Exact</span>':'<span class="tag-err">Err</span>'}</td>`;
+  tr.innerHTML = `<td class="code">${new Date().toTimeString().slice(0,8)}</td><td>${escapeHtml(src)}</td><td class="num">#${d.idx}</td><td>${escapeHtml(fmtAct(d.true_label))}</td><td>${r8?escapeHtml(fmtAct(r8.pred_label)):'&mdash;'}</td><td>${r4?escapeHtml(fmtAct(r4.pred_label)):'&mdash;'}</td><td>${liveOk?'<span class="tag-ok">Exact</span>':'<span class="tag-err">Err</span>'}</td>`;
   tb.insertBefore(tr, tb.firstChild);
   while (tb.children.length > 20) tb.removeChild(tb.lastChild);
 }
@@ -1101,6 +1258,7 @@ async function wsDisconnect(reason = 'Disconnected (Cloud Fallback)') {
   while (wsWaiters.length) {
     try { wsWaiters.shift()(null); } catch (_) {}
   }
+  LAST_BOARD_PARITY = null;
   setSerialState(reason.includes('Cloud') ? reason : `${reason}`, false);
   document.getElementById('backendSel').value = 'cloud';
   appendUartLog(`[WebSerial] ${reason}`);
@@ -1113,18 +1271,40 @@ function appendUartLog(line) {
 }
 
 function applyBoardTelemetry(obj) {
+  if (!obj || typeof obj !== 'object') return;
+  if (typeof obj.parity === 'boolean') LAST_BOARD_PARITY = obj.parity;
+
+  // Handle nested BOTH payload emitted by sw/main.c (`m8` and `m4` objects)
+  if ((obj.m8 && typeof obj.m8 === 'object') || (obj.m4 && typeof obj.m4 === 'object')) {
+    const primary = (SW0_MODE === '4b' && obj.m4) ? obj.m4 : (obj.m8 || obj.m4);
+    const plUs = 'pl_us_x10' in primary ? Number(primary.pl_us_x10) / 10.0 : ('pl_us' in primary ? Number(primary.pl_us) : NaN);
+    const armUs = 'arm_us_x10' in primary ? Number(primary.arm_us_x10) / 10.0 : ('arm_us' in primary ? Number(primary.arm_us) : NaN);
+    const spd = Number.isFinite(plUs) && plUs > 0 && Number.isFinite(armUs) ? armUs / plUs : (Number(primary.spd_x10 || 0) / 10.0);
+    const cycTxt = (obj.m8 && obj.m4) ? `8b:${obj.m8.cyc} / 4b:${obj.m4.cyc}` : `${primary.cyc ?? '-'} cyc`;
+    const predTxt = `T=${obj.truth ?? obj.y_true ?? '?'} 8b=${obj.m8?.pred ?? obj.pred8 ?? '?'} 4b=${obj.m4?.pred ?? obj.pred4 ?? '?'}`;
+    document.getElementById('wsPlUs').textContent = Number.isFinite(plUs) ? plUs.toFixed(1) + ' us' : 'n/a';
+    document.getElementById('wsPlCyc').textContent = cycTxt;
+    document.getElementById('wsDmaUs').textContent = 'n/a';
+    document.getElementById('wsArmUs').textContent = Number.isFinite(armUs) ? armUs.toFixed(1) + ' us' : 'n/a';
+    document.getElementById('wsSpeedup').textContent = Number.isFinite(spd) && spd > 0 ? spd.toFixed(1) + 'x' : 'n/a';
+    document.getElementById('wsMatchInfo').textContent = predTxt;
+    return;
+  }
+
+  // Handle flat payloads (RUN, infer_idx, burst, sweep, SW0, GPIO_SW)
   if ('pl_us_x10' in obj || 'pl_us' in obj) {
     const plUs = 'pl_us' in obj ? Number(obj.pl_us) : Number(obj.pl_us_x10) / 10.0;
-    const cyc = obj.cycles8 ?? obj.cycles4 ?? obj.pl_cycles ?? '-';
-    const dmaUs = 'dma_pl_us' in obj ? Number(obj.dma_pl_us) : ('dma_pl_us_x10' in obj ? Number(obj.dma_pl_us_x10) / 10.0 : plUs);
+    const cyc = obj.pl_cycles ?? obj.avg_cyc ?? (obj.mode === 0 ? obj.cycles4 : obj.cycles8) ?? obj.cycles8 ?? obj.cycles4 ?? '-';
+    const hasDma = 'dma_pl_us' in obj || 'dma_pl_us_x10' in obj;
+    const dmaUs = 'dma_pl_us' in obj ? Number(obj.dma_pl_us) : ('dma_pl_us_x10' in obj ? Number(obj.dma_pl_us_x10) / 10.0 : NaN);
     const armUs = 'arm_us' in obj ? Number(obj.arm_us) : Number(obj.arm_us_x10 || 0) / 10.0;
     const spd = 'speedup' in obj ? Number(obj.speedup) : (plUs > 0 ? armUs / plUs : Number(obj.spd_x10 || 0) / 10.0);
     document.getElementById('wsPlUs').textContent = plUs.toFixed(1) + ' us';
     document.getElementById('wsPlCyc').textContent = `${cyc} cyc`;
-    document.getElementById('wsDmaUs').textContent = dmaUs.toFixed(1) + ' us';
+    document.getElementById('wsDmaUs').textContent = hasDma && Number.isFinite(dmaUs) ? dmaUs.toFixed(1) + ' us' : 'n/a';
     document.getElementById('wsArmUs').textContent = armUs.toFixed(1) + ' us';
     document.getElementById('wsSpeedup').textContent = spd.toFixed(1) + 'x';
-    document.getElementById('wsMatchInfo').textContent = `T=${obj.truth ?? obj.true ?? '?'} PL=${obj.pred8 ?? obj.pred4 ?? obj.pl_pred ?? '?'}`;
+    document.getElementById('wsMatchInfo').textContent = `T=${obj.truth ?? obj.y_true ?? obj.true ?? '?'} PL=${obj.pl_pred ?? (obj.pred8 >= 0 ? obj.pred8 : obj.pred4) ?? '?'}`;
   }
 }
 
@@ -1177,7 +1357,7 @@ function sendManualUart() {
 // --------------------------------------------------------------------------
 // Live Hand IMU (Software-side demo input ONLY; iOS + Generic Sensor API + Fallback)
 // --------------------------------------------------------------------------
-let imuActive = false, imuBuffer = [], imuTimer = null, imuHandler = null, imuAcc = null, imuGyr = null, imuSampleTimer = null;
+let imuActive = false, imuBuffer = [], imuTimer = null, imuHandler = null, imuAcc = null, imuGyr = null, imuSampleTimer = null, imuFallbackTimer = null;
 
 function stopAllImuSources() {
   imuActive = false;
@@ -1186,6 +1366,7 @@ function stopAllImuSources() {
   if (imuGyr) { try { imuGyr.stop(); } catch (_) {} imuGyr = null; }
   if (imuTimer) { clearInterval(imuTimer); imuTimer = null; }
   if (imuSampleTimer) { clearInterval(imuSampleTimer); imuSampleTimer = null; }
+  if (imuFallbackTimer) { clearTimeout(imuFallbackTimer); imuFallbackTimer = null; }
 }
 
 function drawImuCanvas() {
@@ -1298,9 +1479,9 @@ async function toggleLiveHandSensor() {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
       pOri = await DeviceOrientationEvent.requestPermission().catch(() => 'denied');
     }
-    if (pMot !== 'granted' && pOri !== 'granted') {
+    if (pMot !== 'granted') {
       document.getElementById('imuStatusBadge').textContent = 'iOS motion permission denied.';
-      showImuPermissionHelp('Safari motion access denied. Enable Settings > Safari > Motion & Orientation Access, or use the bundled sample IMU recording:');
+      showImuPermissionHelp('Safari accelerometer/motion access denied (required for live IMU). Enable Settings > Safari > Motion & Orientation Access, or use the bundled sample IMU recording:');
       return;
     }
   }
@@ -1321,15 +1502,22 @@ async function toggleLiveHandSensor() {
   };
   window.addEventListener('devicemotion', imuHandler);
 
-  setTimeout(async () => {
-    if (imuActive && !imuBuffer.length) {
-      const okGeneric = await tryStartGenericSensors();
-      if (!imuBuffer.length) {
-        document.getElementById('imuStatusBadge').textContent = okGeneric
-          ? 'Generic Sensor API listening; waiting for hardware motion events...'
-          : 'No live accelerometer events detected.';
-        showImuPermissionHelp('Brave: lock icon > Site settings > Motion sensors > Allow (or desktop lacks IMU). Tap fallback for bundled UCI HAR sample IMU:');
-      }
+  imuFallbackTimer = setTimeout(async () => {
+    if (!imuActive || imuBuffer.length) return;
+    const okGeneric = await tryStartGenericSensors();
+    if (!imuActive || imuBuffer.length) return;
+    if (okGeneric) {
+      document.getElementById('imuStatusBadge').textContent = 'Generic Sensor API listening; waiting for hardware motion events...';
+      // Give Generic Sensor API ~1200 ms to deliver its first reading before flashing fallback banner
+      imuFallbackTimer = setTimeout(() => {
+        if (imuActive && !imuBuffer.length) {
+          document.getElementById('imuStatusBadge').textContent = 'No live accelerometer events detected.';
+          showImuPermissionHelp('Brave: lock icon > Site settings > Motion sensors > Allow (or desktop lacks IMU). Tap fallback for bundled UCI HAR sample IMU:');
+        }
+      }, 1200);
+    } else {
+      document.getElementById('imuStatusBadge').textContent = 'No live accelerometer events detected.';
+      showImuPermissionHelp('Brave: lock icon > Site settings > Motion sensors > Allow (or desktop lacks IMU). Tap fallback for bundled UCI HAR sample IMU:');
     }
   }, 1200);
 
@@ -1447,7 +1635,7 @@ async function runBenchmarkUI() {
   document.getElementById('benchSummary').innerHTML = `<div class="kpi-box"><div class="lbl">Running</div><div class="val">${n}</div></div>`;
   const b = await fetch('/api/benchmark', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ n_samples:n }) }).then(r=>r.json());
   document.getElementById('benchSummary').innerHTML = `
-    <div class="kpi-box"><div class="lbl">Samples</div><div class="val">${b.n_samples}&times;2</div><div class="hint">${b.elapsed_ms} ms</div></div>
+    <div class="kpi-box"><div class="lbl">Vectors (8b + 4b)</div><div class="val">${b.n_samples}</div><div class="hint">${b.elapsed_ms} ms</div></div>
     <div class="kpi-box"><div class="lbl">W8A8 Acc</div><div class="val">${b.mode8.acc_pct}%</div><div class="hint">${b.mode8.correct}/${b.n_samples}</div></div>
     <div class="kpi-box"><div class="lbl">W4A4 Acc</div><div class="val" style="color:var(--amber);">${b.mode4.acc_pct}%</div><div class="hint">${b.mode4.correct}/${b.n_samples}</div></div>
     <div class="kpi-box"><div class="lbl">Mismatch</div><div class="val" style="color:var(--emerald);">${b.mismatches_hw_vs_sw}</div><div class="hint">${b.speedup_8b_to_4b}&times; speed</div></div>
@@ -1574,13 +1762,109 @@ async function submitRag() {
       body: JSON.stringify({ question: q, mode })
     }).then(x => x.json());
     document.getElementById('ragMeta').textContent = `${r.provider || 'RAG'} · retrieval ${r.retrieval_ms} ms · total ${r.total_ms} ms`;
-    document.getElementById('ragAnswer').textContent = r.answer || r.error || 'No response';
+    document.getElementById('ragAnswer').innerHTML = renderSafeMarkdown(r.answer || r.error || 'No response');
     document.getElementById('ragCitations').innerHTML = (r.citations || []).map(c =>
-      `<div class="cit-item"><div class="code" style="color:var(--emerald);">${c.path} — ${c.title} (score ${c.score})</div><div class="panel-sub" style="margin-top:4px;">${c.excerpt}</div></div>`
+      `<div class="cit-item"><div class="code" style="color:var(--emerald);">${escapeHtml(c.path)} &mdash; ${escapeHtml(c.title)} (score ${escapeHtml(c.score)})</div><div class="panel-sub" style="margin-top:4px;">${escapeHtml(c.excerpt)}</div></div>`
     ).join('');
   } catch (e) {
     document.getElementById('ragAnswer').textContent = 'RAG request failed: ' + String(e);
   }
+}
+
+const WALK_STEPS = [
+  { plane: 0, bit: 1, shift: '3 << 0', delta: 3,  op: 'ADD',  text: '1 → +3',   total: 3 },
+  { plane: 1, bit: 1, shift: '3 << 1', delta: 6,  op: 'ADD',  text: '1 → +6',   total: 9 },
+  { plane: 2, bit: 0, shift: 'skip',   delta: 0,  op: 'SKIP', text: '0 → skip', total: 9 },
+  { plane: 3, bit: 1, shift: '3 << 3', delta: 24, op: 'ADD',  text: '1 → +24',  total: 33 },
+];
+
+function renderWalkthrough(maxPlane = 3) {
+  const p = Math.max(0, Math.min(3, Math.trunc(Number(maxPlane))));
+  const slider = document.getElementById('walkSlider');
+  if (slider) slider.value = String(p);
+  const activeStep = WALK_STEPS[p];
+  const lbl = document.getElementById('walkPlaneLbl');
+  const tot = document.getElementById('walkTotalVal');
+  if (lbl) lbl.textContent = p === 0 ? '0' : `0..${p}`;
+  if (tot) tot.textContent = String(activeStep.total);
+
+  const stepsEl = document.getElementById('walkSteps');
+  if (stepsEl) {
+    stepsEl.innerHTML = WALK_STEPS.map((s) => {
+      const cls = s.plane === p ? (s.op === 'SKIP' ? 'skip' : 'active') : (s.plane < p ? 'done' : '');
+      return `<button type="button" class="walk-step ${cls}" onclick="renderWalkthrough(${s.plane})">
+        <div><strong>plane ${s.plane}</strong> (bit=${s.bit})</div>
+        <div style="margin-top:2px;">${s.text}</div>
+        <div style="opacity:.75;font-size:9.5px;margin-top:1px;">sum=${s.plane <= p ? s.total : '?'}</div>
+      </button>`;
+    }).join('');
+  }
+  const eqEl = document.getElementById('walkEq');
+  if (eqEl) {
+    const terms = WALK_STEPS.slice(0, p + 1).map((s) => s.delta);
+    eqEl.textContent = `Running sum after plane ${p}: ${terms.join(' + ')} = ${activeStep.total}` + (p === 3 ? '  (exact match: 3 × 11 = 33, zero multipliers!)' : '  (move slider to continue)');
+  }
+}
+
+function normalizeGlossaryItems(raw) {
+  const arr = Array.isArray(raw) ? raw : (raw?.entries || raw?.terms || raw?.items || raw?.glossary || []);
+  if (!Array.isArray(arr)) return [];
+  return arr.map((it) => ({
+    term: String(it.term ?? it.abbr ?? it.abbreviation ?? it.symbol ?? ''),
+    full_form: String(it.full_form ?? it.full ?? it.expansion ?? it.name ?? ''),
+    meaning: String(it.simple_meaning ?? it.plain_english ?? it.meaning ?? it.explanation ?? it.definition ?? ''),
+    category: String(it.category ?? it.group ?? ''),
+  })).filter((it) => it.term || it.full_form || it.meaning);
+}
+
+async function loadGlossary() {
+  GLOSSARY_LOADED = true;
+  const note = document.getElementById('glossaryStatusNote');
+  const cnt = document.getElementById('glossaryCount');
+  try {
+    const resp = await fetch('/data/glossary.json');
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    GLOSSARY_DATA = normalizeGlossaryItems(data);
+    if (note) {
+      note.textContent = data?.source
+        ? `Loaded from /data/glossary.json (source: ${data.source}). Instant search across Term, Full Form, and Simple Meaning.`
+        : 'Loaded from /data/glossary.json. Instant search across Term, Full Form, and Simple Meaning.';
+    }
+    renderGlossary();
+  } catch (_) {
+    GLOSSARY_DATA = [];
+    if (cnt) cnt.textContent = 'pending';
+    if (note) {
+      note.textContent = 'Pending: /data/glossary.json has not been generated yet. Run tools/gen_site_data.py after docs/01_GLOSSARY_FULL_FORMS.md is ready.';
+    }
+    document.getElementById('glossaryBody').innerHTML =
+      '<tr><td colspan="3" class="panel-sub">Glossary file <code>/data/glossary.json</code> is pending generation.</td></tr>';
+  }
+}
+
+function renderGlossary() {
+  const body = document.getElementById('glossaryBody');
+  const cnt = document.getElementById('glossaryCount');
+  if (!body || !GLOSSARY_DATA) return;
+  const q = (document.getElementById('glossarySearch')?.value || '').trim().toLowerCase();
+  const filtered = q
+    ? GLOSSARY_DATA.filter((it) =>
+        `${it.term} ${it.full_form} ${it.meaning} ${it.category}`.toLowerCase().includes(q)
+      )
+    : GLOSSARY_DATA;
+  if (cnt) cnt.textContent = `${filtered.length} / ${GLOSSARY_DATA.length} terms`;
+  if (!filtered.length) {
+    body.innerHTML = '<tr><td colspan="3" class="panel-sub">No matching glossary entries.</td></tr>';
+    return;
+  }
+  body.innerHTML = filtered.map((it) => `
+    <tr>
+      <td class="code" style="color:var(--emerald);white-space:nowrap;">${escapeHtml(it.term)}</td>
+      <td><strong>${escapeHtml(it.full_form)}</strong></td>
+      <td style="color:var(--text-2);">${escapeHtml(it.meaning)}</td>
+    </tr>
+  `).join('');
 }
 
 function renderCodeExcerpt() {
@@ -1589,6 +1873,7 @@ function renderCodeExcerpt() {
 }
 
 async function init() {
+  renderWalkthrough(3);
   const [ov, m] = await Promise.all([
     fetch('/api/overview').then(r=>r.json()),
     fetch('/data/metrics.json').then(r=>r.json()).catch(() => null),

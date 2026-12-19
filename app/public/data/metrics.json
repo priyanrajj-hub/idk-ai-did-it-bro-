@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-19 18:34:16",
+  "generated_at": "2026-12-19 17:55:57",
   "project": {
     "title": "PS 4: MAC-Free Bit-Serial Neural Computation Engine",
     "board": "Digilent ZedBoard (XC7Z020-CLG484-1)",
-    "clock_mhz": 100,
-    "topology": "561 -> 64 -> 6 MLP (UCI HAR)",
+    "clock_mhz": 100.0,
+    "topology": "561->64->6",
     "classes": [
       "WALKING",
       "WALKING_UPSTAIRS",
@@ -18,26 +18,38 @@
     "vivado_summary": {
       "exists": true,
       "file": "reports/summary.json",
-      "mtime": "2026-12-19 18:33",
-      "tag": "measured on 2026-12-19 18:33 from reports/summary.json"
+      "mtime": "2026-12-19 17:40",
+      "tag": "measured on 2026-12-19 17:40 from reports/summary.json"
     },
     "yosys": {
       "exists": true,
       "file": "reports/yosys_synth_summary.json",
-      "mtime": "2026-12-19 17:52",
-      "tag": "measured on 2026-12-19 17:52 from reports/yosys_synth_summary.json"
+      "mtime": "2026-12-19 17:55",
+      "tag": "measured on 2026-12-19 17:55 from reports/yosys_synth_summary.json"
     },
     "sims": {
       "exists": true,
       "file": "reports/sim_results.json",
-      "mtime": "2026-12-19 17:55",
-      "tag": "measured on 2026-12-19 17:55 from reports/sim_results.json"
+      "mtime": "2026-12-19 17:54",
+      "tag": "measured on 2026-12-19 17:54 from reports/sim_results.json"
+    },
+    "timesim_log": {
+      "exists": true,
+      "file": "reports/sim/post_impl_timing_sim.log",
+      "mtime": "2026-12-19 17:40",
+      "tag": "measured on 2026-12-19 17:40 from reports/sim/post_impl_timing_sim.log"
+    },
+    "power_report": {
+      "exists": true,
+      "file": "reports/power.rpt",
+      "mtime": "2026-12-19 17:40",
+      "tag": "measured on 2026-12-19 17:40 from reports/power.rpt"
     },
     "golden": {
       "exists": true,
       "file": "golden/results.json",
-      "mtime": "2026-12-19 17:51",
-      "tag": "measured on 2026-12-19 17:51 from golden/results.json"
+      "mtime": "2026-12-19 17:40",
+      "tag": "measured on 2026-12-19 17:40 from golden/results.json"
     },
     "hil": {
       "exists": false,
@@ -47,8 +59,14 @@
     "imu_validation": {
       "exists": true,
       "file": "reports/imu_validation.json",
-      "mtime": "2026-12-19 18:34",
-      "tag": "measured on 2026-12-19 18:34 from reports/imu_validation.json"
+      "mtime": "2026-12-19 17:40",
+      "tag": "measured on 2026-12-19 17:40 from reports/imu_validation.json"
+    },
+    "glossary": {
+      "exists": true,
+      "file": "docs/01_GLOSSARY_FULL_FORMS.md",
+      "mtime": "2026-12-19 17:50",
+      "tag": "measured on 2026-12-19 17:50 from docs/01_GLOSSARY_FULL_FORMS.md"
     }
   },
   "cycles": {
@@ -62,10 +80,14 @@
     "pl_us_4b": 98.74,
     "compute_cycles_8b": 18464,
     "compute_cycles_4b": 9232,
+    "compute_plus_post_cycles_8b": 18544,
+    "compute_plus_post_cycles_4b": 9312,
     "rx_handshake_cycles": 562,
     "post_cycles": 80,
     "speedup_8b_to_4b": 1.935,
-    "tag": "measured on 2026-12-19 17:51 from golden/results.json"
+    "speedup_compute_plus_post": 1.991,
+    "speedup_pure_compute": 2.0,
+    "tag": "measured on 2026-12-19 17:40 from golden/results.json"
   },
   "gates": {
     "dsp48_used": 0,
@@ -118,6 +140,7 @@
         "ps7_w": 1.539
       }
     },
+    "power_confidence": "Low",
     "ooc_bitserial_pe16": {
       "util": {
         "LUT": {
@@ -229,13 +252,23 @@
       "cycles_8b": 19106,
       "cycles_4b": 9874,
       "log_file": "reports/sim/post_impl_timing_sim.log",
-      "summary": "PASS: tb_post_impl_timing (checks=29030 | 0 X-states | 8b pred=4 @ 19106 cyc | 4b pred=4 @ 9874 cyc | SDF 100MHz clean)"
+      "summary": "PASS: tb_post_impl_timing (checks=29030 | 0 X-states | 8b pred=4 @ 19106 cyc | 4b pred=4 @ 9874 cyc | SDF 100MHz clean)",
+      "warning_count": 97,
+      "hold_warnings": 97,
+      "warning_scopes": [
+        "/tb_post_impl_timing/dut/u_serializer_bram/act_hid_mem_reg/TChk979_47341",
+        "/tb_post_impl_timing/dut/u_serializer_bram/act_hid_mem_reg/TChk980_47342"
+      ],
+      "warning_note": "97 $hold timing warnings in OOC SDF sim (act_hid_mem_reg)"
     },
-    "tag": "measured on 2026-12-19 18:33 from reports/summary.json"
+    "tag": "measured on 2026-12-19 17:40 from reports/summary.json"
   },
   "yosys": {
+    "available": true,
+    "tool_version": "Yosys 0.66",
+    "tool_version_full": "Yosys 0.66 (git sha1 86f2ddebc-dirty, g++ 16.1.1 -march=x86-64 -mtune=generic -O2 -fno-plt -fexceptions -fstack-clash-protection -fcf-protection -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -ffile-prefix-map=/build/yosys/src=/usr/src/debug/yosys -fPIC -O3) [startdir/yosys at makepkg]",
     "ps4_bitserial_top": {
-      "LUT": 2014,
+      "LUT": 2112,
       "FF": 805,
       "BRAM36": 9,
       "BRAM18": 11,
@@ -243,7 +276,7 @@
       "LATCH": 0
     },
     "bit_serial_pe_array": {
-      "LUT": 866,
+      "LUT": 818,
       "FF": 416,
       "BRAM36": 0,
       "BRAM18": 0,
@@ -251,7 +284,7 @@
       "LATCH": 0
     },
     "mac_baseline_lut": {
-      "LUT": 2653,
+      "LUT": 2994,
       "FF": 416,
       "BRAM36": 0,
       "BRAM18": 0,
@@ -265,7 +298,8 @@
       "BRAM18": 0,
       "DSP48E1": 16,
       "LATCH": 0
-    }
+    },
+    "tag": "measured on 2026-12-19 17:55 from reports/yosys_synth_summary.json"
   },
   "golden": {
     "available": true,
@@ -416,77 +450,80 @@
         527
       ]
     ],
-    "tag": "measured on 2026-12-19 17:51 from golden/results.json"
+    "tag": "measured on 2026-12-19 17:40 from golden/results.json"
   },
   "sims": [
     {
       "suite": "mod1_serializer_bram",
-      "tool": "Icarus Verilog 12.0",
+      "tool": "Icarus Verilog",
       "status": "PASS",
       "summary": "PASS: tb_mod1_serializer_bram (AXI-Stream stalls, TREADY backpressure, 8b/4b weights & planes)",
       "log_file": "reports/sim/mod1_serializer_bram.log"
     },
     {
       "suite": "mod2_pe_array",
-      "tool": "Icarus Verilog 12.0",
+      "tool": "Icarus Verilog",
       "status": "PASS",
       "summary": "PASS: tb_mod2_pe_array (16 PEs, 8b/4b signed & unsigned, +/-9.19M worst-case verified)",
       "log_file": "reports/sim/mod2_pe_array.log"
     },
     {
       "suite": "mod3_precision_ctrl",
-      "tool": "Icarus Verilog 12.0",
+      "tool": "Icarus Verilog",
       "status": "PASS",
       "summary": "PASS: tb_mod3_precision_ctrl (8b=19106 cyc, 4b=9874 cyc, speedup=1.935x)",
       "log_file": "reports/sim/mod3_precision_ctrl.log"
     },
     {
       "suite": "mod4_post_proc_argmax",
-      "tool": "Icarus Verilog 12.0",
+      "tool": "Icarus Verilog",
       "status": "PASS",
       "summary": "PASS: tb_mod4_post_proc_argmax (ReLU, shifts, saturation, 20 golden FC2 vectors, tie-break)",
       "log_file": "reports/sim/mod4_post_proc_argmax.log"
     },
     {
       "suite": "mod5_axi_demo_if",
-      "tool": "Icarus Verilog 12.0",
+      "tool": "Icarus Verilog",
       "status": "PASS",
       "summary": "PASS: tb_mod5_axi_demo_if (AXI4-Lite skews, 0-DSP flag, 4b/8b telemetry, LEDs)",
       "log_file": "reports/sim/mod5_axi_demo_if.log"
     },
     {
       "suite": "sys_vcd_1",
-      "tool": "Icarus Verilog 12.0",
+      "tool": "Icarus Verilog",
       "status": "PASS",
       "summary": "PASS: tb_ps4_system (N=1 | 8b acc=1/1 (100.00%) @ 19106 cyc | 4b acc=1/1 (100.00%) @ 9874 cyc | speedup=1.935x)",
       "log_file": "reports/sim/sys_vcd_1.log"
     },
     {
       "suite": "sys_iverilog_20",
-      "tool": "Icarus Verilog 12.0",
+      "tool": "Icarus Verilog",
       "status": "PASS",
       "summary": "PASS: tb_ps4_system (N=20 | 8b acc=20/20 (100.00%) @ 19106 cyc | 4b acc=20/20 (100.00%) @ 9874 cyc | speedup=1.935x)",
       "log_file": "reports/sim/sys_iverilog_20.log"
     },
     {
       "suite": "verilator_2947_full",
-      "tool": "Verilator 5.055",
+      "tool": "Verilator",
       "status": "PASS",
       "summary": "PASS: verilator_2947_full (N=2947 | 8b acc=2796/2947 (94.88%) @ 19106 cyc | 4b acc=2806/2947 (95.22%) @ 9874 cyc | speedup=1.935x | 0 mismatches)",
       "log_file": "reports/sim/verilator_2947_full.log"
     },
     {
       "suite": "xsim_20",
-      "tool": "Vivado xsim",
+      "tool": "Vivado xsim v2026.1",
       "status": "PASS",
       "summary": "PASS: tb_ps4_system (N=20 | 8b acc=20/20 (100.00%) @ 19106 cyc | 4b acc=20/20 (100.00%) @ 9874 cyc | speedup=1.935x)",
       "log_file": "reports/sim/xsim_20.log"
     },
     {
       "suite": "post_impl_timing_sim",
-      "tool": "Vivado xsim (SDF)",
+      "tool": "Vivado xsim SDF",
       "status": "PASS",
-      "summary": "PASS: tb_post_impl_timing (checks=29030 | 0 X-states | 8b pred=4 @ 19106 cyc | 4b pred=4 @ 9874 cyc | SDF 100MHz clean)",
+      "hold_warnings": 97,
+      "warning_count": 97,
+      "warning_note": "97 $hold timing warnings in OOC SDF sim (act_hid_mem_reg)",
+      "summary": "PASS: tb_post_impl_timing (checks=29030 | 0 X-states | 8b pred=4 @ 19106 cyc | 4b pred=4 @ 9874 cyc | SDF 100MHz clean) [97 $hold warnings]",
       "log_file": "reports/sim/post_impl_timing_sim.log"
     }
   ],
@@ -495,7 +532,7 @@
     "mismatches": 0,
     "verified_vectors": 5894,
     "badge_text": "HW == SW Bit-Exact (0 Mismatch across 2,947x2 RTL vectors)",
-    "tag": "measured on 2026-12-19 17:55 from reports/sim_results.json"
+    "tag": "measured on 2026-12-19 17:54 from reports/sim_results.json"
   },
   "hil": {
     "available": false,

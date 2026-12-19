@@ -216,6 +216,7 @@ static uint8_t arm_baseline_infer(const int8_t *x_vec, int mode_8b, int8_t *logi
 }
 
 typedef struct {
+    uint32_t done_vecs;
     uint32_t correct;
     uint32_t exact_matches;
     uint32_t arm_matches;
@@ -223,6 +224,9 @@ typedef struct {
     uint64_t total_pl_ticks;
     uint64_t total_arm_ticks;
 } BenchResult;
+
+/* Software mirror of axi_demo_if done_toggle (LED bit 6, not exposed in STATUS) */
+static uint8_t g_done_toggle = 0U;
 
 typedef struct {
     uint8_t  pl_pred;
@@ -290,8 +294,13 @@ static int run_single_sample(
     out->dma_ticks     = dma_ticks;
     out->arm_ticks     = arm_ticks;
     out->status_reg    = st_reg;
-    out->leds          = (uint8_t)(((1U) << 7) | (((st_reg >> 8) & 0x1U) << 4) |
-                                   (((st_reg >> 2) & 0x1U) << 3) | (out->pl_pred & 0x7U));
+    g_done_toggle ^= 1U;
+    out->leds          = (uint8_t)((1U << 7) |
+                                   ((uint32_t)(g_done_toggle & 0x1U) << 6) |
+                                   ((st_reg & 0x1U) << 5) |
+                                   (((st_reg >> 8) & 0x1U) << 4) |
+                                   (((st_reg >> 2) & 0x1U) << 3) |
+                                   (out->pl_pred & 0x7U));
     return 0;
 }
 
@@ -316,6 +325,7 @@ static BenchResult run_batch(uint32_t n_vecs, int mode_8b, int use_sw_override, 
             xil_printf("ERR: DMA/PL timeout on sample %u\r\n", (unsigned)idx);
             break;
         }
+        res.done_vecs++;
         sum_cycles          += info.pl_cycles;
         res.total_pl_ticks  += info.dma_ticks;
         res.total_arm_ticks += info.arm_ticks;
@@ -334,7 +344,7 @@ static BenchResult run_batch(uint32_t n_vecs, int mode_8b, int use_sw_override, 
                        (info.pl_pred == gold_pred) ? "BIT-EXACT" : "MISMATCH");
         }
     }
-    res.avg_pl_cycles = (uint32_t)(sum_cycles / n_vecs);
+    res.avg_pl_cycles = (res.done_vecs > 0U) ? (uint32_t)(sum_cycles / res.done_vecs) : 0U;
     return res;
 }
 
@@ -405,6 +415,50 @@ static void print_json_status(void) {
 static int g_mode_ovr_en = 0;
 static int g_mode_ovr_val = 1;
 
+static int ascii_tolower(int c) {
+    return (c >= 'A' && c <= 'Z') ? (c + ('a' - 'A')) : c;
+}
+
+static int str_eq_ci(const char *a, const char *b) {
+    while (*a && *b) {
+        if (ascii_tolower((unsigned char)*a) != ascii_tolower((unsigned char)*b)) return 0;
+        a++;
+        b++;
+    }
+    return (*a == '\0' && *b == '\0');
+}
+
+static int starts_with_ci(const char *s, const char *prefix) {
+    while (*prefix) {
+        if (ascii_tolower((unsigned char)*s) != ascii_tolower((unsigned char)*prefix)) return 0;
+        s++;
+        prefix++;
+    }
+    return 1;
+}
+
+static char *skip_ws(char *p) {
+    while (*p == ' ' || *p == '\t') p++;
+    return p;
+}
+
+static void trim_trailing_ws(char *s) {
+    size_t len = strlen(s);
+    while (len > 0U && (s[len - 1U] == ' ' || s[len - 1U] == '\t' || s[len - 1U] == '\r' || s[len - 1U] == '\n')) {
+        s[--len] = '\0';
+    }
+}
+
+static void emit_json_error(const char *op, int code, int idx, const char *msg) {
+    if (idx >= 0) {
+        xil_printf("@JSON {\"cmd\":\"error\",\"op\":\"%s\",\"code\":%d,\"idx\":%d,\"msg\":\"%s\"}\r\n",
+                   op, code, idx, msg);
+    } else {
+        xil_printf("@JSON {\"cmd\":\"error\",\"op\":\"%s\",\"code\":%d,\"msg\":\"%s\"}\r\n",
+                   op, code, msg);
+    }
+}
+
 static void handle_vec_payload(const char *cmd_name, char *p) {
     int m8 = (int)strtol(p, &p, 10);
     int yt = (int)strtol(p, &p, 10);
@@ -428,8 +482,11 @@ static void handle_vec_payload(const char *cmd_name, char *p) {
         xil_printf("@JSON {\"cmd\":\"%s\",\"error\":\"expected 561 features\",\"got\":%d}\r\n", cmd_name, count);
     } else {
         SingleRunInfo info;
-        if (run_single_sample(uart_custom_vec, (uint8_t)yt, m8, 1, &info) == 0) {
+        int rc = run_single_sample(uart_custom_vec, (uint8_t)yt, m8, 1, &info);
+        if (rc == 0) {
             print_json_run(cmd_name, 9999U, m8, (uint8_t)yt, &info);
+        } else {
+            emit_json_error(cmd_name, rc, -1, "DMA/PL inference failed");
         }
         ps4_write(PS4_REG_CTRL, g_mode_ovr_en ? (0x02U | ((g_mode_ovr_val & 1U) << 2)) : 0x00U);
     }
@@ -441,18 +498,19 @@ static void handle_burst_cmd(const char *cmd_name, int n, int mode_req) {
     int m8 = (mode_req == 0 || mode_req == 1) ? mode_req : (g_mode_ovr_en ? g_mode_ovr_val : sw0_now);
     int use_ovr = (mode_req == 0 || mode_req == 1) ? 1 : g_mode_ovr_en;
     BenchResult br = run_batch((uint32_t)n, m8, use_ovr, 0);
+    uint32_t done = br.done_vecs;
     uint32_t pl_us_x10  = (br.avg_pl_cycles * 10U) / 100U;
-    uint32_t arm_us_x10 = (uint32_t)(((br.total_arm_ticks / (uint32_t)n) * 10000000ULL) / COUNTS_PER_SECOND);
-    uint32_t dma_us_x10 = (uint32_t)(((br.total_pl_ticks  / (uint32_t)n) * 10000000ULL) / COUNTS_PER_SECOND);
+    uint32_t arm_us_x10 = (done > 0U) ? (uint32_t)(((br.total_arm_ticks / done) * 10000000ULL) / COUNTS_PER_SECOND) : 0U;
+    uint32_t dma_us_x10 = (done > 0U) ? (uint32_t)(((br.total_pl_ticks  / done) * 10000000ULL) / COUNTS_PER_SECOND) : 0U;
     uint32_t spd_x10    = (pl_us_x10 > 0U) ? ((arm_us_x10 * 10U) / pl_us_x10) : 0U;
     uint32_t c4 = ps4_read(PS4_REG_CYC_4B_LAST);
     uint32_t c8 = ps4_read(PS4_REG_CYC_8B_LAST);
-    xil_printf("@JSON {\"cmd\":\"%s\",\"n\":%d,\"mode\":%d,\"correct\":%u,\"exact\":%u,\"arm_exact\":%u,"
+    xil_printf("@JSON {\"cmd\":\"%s\",\"n\":%u,\"mode\":%d,\"correct\":%u,\"exact\":%u,\"arm_exact\":%u,"
                "\"parity\":%s,\"cycles8\":%u,\"cycles4\":%u,\"avg_cyc\":%u,"
                "\"pl_us\":%u.%u,\"pl_us_x10\":%u,\"dma_pl_us\":%u.%u,\"dma_pl_us_x10\":%u,"
                "\"arm_us\":%u.%u,\"arm_us_x10\":%u,\"speedup\":%u.%u,\"spd_x10\":%u,\"dsp\":0,\"dsp0\":1}\r\n",
-               cmd_name, n, m8, (unsigned)br.correct, (unsigned)br.exact_matches, (unsigned)br.arm_matches,
-               (br.exact_matches == (uint32_t)n && br.arm_matches == (uint32_t)n) ? "true" : "false",
+               cmd_name, (unsigned)done, m8, (unsigned)br.correct, (unsigned)br.exact_matches, (unsigned)br.arm_matches,
+               (done == (uint32_t)n && br.exact_matches == done && br.arm_matches == done) ? "true" : "false",
                (unsigned)c8, (unsigned)c4, (unsigned)br.avg_pl_cycles,
                (unsigned)(pl_us_x10 / 10U), (unsigned)(pl_us_x10 % 10U), (unsigned)pl_us_x10,
                (unsigned)(dma_us_x10 / 10U), (unsigned)(dma_us_x10 % 10U), (unsigned)dma_us_x10,
@@ -462,23 +520,24 @@ static void handle_burst_cmd(const char *cmd_name, int n, int mode_req) {
 }
 
 static void handle_uart_command(char *line) {
-    while (*line == ' ' || *line == '\t') line++;
+    line = skip_ws(line);
+    trim_trailing_ws(line);
     if (*line == '\0') return;
 
-    if (strcmp(line, "PING") == 0 || strcmp(line, "ping") == 0) {
+    /* PING is intentionally lightweight (single STATUS read, no GPIO/register dump) for fast link probing. */
+    if (str_eq_ci(line, "PING")) {
         uint32_t st = ps4_read(PS4_REG_STATUS);
         xil_printf("@JSON {\"cmd\":\"PING\",\"ok\":true,\"magic\":\"0x%04X\",\"dsp\":0,\"dsp0\":%u,\"sw0\":%u}\r\n",
                    (unsigned)((st >> 16) & 0xFFFFU), (unsigned)((st >> 4) & 0x1U), (unsigned)((st >> 3) & 0x1U));
-    } else if (strcmp(line, "STATUS") == 0 || strcmp(line, "status") == 0) {
+    } else if (str_eq_ci(line, "STATUS")) {
         print_regs_json("status");
-    } else if (strcmp(line, "REGS") == 0 || strcmp(line, "regs") == 0) {
+    } else if (str_eq_ci(line, "REGS")) {
         print_regs_json("regs");
-    } else if (strcmp(line, "HELP") == 0 || strcmp(line, "help") == 0) {
-        xil_printf("Commands: status | regs | set mode <0|1|sw0> | infer idx <i> [mode] | infer features <mode> <y> <561 ints> | burst <n> [mode] | sweep [mode] | BOTH <i>\r\n");
-    } else if (strncmp(line, "set mode ", 9) == 0 || strncmp(line, "SET MODE ", 9) == 0) {
-        char *arg = line + 9;
-        while (*arg == ' ') arg++;
-        if (strcmp(arg, "sw0") == 0 || strcmp(arg, "SW0") == 0 || strcmp(arg, "-1") == 0) {
+    } else if (str_eq_ci(line, "HELP")) {
+        xil_printf("Commands: ping | status | regs | set mode <0|1|sw0> | infer idx <i> [mode] | infer features <mode> <y> <561 ints> | burst <n> [mode] | sweep [mode] | BOTH <i>\r\n");
+    } else if (starts_with_ci(line, "set mode ")) {
+        char *arg = skip_ws(line + 9);
+        if (str_eq_ci(arg, "sw0") || strcmp(arg, "-1") == 0) {
             g_mode_ovr_en = 0;
             ps4_write(PS4_REG_CTRL, 0x00U);
         } else {
@@ -488,11 +547,16 @@ static void handle_uart_command(char *line) {
             ps4_write(PS4_REG_CTRL, 0x02U | ((g_mode_ovr_val & 1U) << 2));
         }
         print_regs_json("set_mode");
-    } else if (strncmp(line, "infer idx ", 10) == 0 || strncmp(line, "RUN ", 4) == 0) {
-        char *p = (strncmp(line, "infer idx ", 10) == 0) ? (line + 10) : (line + 4);
+    } else if (starts_with_ci(line, "infer idx ") || starts_with_ci(line, "run ")) {
+        char *p = starts_with_ci(line, "infer idx ") ? (line + 10) : (line + 4);
         int idx = (int)strtol(p, &p, 10);
+        p = skip_ws(p);
         int mode_req = -1;
-        if (*p != '\0') mode_req = (int)strtol(p, &p, 10);
+        if (*p != '\0') {
+            char *endp = p;
+            long parsed_mode = strtol(p, &endp, 10);
+            if (endp != p) mode_req = (int)parsed_mode;
+        }
         if (idx < 0) idx = 0;
         if (idx >= PS4_NUM_DEMO_VECTORS) idx = PS4_NUM_DEMO_VECTORS - 1;
         int sw0_now = (int)((ps4_read(PS4_REG_STATUS) >> 3) & 0x1U);
@@ -500,17 +564,21 @@ static void handle_uart_command(char *line) {
         int use_ovr = (mode_req == 0 || mode_req == 1) ? 1 : g_mode_ovr_en;
         const int8_t *vec = m8 ? PS4_TEST_X_8B[idx] : PS4_TEST_X_4B[idx];
         SingleRunInfo info;
-        if (run_single_sample(vec, PS4_TEST_Y_TRUE[idx], m8, use_ovr, &info) == 0) {
+        int rc = run_single_sample(vec, PS4_TEST_Y_TRUE[idx], m8, use_ovr, &info);
+        if (rc == 0) {
             print_json_run("infer_idx", (uint32_t)idx, m8, PS4_TEST_Y_TRUE[idx], &info);
+        } else {
+            emit_json_error("infer_idx", rc, idx, "DMA/PL inference failed");
         }
         ps4_write(PS4_REG_CTRL, g_mode_ovr_en ? (0x02U | ((g_mode_ovr_val & 1U) << 2)) : 0x00U);
-    } else if (strncmp(line, "BOTH ", 5) == 0 || strncmp(line, "both ", 5) == 0) {
+    } else if (starts_with_ci(line, "both ")) {
         int idx = (int)strtol(line + 5, NULL, 10);
         if (idx < 0) idx = 0;
         if (idx >= PS4_NUM_DEMO_VECTORS) idx = PS4_NUM_DEMO_VECTORS - 1;
         SingleRunInfo r8, r4;
-        if (run_single_sample(PS4_TEST_X_8B[idx], PS4_TEST_Y_TRUE[idx], 1, 1, &r8) == 0 &&
-            run_single_sample(PS4_TEST_X_4B[idx], PS4_TEST_Y_TRUE[idx], 0, 1, &r4) == 0) {
+        int rc8 = run_single_sample(PS4_TEST_X_8B[idx], PS4_TEST_Y_TRUE[idx], 1, 1, &r8);
+        int rc4 = (rc8 == 0) ? run_single_sample(PS4_TEST_X_4B[idx], PS4_TEST_Y_TRUE[idx], 0, 1, &r4) : 0;
+        if (rc8 == 0 && rc4 == 0) {
             int par = (r8.pl_pred == r8.arm_pred && r4.pl_pred == r4.arm_pred) ? 1 : 0;
             xil_printf("@JSON {\"cmd\":\"BOTH\",\"idx\":%d,\"truth\":%u,\"y_true\":%u,"
                        "\"pred8\":%u,\"pred4\":%u,\"cycles8\":%u,\"cycles4\":%u,\"parity\":%s,"
@@ -524,23 +592,33 @@ static void handle_uart_command(char *line) {
                        (unsigned)(r8.arm_us_x10 / 10U), (unsigned)(r8.arm_us_x10 % 10U),
                        (unsigned)r8.pl_pred, (unsigned)r8.arm_pred, (unsigned)r8.pl_cycles, (unsigned)r8.pl_us_x10, (unsigned)r8.arm_us_x10, (unsigned)r8.spd_x10,
                        (unsigned)r4.pl_pred, (unsigned)r4.arm_pred, (unsigned)r4.pl_cycles, (unsigned)r4.pl_us_x10, (unsigned)r4.arm_us_x10, (unsigned)r4.spd_x10);
+        } else {
+            emit_json_error("BOTH", (rc8 != 0) ? rc8 : rc4, idx, "DMA/PL inference failed");
         }
         ps4_write(PS4_REG_CTRL, g_mode_ovr_en ? (0x02U | ((g_mode_ovr_val & 1U) << 2)) : 0x00U);
-    } else if (strncmp(line, "burst ", 6) == 0 || strncmp(line, "BURST ", 6) == 0) {
+    } else if (starts_with_ci(line, "burst ")) {
         char *p = line + 6;
         int n = (int)strtol(p, &p, 10);
+        p = skip_ws(p);
         int mode_req = -1;
-        if (*p != '\0') mode_req = (int)strtol(p, &p, 10);
+        if (*p != '\0') {
+            char *endp = p;
+            long parsed_mode = strtol(p, &endp, 10);
+            if (endp != p) mode_req = (int)parsed_mode;
+        }
         handle_burst_cmd("burst", n, mode_req);
-    } else if (strncmp(line, "sweep", 5) == 0 || strncmp(line, "SWEEP", 5) == 0) {
-        char *p = line + 5;
+    } else if (starts_with_ci(line, "sweep") && (line[5] == '\0' || line[5] == ' ' || line[5] == '\t')) {
+        char *p = skip_ws(line + 5);
         int mode_req = -1;
-        while (*p == ' ') p++;
-        if (*p != '\0') mode_req = (int)strtol(p, &p, 10);
+        if (*p != '\0') {
+            char *endp = p;
+            long parsed_mode = strtol(p, &endp, 10);
+            if (endp != p) mode_req = (int)parsed_mode;
+        }
         handle_burst_cmd("sweep", PS4_NUM_DEMO_VECTORS, mode_req);
-    } else if (strncmp(line, "infer features ", 15) == 0) {
+    } else if (starts_with_ci(line, "infer features ")) {
         handle_vec_payload("infer_features", line + 15);
-    } else if (strncmp(line, "VEC ", 4) == 0) {
+    } else if (starts_with_ci(line, "vec ")) {
         handle_vec_payload("VEC", line + 4);
     } else {
         xil_printf("@JSON {\"cmd\":\"ERR\",\"msg\":\"unknown command\"}\r\n");
@@ -571,29 +649,30 @@ int main(void) {
 
     uint32_t pl8_us_x10  = (r8.avg_pl_cycles * 10U) / 100U;
     uint32_t pl4_us_x10  = (r4.avg_pl_cycles * 10U) / 100U;
-    uint32_t arm8_us_x10 = (uint32_t)(((r8.total_arm_ticks / N) * 10000000ULL) / COUNTS_PER_SECOND);
-    uint32_t arm4_us_x10 = (uint32_t)(((r4.total_arm_ticks / N) * 10000000ULL) / COUNTS_PER_SECOND);
-    uint32_t e2e8_us_x10 = (uint32_t)(((r8.total_pl_ticks  / N) * 10000000ULL) / COUNTS_PER_SECOND);
-    uint32_t e2e4_us_x10 = (uint32_t)(((r4.total_pl_ticks  / N) * 10000000ULL) / COUNTS_PER_SECOND);
+    uint32_t arm8_us_x10 = (r8.done_vecs > 0U) ? (uint32_t)(((r8.total_arm_ticks / r8.done_vecs) * 10000000ULL) / COUNTS_PER_SECOND) : 0U;
+    uint32_t arm4_us_x10 = (r4.done_vecs > 0U) ? (uint32_t)(((r4.total_arm_ticks / r4.done_vecs) * 10000000ULL) / COUNTS_PER_SECOND) : 0U;
+    uint32_t e2e8_us_x10 = (r8.done_vecs > 0U) ? (uint32_t)(((r8.total_pl_ticks  / r8.done_vecs) * 10000000ULL) / COUNTS_PER_SECOND) : 0U;
+    uint32_t e2e4_us_x10 = (r4.done_vecs > 0U) ? (uint32_t)(((r4.total_pl_ticks  / r4.done_vecs) * 10000000ULL) / COUNTS_PER_SECOND) : 0U;
     uint32_t spd8_x10    = (pl8_us_x10 > 0U) ? ((arm8_us_x10 * 10U) / pl8_us_x10) : 0U;
     uint32_t spd4_x10    = (pl4_us_x10 > 0U) ? ((arm4_us_x10 * 10U) / pl4_us_x10) : 0U;
 
     xil_printf("\r\n================ SUMMARY BENCHMARK (N=%u, Live Measured) ================\r\n", (unsigned)N);
     xil_printf("8-bit (W8A8): Acc=%u/%u | BitExact=%u/%u | ArmMatch=%u/%u | PL=%u cyc (%u.%uus) | DMA+PL=%u.%uus | ARM=%u.%uus (%u.%ux)\r\n",
-               (unsigned)r8.correct, (unsigned)N, (unsigned)r8.exact_matches, (unsigned)N, (unsigned)r8.arm_matches, (unsigned)N,
+               (unsigned)r8.correct, (unsigned)r8.done_vecs, (unsigned)r8.exact_matches, (unsigned)r8.done_vecs, (unsigned)r8.arm_matches, (unsigned)r8.done_vecs,
                (unsigned)r8.avg_pl_cycles, (unsigned)(pl8_us_x10/10U), (unsigned)(pl8_us_x10%10U),
                (unsigned)(e2e8_us_x10/10U), (unsigned)(e2e8_us_x10%10U),
                (unsigned)(arm8_us_x10/10U), (unsigned)(arm8_us_x10%10U),
                (unsigned)(spd8_x10/10U), (unsigned)(spd8_x10%10U));
     xil_printf("4-bit (W4A4): Acc=%u/%u | BitExact=%u/%u | ArmMatch=%u/%u | PL=%u cyc (%u.%uus) | DMA+PL=%u.%uus | ARM=%u.%uus (%u.%ux)\r\n",
-               (unsigned)r4.correct, (unsigned)N, (unsigned)r4.exact_matches, (unsigned)N, (unsigned)r4.arm_matches, (unsigned)N,
+               (unsigned)r4.correct, (unsigned)r4.done_vecs, (unsigned)r4.exact_matches, (unsigned)r4.done_vecs, (unsigned)r4.arm_matches, (unsigned)r4.done_vecs,
                (unsigned)r4.avg_pl_cycles, (unsigned)(pl4_us_x10/10U), (unsigned)(pl4_us_x10%10U),
                (unsigned)(e2e4_us_x10/10U), (unsigned)(e2e4_us_x10%10U),
                (unsigned)(arm4_us_x10/10U), (unsigned)(arm4_us_x10%10U),
                (unsigned)(spd4_x10/10U), (unsigned)(spd4_x10%10U));
+    uint32_t ratio_x100 = (r4.avg_pl_cycles > 0U) ? (r8.avg_pl_cycles * 100U / r4.avg_pl_cycles) : 0U;
     xil_printf("8b->4b PL Cycle Ratio: %u.%02ux | 0-DSP48 Verified: YES\r\n",
-               (unsigned)((r8.avg_pl_cycles * 100U / r4.avg_pl_cycles) / 100U),
-               (unsigned)((r8.avg_pl_cycles * 100U / r4.avg_pl_cycles) % 100U));
+               (unsigned)(ratio_x100 / 100U),
+               (unsigned)(ratio_x100 % 100U));
 
     /* Interactive ZedBoard Live Demo Loop: physical SW[7:0]/BTN[4:0] + UART Studio protocol */
     xil_printf("\r\n[LIVE DEMO] SW0=4b/8b | SW[7:1]=SampleIdx | BTNC=50-Burst | BTNU/L=Step | BTND=8b-vs-4b | BTNR=300-Sweep | UART=HELP\r\n");
@@ -630,12 +709,15 @@ int main(void) {
             sample_idx = (swhi * 2U) % N;
             const int8_t *vec = sw0_now ? PS4_TEST_X_8B[sample_idx] : PS4_TEST_X_4B[sample_idx];
             SingleRunInfo info;
-            if (run_single_sample(vec, PS4_TEST_Y_TRUE[sample_idx], (int)sw0_now, 0, &info) == 0) {
+            int rc = run_single_sample(vec, PS4_TEST_Y_TRUE[sample_idx], (int)sw0_now, 0, &info);
+            if (rc == 0) {
                 xil_printf("  [SW7:1=%u -> Sample #%03u] Mode=%s | True=%s | PL=%s | Cyc=%u | ARM=%u.%uus\r\n",
                            (unsigned)swhi, (unsigned)sample_idx, sw0_now ? "8b" : "4b",
                            PS4_CLASS_NAMES[PS4_TEST_Y_TRUE[sample_idx]], PS4_CLASS_NAMES[info.pl_pred],
                            (unsigned)info.pl_cycles, (unsigned)(info.arm_us_x10/10U), (unsigned)(info.arm_us_x10%10U));
                 print_json_run("GPIO_SW", sample_idx, (int)sw0_now, PS4_TEST_Y_TRUE[sample_idx], &info);
+            } else {
+                emit_json_error("GPIO_SW", rc, (int)sample_idx, "DMA/PL inference failed");
             }
         }
 
@@ -645,7 +727,8 @@ int main(void) {
                        sw0_now ? "8-bit (W8A8)" : "4-bit (W4A4)", (unsigned)sample_idx);
             const int8_t *vec = sw0_now ? PS4_TEST_X_8B[sample_idx] : PS4_TEST_X_4B[sample_idx];
             SingleRunInfo info;
-            if (run_single_sample(vec, PS4_TEST_Y_TRUE[sample_idx], (int)sw0_now, 0, &info) == 0) {
+            int rc = run_single_sample(vec, PS4_TEST_Y_TRUE[sample_idx], (int)sw0_now, 0, &info);
+            if (rc == 0) {
                 uint32_t c4 = ps4_read(PS4_REG_CYC_4B_LAST);
                 uint32_t c8 = ps4_read(PS4_REG_CYC_8B_LAST);
                 xil_printf("  Sample #%03u | True=%s | PL=%s | Cycles=%u | Last4b=%u Last8b=%u | ARM=%u.%uus | 0-DSP=1\r\n",
@@ -654,6 +737,8 @@ int main(void) {
                            (unsigned)c4, (unsigned)c8,
                            (unsigned)(info.arm_us_x10/10U), (unsigned)(info.arm_us_x10%10U));
                 print_json_run("SW0", sample_idx, (int)sw0_now, PS4_TEST_Y_TRUE[sample_idx], &info);
+            } else {
+                emit_json_error("SW0", rc, (int)sample_idx, "DMA/PL inference failed");
             }
         }
 
@@ -664,42 +749,52 @@ int main(void) {
         }
         if ((btns & 0x02U) && !(prev_btns & 0x02U)) { /* BTND: side-by-side 8b vs 4b on current sample */
             SingleRunInfo m8, m4;
-            run_single_sample(PS4_TEST_X_8B[sample_idx], PS4_TEST_Y_TRUE[sample_idx], 1, 1, &m8);
-            run_single_sample(PS4_TEST_X_4B[sample_idx], PS4_TEST_Y_TRUE[sample_idx], 0, 1, &m4);
+            int rc8 = run_single_sample(PS4_TEST_X_8B[sample_idx], PS4_TEST_Y_TRUE[sample_idx], 1, 1, &m8);
+            int rc4 = (rc8 == 0) ? run_single_sample(PS4_TEST_X_4B[sample_idx], PS4_TEST_Y_TRUE[sample_idx], 0, 1, &m4) : 0;
             ps4_write(PS4_REG_CTRL, 0x00U);
-            xil_printf("  [BTND 8b vs 4b #%03u] True=%s | 8b:%s (%u cyc, %u.%uus) | 4b:%s (%u cyc, %u.%uus) | ARM:%u.%uus\r\n",
-                       (unsigned)sample_idx, PS4_CLASS_NAMES[PS4_TEST_Y_TRUE[sample_idx]],
-                       PS4_CLASS_NAMES[m8.pl_pred], (unsigned)m8.pl_cycles, (unsigned)(m8.pl_us_x10/10U), (unsigned)(m8.pl_us_x10%10U),
-                       PS4_CLASS_NAMES[m4.pl_pred], (unsigned)m4.pl_cycles, (unsigned)(m4.pl_us_x10/10U), (unsigned)(m4.pl_us_x10%10U),
-                       (unsigned)(m8.arm_us_x10/10U), (unsigned)(m8.arm_us_x10%10U));
+            if (rc8 == 0 && rc4 == 0) {
+                xil_printf("  [BTND 8b vs 4b #%03u] True=%s | 8b:%s (%u cyc, %u.%uus) | 4b:%s (%u cyc, %u.%uus) | ARM:%u.%uus\r\n",
+                           (unsigned)sample_idx, PS4_CLASS_NAMES[PS4_TEST_Y_TRUE[sample_idx]],
+                           PS4_CLASS_NAMES[m8.pl_pred], (unsigned)m8.pl_cycles, (unsigned)(m8.pl_us_x10/10U), (unsigned)(m8.pl_us_x10%10U),
+                           PS4_CLASS_NAMES[m4.pl_pred], (unsigned)m4.pl_cycles, (unsigned)(m4.pl_us_x10/10U), (unsigned)(m4.pl_us_x10%10U),
+                           (unsigned)(m8.arm_us_x10/10U), (unsigned)(m8.arm_us_x10%10U));
+            } else {
+                emit_json_error("BTND", (rc8 != 0) ? rc8 : rc4, (int)sample_idx, "DMA/PL inference failed");
+            }
         }
         if ((btns & 0x04U) && !(prev_btns & 0x04U)) { /* BTNL: previous sample */
             sample_idx = (sample_idx == 0U) ? (N - 1U) : (sample_idx - 1U);
             const int8_t *vec = sw0_now ? PS4_TEST_X_8B[sample_idx] : PS4_TEST_X_4B[sample_idx];
             SingleRunInfo info;
-            if (run_single_sample(vec, PS4_TEST_Y_TRUE[sample_idx], (int)sw0_now, 0, &info) == 0) {
+            int rc = run_single_sample(vec, PS4_TEST_Y_TRUE[sample_idx], (int)sw0_now, 0, &info);
+            if (rc == 0) {
                 xil_printf("  [BTNL] Sample #%03u | Mode=%s | True=%s | PL=%s | Cycles=%u\r\n",
                            (unsigned)sample_idx, sw0_now ? "8b" : "4b",
                            PS4_CLASS_NAMES[PS4_TEST_Y_TRUE[sample_idx]], PS4_CLASS_NAMES[info.pl_pred], (unsigned)info.pl_cycles);
                 print_json_run("BTNL", sample_idx, (int)sw0_now, PS4_TEST_Y_TRUE[sample_idx], &info);
+            } else {
+                emit_json_error("BTNL", rc, (int)sample_idx, "DMA/PL inference failed");
             }
         }
         if ((btns & 0x08U) && !(prev_btns & 0x08U)) { /* BTNR: full 300-vector sweep in live SW0 mode */
             BenchResult br = run_batch(N, (int)sw0_now, 0, 0);
-            uint32_t arm_us_x10 = (uint32_t)(((br.total_arm_ticks / N) * 10000000ULL) / COUNTS_PER_SECOND);
+            uint32_t arm_us_x10 = (br.done_vecs > 0U) ? (uint32_t)(((br.total_arm_ticks / br.done_vecs) * 10000000ULL) / COUNTS_PER_SECOND) : 0U;
             xil_printf("  [BTNR 300-Sweep | SW0=%u] Acc=%u/%u | AvgCyc=%u | ARM=%u.%uus | 0-DSP=1\r\n",
-                       (unsigned)sw0_now, (unsigned)br.correct, (unsigned)N,
+                       (unsigned)sw0_now, (unsigned)br.correct, (unsigned)br.done_vecs,
                        (unsigned)br.avg_pl_cycles, (unsigned)(arm_us_x10/10U), (unsigned)(arm_us_x10%10U));
         }
         if ((btns & 0x10U) && !(prev_btns & 0x10U)) { /* BTNU: step next sample */
             sample_idx = (sample_idx + 1U) % N;
             const int8_t *vec = sw0_now ? PS4_TEST_X_8B[sample_idx] : PS4_TEST_X_4B[sample_idx];
             SingleRunInfo info;
-            if (run_single_sample(vec, PS4_TEST_Y_TRUE[sample_idx], (int)sw0_now, 0, &info) == 0) {
+            int rc = run_single_sample(vec, PS4_TEST_Y_TRUE[sample_idx], (int)sw0_now, 0, &info);
+            if (rc == 0) {
                 xil_printf("  [BTNU] Sample #%03u | Mode=%s | True=%s | PL=%s | Cycles=%u\r\n",
                            (unsigned)sample_idx, sw0_now ? "8b" : "4b",
                            PS4_CLASS_NAMES[PS4_TEST_Y_TRUE[sample_idx]], PS4_CLASS_NAMES[info.pl_pred], (unsigned)info.pl_cycles);
                 print_json_run("BTNU", sample_idx, (int)sw0_now, PS4_TEST_Y_TRUE[sample_idx], &info);
+            } else {
+                emit_json_error("BTNU", rc, (int)sample_idx, "DMA/PL inference failed");
             }
         }
         prev_btns = btns;

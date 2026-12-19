@@ -5,16 +5,17 @@ PS 4 DSP48E1 & Latch Verification Check (Digilent ZedBoard xc7z020clg484-1 @ 100
    - Slice LUTs       : 2879 / 53200 (5.41%)
    - Slice Registers  : 2701 / 106400 (2.54%)
    - Block RAM Tile   : 24.5 / 140 (17.5%)
-   - DSP48E1 Slices   : 0 / 220 (0.00%)       [HARD GATE PASSED]
+   - DSP48E1 Slices   : 0 / 220 (0.0%)       [HARD GATE PASSED]
    - Inferred Latches : 0 / 106400 (0.00%)    [HARD GATE PASSED]
    - Timing (100 MHz) : WNS = +1.413 ns, TNS = 0.0 ns, WHS = +0.03 ns (Fmax = 116.46 MHz)
    - Critical Warn    : synth=0, impl=0, DRC_err=0
-   - Timing Sim (SDF) : PASS (PASS: tb_post_impl_timing (checks=29030 | 0 X-states | 8b pred=4 @ 19106 cyc | 4b pred=4 @ 9874 cyc | SDF 100MHz clean))
+   - Timing Sim (SDF) : PASS | X-states=0 | 97 $hold warnings (OOC RAMB18E1 act_hid_mem_reg)
+   - Power Confidence : Low (vectorless estimate)
    - Report Files     : reports/utilization.rpt, reports/timing_summary.rpt, reports/power.rpt, reports/drc.rpt, reports/methodology.rpt, reports/summary.json
 
-2. Yosys synth_xilinx Cross-Check (standalone ps4_bitserial_top):
-   - Slice LUTs : 2014 | FFs : 805 | BRAM : 9 RAMB36 + 11 RAMB18
-   - DSP48E1    : 0 (HARD GATE PASSED) | Latches : 0
+2. Yosys (Yosys 0.66) synth_xilinx Cross-Check (standalone ps4_bitserial_top):
+   - Slice LUTs : 2112 | FFs : 805 | BRAM : 9 RAMB36 + 11 RAMB18
+   - DSP48E1    : 0 | Latches : 0
    - Log        : reports/yosys_synth_summary.json
 
 3. Out-of-Context 16-PE Comparison vs. Parallel MAC Baselines (Vivado 2026.1):

@@ -206,12 +206,23 @@ report_utilization -hierarchical -file "$rep_dir/vivado_synth_util_hier.rpt"
 # Gate 1: Verify 0 DSP48E1 slices, 0 inferred latches, and 0 synthesis critical warnings
 set synth_dsp [llength [get_cells -hierarchical -filter {PRIMITIVE_TYPE =~ ARITHMETIC.DSP.*}]]
 set synth_latches [llength [get_cells -hierarchical -filter {PRIMITIVE_TYPE =~ REGISTER.LATCH.*}]]
-puts "SYNTH_CHECK: DSP48=$synth_dsp LATCHES=$synth_latches"
+set synth_log "$proj_dir/ps4_zedboard.runs/synth_1/runme.log"
+if {![file exists $synth_log]} {
+    error "HARD RULE VIOLATION: Missing synthesis log at $synth_log (cannot verify 0 critical warnings)!"
+}
+set fp [open $synth_log r]
+set synth_txt [read $fp]
+close $fp
+set synth_crits [regexp -all -line {^CRITICAL WARNING:} $synth_txt]
+puts "SYNTH_CHECK: DSP48=$synth_dsp LATCHES=$synth_latches CRIT_WARN=$synth_crits"
 if {$synth_dsp != 0} {
     error "HARD RULE VIOLATION: Post-synthesis DSP48 count = $synth_dsp (must be 0)!"
 }
 if {$synth_latches != 0} {
     error "HARD RULE VIOLATION: Post-synthesis inferred latch count = $synth_latches (must be 0)!"
+}
+if {$synth_crits != 0} {
+    error "HARD RULE VIOLATION: Post-synthesis critical warnings = $synth_crits (must be 0)! Check $synth_log"
 }
 
 # ----------------------------------------------------------------------------
@@ -234,13 +245,21 @@ report_power -file "$rep_dir/power.rpt"
 report_drc -file "$rep_dir/drc.rpt"
 report_methodology -file "$rep_dir/methodology.rpt"
 
-# Gate 2: Hard verify 0 DSP, 0 latches, WNS >= 0 ns, TNS == 0 ns, WHS >= 0 ns
+# Gate 2: Hard verify 0 DSP, 0 latches, 0 impl critical warnings, WNS >= 0 ns, TNS == 0 ns, WHS >= 0 ns
 set impl_dsp [llength [get_cells -hierarchical -filter {PRIMITIVE_TYPE =~ ARITHMETIC.DSP.*}]]
 set impl_latches [llength [get_cells -hierarchical -filter {PRIMITIVE_TYPE =~ REGISTER.LATCH.*}]]
 set wns [get_property STATS.WNS [get_runs impl_1]]
 set whs [get_property STATS.WHS [get_runs impl_1]]
 set tns [get_property STATS.TNS [get_runs impl_1]]
-puts "IMPL_CHECK: DSP48=$impl_dsp LATCHES=$impl_latches WNS=${wns}ns TNS=${tns}ns WHS=${whs}ns"
+set impl_log "$proj_dir/ps4_zedboard.runs/impl_1/runme.log"
+if {![file exists $impl_log]} {
+    error "HARD RULE VIOLATION: Missing implementation log at $impl_log (cannot verify 0 critical warnings)!"
+}
+set fp [open $impl_log r]
+set impl_txt [read $fp]
+close $fp
+set impl_crits [regexp -all -line {^CRITICAL WARNING:} $impl_txt]
+puts "IMPL_CHECK: DSP48=$impl_dsp LATCHES=$impl_latches CRIT_WARN=$impl_crits WNS=${wns}ns TNS=${tns}ns WHS=${whs}ns"
 
 if {$impl_dsp != 0} {
     error "HARD RULE VIOLATION: Post-implementation DSP48 count = $impl_dsp (must be 0)!"
@@ -248,11 +267,20 @@ if {$impl_dsp != 0} {
 if {$impl_latches != 0} {
     error "HARD RULE VIOLATION: Post-implementation inferred latch count = $impl_latches (must be 0)!"
 }
+if {$impl_crits != 0} {
+    error "HARD RULE VIOLATION: Post-implementation critical warnings = $impl_crits (must be 0)! Check $impl_log"
+}
+if {$wns eq "" || $tns eq "" || $whs eq ""} {
+    error "TIMING FAILURE: Missing WNS/TNS/WHS property (WNS=$wns TNS=$tns WHS=$whs)!"
+}
 if {$wns < 0.0} {
     error "TIMING FAILURE: WNS = $wns ns (< 0.0 ns at 100 MHz)! Fix in RTL pipeline, do NOT lower clock."
 }
 if {$tns != 0.0} {
     error "TIMING FAILURE: TNS = $tns ns (!= 0.0 ns at 100 MHz)!"
+}
+if {$whs < 0.0} {
+    error "TIMING FAILURE: WHS = $whs ns (< 0.0 ns at 100 MHz)! Fix hold violation."
 }
 
 # Export bitstream & XSA hardware handoff for Vitis / XSCT bare-metal SW
