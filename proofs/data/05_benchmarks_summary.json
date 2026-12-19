@@ -13,7 +13,7 @@
     "rx_handshake_cycles": 562,
     "post_cycles": 80,
     "speedup_8b_to_4b": 1.935,
-    "tag": "measured on 2026-12-19 15:48 from golden/results.json"
+    "tag": "measured on 2026-12-19 17:51 from golden/results.json"
   },
   "accuracy_pct": {
     "float32": 94.6725,

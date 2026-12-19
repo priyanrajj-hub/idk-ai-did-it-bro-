@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T10:51:46.639664+00:00",
+  "generated_at": "2026-12-19T13:03:56.183094+00:00",
   "part": "xc7z020clg484-1",
   "clock_mhz": 100.0,
   "xdc_source": "vivado/xdc/zedboard_ps4.xdc (from official Digilent Zedboard-Master.xdc)",

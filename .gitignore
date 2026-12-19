@@ -23,6 +23,8 @@ vivado/ip_repo/
 vivado_pid*.debug
 xsim.dir/
 webtalk*
+clockInfo.txt
+*.pb
 
 # Bare-metal ELF binaries/objects & compiled app binaries
 sw/build/

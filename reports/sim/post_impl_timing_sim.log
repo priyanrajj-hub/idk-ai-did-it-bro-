@@ -1585,7 +1585,7 @@ Built simulation snapshot ps4_timesim
   **** SW Build 6511674 on Tue Jun 16 11:02:23 MDT 2026
   **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
   **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
-  **** Start of session at: Sat Dec 19 16:16:19 2026
+  **** Start of session at: Sat Dec 19 18:26:06 2026
     ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
     ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
 
@@ -1692,8 +1692,8 @@ WARNING: "E:\2026.1\Vivado\data/verilog/src/unisims/RAMB18E1.v" Line 979: Timing
 WARNING: "E:\2026.1\Vivado\data/verilog/src/unisims/RAMB18E1.v" Line 980: Timing violation in scope /tb_post_impl_timing/dut/u_serializer_bram/act_hid_mem_reg/TChk980_47342 at time 287705340 ps $setuphold (posedge CLKARDCLK,negedge DIADI,(0:0:0),(0:0:0),notifier_a,diadi0_enable_p,diadi0_enable_p,CLKARDCLK_delay,DIADI_delay)  $hold violation detected. Time: 287705340 ps, Ref Event Time Stamp: 287705000 ps, Data Event Time Stamp: 287705340 ps, Limit: 405 ps
 PASS: tb_post_impl_timing (checks=29030 | 0 X-states | 8b pred=4 @ 19106 cyc | 4b pred=4 @ 9874 cyc | SDF 100MHz clean)
 $finish called at time : 290550 ns : File "C:/Users/PRIYAN~1/GEMINI~1/ANTIGR~1/scratch/PS4-BI~1/tb/build/timesim/tb_post_impl_timing.v" Line 228
-run: Time (s): cpu = 00:00:00 ; elapsed = 00:05:22 . Memory (MB): peak = 234.520 ; gain = 0.000
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:07:44 . Memory (MB): peak = 235.629 ; gain = 0.000
 exit
-INFO: xsimkernel Simulation Memory Usage: 94464 KB (Peak: 94464 KB), Simulation CPU Usage: 310671 ms
-INFO: [Common 17-206] Exiting xsim at Sat Dec 19 16:21:45 2026...
+INFO: xsimkernel Simulation Memory Usage: 93940 KB (Peak: 93940 KB), Simulation CPU Usage: 284952 ms
+INFO: [Common 17-206] Exiting xsim at Sat Dec 19 18:33:54 2026...
 

@@ -1,6 +1,6 @@
 # Final Requirement-to-Proof Verification Report (`reports/FINAL_REPORT.md`)
 
-**Generated:** `2026-12-19 16:59:27` from measured repo artifacts (`reports/summary.json`, `reports/sim/`, `golden/results.json`, `reports/hil.json`).  
+**Generated:** `2026-12-19 18:34:20` from measured repo artifacts (`reports/summary.json`, `reports/sim/`, `golden/results.json`, `reports/hil.json`).  
 **Overall Status:** **ALL AUTOMATED GATES PASSED** | On-Board ZedBoard HIL Capture: **`PENDING-ON-BOARD`**
 
 | Requirement / Rubric Item | Status | Observed Measured Evidence | Proof File(s) |

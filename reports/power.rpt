@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
 -------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version     : Vivado v.2026.1 (win64) Build 6511674 Tue Jun 16 11:02:23 MDT 2026
-| Date             : Sat Dec 19 16:08:59 2026
+| Date             : Sat Dec 19 18:16:26 2026
 | Host             : PRIYANRAJ running 64-bit major release  (build 9200)
 | Command          : report_power -file C:/Users/PRIYAN~1/GEMINI~1/ANTIGR~1/scratch/PS4-BI~1/reports/power.rpt
 | Design           : ps4_system_wrapper
