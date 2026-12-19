@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
 -----------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2026.1 (win64) Build 6511674 Tue Jun 16 11:02:23 MDT 2026
-| Date         : Sat Dec 19 12:00:28 2026
+| Date         : Sat Dec 19 16:08:54 2026
 | Host         : PRIYANRAJ running 64-bit major release  (build 9200)
 | Command      : report_utilization -hierarchical -file C:/Users/PRIYAN~1/GEMINI~1/ANTIGR~1/scratch/PS4-BI~1/reports/vivado_impl_util_hier.rpt
 | Design       : ps4_system_wrapper
@@ -22,18 +22,18 @@ Table of Contents
 +-------------------------------------------------------------------+----------------------------------------------------------------+------------+------------+---------+------+------+--------+--------+------------+
 |                              Instance                             |                             Module                             | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
 +-------------------------------------------------------------------+----------------------------------------------------------------+------------+------------+---------+------+------+--------+--------+------------+
-| ps4_system_wrapper                                                |                                                          (top) |       2883 |       2673 |     112 |   98 | 2708 |     23 |      2 |          0 |
+| ps4_system_wrapper                                                |                                                          (top) |       2879 |       2681 |     100 |   98 | 2701 |     23 |      3 |          0 |
 |   (ps4_system_wrapper)                                            |                                                          (top) |          0 |          0 |       0 |    0 |    0 |      0 |      0 |          0 |
-|   ps4_system_i                                                    |                                                     ps4_system |       2883 |       2673 |     112 |   98 | 2708 |     23 |      2 |          0 |
+|   ps4_system_i                                                    |                                                     ps4_system |       2879 |       2681 |     100 |   98 | 2701 |     23 |      3 |          0 |
 |     axi_dma_0                                                     |                                         ps4_system_axi_dma_0_0 |        456 |        424 |       0 |   32 |  698 |      1 |      0 |          0 |
 |       U0                                                          |                                                        axi_dma |        456 |        424 |       0 |   32 |  698 |      1 |      0 |          0 |
 |         INCLUDE_MM2S_SOF_EOF_GENERATOR.I_MM2S_DMA_MNGR            |                                              axi_dma_mm2s_mngr |         12 |         12 |       0 |    0 |   64 |      0 |      0 |          0 |
 |           GEN_MM2S_DMA_CONTROL.GEN_SIMPLE_DMA_MODE.I_MM2S_SMPL_SM |                                               axi_dma_smple_sm |          5 |          5 |       0 |    0 |   53 |      0 |      0 |          0 |
-|         I_AXI_DMA_REG_MODULE                                      |                                             axi_dma_reg_module |         71 |         71 |       0 |    0 |  159 |      0 |      0 |          0 |
-|           GEN_AXI_LITE_IF.AXI_LITE_IF_I                           |                                                axi_dma_lite_if |         50 |         50 |       0 |    0 |   81 |      0 |      0 |          0 |
+|         I_AXI_DMA_REG_MODULE                                      |                                             axi_dma_reg_module |         72 |         72 |       0 |    0 |  159 |      0 |      0 |          0 |
+|           GEN_AXI_LITE_IF.AXI_LITE_IF_I                           |                                                axi_dma_lite_if |         51 |         51 |       0 |    0 |   81 |      0 |      0 |          0 |
 |           GEN_MM2S_REGISTERS.I_MM2S_DMA_REGISTER                  |                                               axi_dma_register |         22 |         22 |       0 |    0 |   78 |      0 |      0 |          0 |
-|         I_PRMRY_DATAMOVER                                         |                                                  axi_datamover |        367 |        335 |       0 |   32 |  451 |      1 |      0 |          0 |
-|           GEN_MM2S_FULL.I_MM2S_FULL_WRAPPER                       |                                   axi_datamover_mm2s_full_wrap |        367 |        335 |       0 |   32 |  451 |      1 |      0 |          0 |
+|         I_PRMRY_DATAMOVER                                         |                                                  axi_datamover |        366 |        334 |       0 |   32 |  451 |      1 |      0 |          0 |
+|           GEN_MM2S_FULL.I_MM2S_FULL_WRAPPER                       |                                   axi_datamover_mm2s_full_wrap |        366 |        334 |       0 |   32 |  451 |      1 |      0 |          0 |
 |             ENABLE_AXIS_SKID.I_MM2S_SKID_BUF                      |                                         axi_datamover_skid_buf |         40 |         40 |       0 |    0 |   73 |      0 |      0 |          0 |
 |             GEN_INCLUDE_MM2S_SF.I_RD_SF                           |                                            axi_datamover_rd_sf |         75 |         75 |       0 |    0 |   59 |      1 |      0 |          0 |
 |               I_DATA_FIFO                                         |                                     axi_datamover_sfifo_autord |         62 |         62 |       0 |    0 |   47 |      1 |      0 |          0 |
@@ -41,13 +41,13 @@ Table of Contents
 |                   xpm_fifo_base_inst                              |                                                  xpm_fifo_base |         56 |         56 |       0 |    0 |   47 |      1 |      0 |          0 |
 |             I_CMD_STATUS                                          |                                       axi_datamover_cmd_status |         10 |         10 |       0 |    0 |   59 |      0 |      0 |          0 |
 |               I_CMD_FIFO                                          |                                             axi_datamover_fifo |          3 |          3 |       0 |    0 |   53 |      0 |      0 |          0 |
-|             I_MSTR_PCC                                            |                                              axi_datamover_pcc |        148 |        148 |       0 |    0 |  157 |      0 |      0 |          0 |
-|               (I_MSTR_PCC)                                        |                                              axi_datamover_pcc |        147 |        147 |       0 |    0 |  157 |      0 |      0 |          0 |
+|             I_MSTR_PCC                                            |                                              axi_datamover_pcc |        147 |        147 |       0 |    0 |  157 |      0 |      0 |          0 |
+|               (I_MSTR_PCC)                                        |                                              axi_datamover_pcc |        146 |        146 |       0 |    0 |  157 |      0 |      0 |          0 |
 |     axi_gpio_0                                                    |                                        ps4_system_axi_gpio_0_0 |         54 |         54 |       0 |    0 |  130 |      0 |      0 |          0 |
 |       U0                                                          |                                                       axi_gpio |         54 |         54 |       0 |    0 |  130 |      0 |      0 |          0 |
 |         gpio_core_1                                               |                                                      GPIO_Core |         14 |         14 |       0 |    0 |   86 |      0 |      0 |          0 |
-|     axi_smc                                                       |                                           ps4_system_axi_smc_0 |        452 |        348 |     100 |    4 |  380 |      0 |      0 |          0 |
-|       inst                                                        |                                                        bd_2cf1 |        452 |        348 |     100 |    4 |  380 |      0 |      0 |          0 |
+|     axi_smc                                                       |                                           ps4_system_axi_smc_0 |        451 |        347 |     100 |    4 |  380 |      0 |      0 |          0 |
+|       inst                                                        |                                                        bd_2cf1 |        451 |        347 |     100 |    4 |  380 |      0 |      0 |          0 |
 |         m00_exit_pipeline                                         |                                  m00_exit_pipeline_imp_18WK8H5 |        197 |        194 |       0 |    3 |  143 |      0 |      0 |          0 |
 |           m00_exit                                                |                                                 bd_2cf1_m00e_0 |        197 |        194 |       0 |    3 |  143 |      0 |      0 |          0 |
 |             inst                                                  |                                            sc_exit_v1_0_19_top |        197 |        194 |       0 |    3 |  143 |      0 |      0 |          0 |
@@ -55,7 +55,7 @@ Table of Contents
 |                 gen_axi3.splitter_inst                            |                                      sc_exit_v1_0_19_axi3_conv |        177 |        176 |       0 |    1 |  126 |      0 |      0 |          0 |
 |                   (gen_axi3.splitter_inst)                        |                                      sc_exit_v1_0_19_axi3_conv |         56 |         56 |       0 |    0 |   56 |      0 |      0 |          0 |
 |                   ar_cmd_reg                                      |                                   sc_util_v1_0_4_axi_reg_stall |        108 |        108 |       0 |    0 |   61 |      0 |      0 |          0 |
-|         s00_nodes                                                 |                                           s00_nodes_imp_FC454G |        222 |        122 |     100 |    0 |  193 |      0 |      0 |          0 |
+|         s00_nodes                                                 |                                           s00_nodes_imp_FC454G |        221 |        121 |     100 |    0 |  193 |      0 |      0 |          0 |
 |           s00_ar_node                                             |                                                 bd_2cf1_sarn_0 |         94 |         42 |      52 |    0 |   92 |      0 |      0 |          0 |
 |             inst                                                  |                                            sc_node_v1_0_19_top |         94 |         42 |      52 |    0 |   92 |      0 |      0 |          0 |
 |               inst_mi_handler                                     |                                     sc_node_v1_0_19_mi_handler |         90 |         38 |      52 |    0 |   87 |      0 |      0 |          0 |
@@ -70,18 +70,18 @@ Table of Contents
 |                   gen_xpm_memory_fifo.inst_fifo                   |                 sc_util_v1_0_4_xpm_memory_fifo__parameterized0 |        123 |         75 |      48 |    0 |   91 |      0 |      0 |          0 |
 |                     gen_mem_rep[0].inst_xpm_memory                |                              xpm_memory_sdpram__parameterized0 |         48 |          0 |      48 |    0 |   69 |      0 |      0 |          0 |
 |                       xpm_memory_base_inst                        |                                xpm_memory_base__parameterized1 |         48 |          0 |      48 |    0 |   69 |      0 |      0 |          0 |
-|     ps4_core_0                                                    |                                        ps4_system_ps4_core_0_0 |       1375 |       1363 |      12 |    0 |  809 |     22 |      2 |          0 |
-|       inst                                                        |                                              ps4_bitserial_top |       1375 |       1363 |      12 |    0 |  809 |     22 |      2 |          0 |
+|     ps4_core_0                                                    |                                        ps4_system_ps4_core_0_0 |       1376 |       1376 |       0 |    0 |  802 |     22 |      3 |          0 |
+|       inst                                                        |                                              ps4_bitserial_top |       1376 |       1376 |       0 |    0 |  802 |     22 |      3 |          0 |
 |         u_axi_demo_if                                             |                                                    axi_demo_if |         97 |         97 |       0 |    0 |  223 |      0 |      0 |          0 |
-|         u_ctrl_fsm                                                |                                             precision_ctrl_fsm |        279 |        279 |       0 |    0 |   67 |      0 |      0 |          0 |
+|         u_ctrl_fsm                                                |                                             precision_ctrl_fsm |        283 |        283 |       0 |    0 |   68 |      0 |      0 |          0 |
 |         u_pe_array                                                |                                            bit_serial_pe_array |        141 |        141 |       0 |    0 |  416 |      0 |      0 |          0 |
-|         u_post_proc                                               |                                               post_proc_argmax |        141 |        141 |       0 |    0 |   58 |      0 |      0 |          0 |
-|         u_serializer_bram                                         |                                     bit_serial_serializer_bram |        722 |        710 |      12 |    0 |   45 |     22 |      2 |          0 |
-|     ps7_0_axi_periph                                              |                                  ps4_system_ps7_0_axi_periph_0 |        531 |        470 |       0 |   61 |  658 |      0 |      0 |          0 |
-|       s00_couplers                                                |                                       s00_couplers_imp_1Q0JT6C |        395 |        334 |       0 |   61 |  532 |      0 |      0 |          0 |
-|         auto_pc                                                   |                      ps4_system_ps7_0_axi_periph_imp_auto_pc_0 |        395 |        334 |       0 |   61 |  532 |      0 |      0 |          0 |
-|           inst                                                    |          axi_protocol_converter_v2_1_38_axi_protocol_converter |        395 |        334 |       0 |   61 |  532 |      0 |      0 |          0 |
-|             gen_axilite.gen_b2s_conv.axilite_b2s                  |                             axi_protocol_converter_v2_1_38_b2s |        395 |        334 |       0 |   61 |  532 |      0 |      0 |          0 |
+|         u_post_proc                                               |                                               post_proc_argmax |        140 |        140 |       0 |    0 |   58 |      0 |      0 |          0 |
+|         u_serializer_bram                                         |                                     bit_serial_serializer_bram |        718 |        718 |       0 |    0 |   37 |     22 |      3 |          0 |
+|     ps7_0_axi_periph                                              |                                  ps4_system_ps7_0_axi_periph_0 |        529 |        468 |       0 |   61 |  658 |      0 |      0 |          0 |
+|       s00_couplers                                                |                                       s00_couplers_imp_1Q0JT6C |        394 |        333 |       0 |   61 |  532 |      0 |      0 |          0 |
+|         auto_pc                                                   |                      ps4_system_ps7_0_axi_periph_imp_auto_pc_0 |        394 |        333 |       0 |   61 |  532 |      0 |      0 |          0 |
+|           inst                                                    |          axi_protocol_converter_v2_1_38_axi_protocol_converter |        394 |        333 |       0 |   61 |  532 |      0 |      0 |          0 |
+|             gen_axilite.gen_b2s_conv.axilite_b2s                  |                             axi_protocol_converter_v2_1_38_b2s |        394 |        333 |       0 |   61 |  532 |      0 |      0 |          0 |
 |               WR.aw_channel_0                                     |                  axi_protocol_converter_v2_1_38_b2s_aw_channel |         60 |         60 |       0 |    0 |   81 |      0 |      0 |          0 |
 |                 cmd_translator_0                                  |              axi_protocol_converter_v2_1_38_b2s_cmd_translator |         49 |         49 |       0 |    0 |   63 |      0 |      0 |          0 |
 |               RD.ar_channel_0                                     |                  axi_protocol_converter_v2_1_38_b2s_ar_channel |         62 |         62 |       0 |    0 |   77 |      0 |      0 |          0 |
@@ -91,9 +91,9 @@ Table of Contents
 |                 ar.ar_pipe                                        |                 axi_register_slice_v2_1_37_axic_register_slice |         72 |         72 |       0 |    0 |  104 |      0 |      0 |          0 |
 |                 aw.aw_pipe                                        |               axi_register_slice_v2_1_37_axic_register_slice_0 |         74 |         74 |       0 |    0 |  102 |      0 |      0 |          0 |
 |                 r.r_pipe                                          | axi_register_slice_v2_1_37_axic_register_slice__parameterized2 |         26 |         26 |       0 |    0 |   96 |      0 |      0 |          0 |
-|       xbar                                                        |                         ps4_system_ps7_0_axi_periph_imp_xbar_0 |        136 |        136 |       0 |    0 |  126 |      0 |      0 |          0 |
-|         inst                                                      |                              axi_crossbar_v2_1_39_axi_crossbar |        136 |        136 |       0 |    0 |  126 |      0 |      0 |          0 |
-|           gen_sasd.crossbar_sasd_0                                |                             axi_crossbar_v2_1_39_crossbar_sasd |        136 |        136 |       0 |    0 |  126 |      0 |      0 |          0 |
+|       xbar                                                        |                         ps4_system_ps7_0_axi_periph_imp_xbar_0 |        135 |        135 |       0 |    0 |  126 |      0 |      0 |          0 |
+|         inst                                                      |                              axi_crossbar_v2_1_39_axi_crossbar |        135 |        135 |       0 |    0 |  126 |      0 |      0 |          0 |
+|           gen_sasd.crossbar_sasd_0                                |                             axi_crossbar_v2_1_39_crossbar_sasd |        135 |        135 |       0 |    0 |  126 |      0 |      0 |          0 |
 |             reg_slice_r                                           | axi_register_slice_v2_1_37_axic_register_slice__parameterized7 |         52 |         52 |       0 |    0 |   74 |      0 |      0 |          0 |
 |             addr_arbiter_inst                                     |                         axi_crossbar_v2_1_39_addr_arbiter_sasd |         68 |         68 |       0 |    0 |   36 |      0 |      0 |          0 |
 +-------------------------------------------------------------------+----------------------------------------------------------------+------------+------------+---------+------+------+--------+--------+------------+

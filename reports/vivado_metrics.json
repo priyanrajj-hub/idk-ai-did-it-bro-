@@ -2,19 +2,19 @@
   "full_impl": {
     "util": {
       "LUT": {
-        "used": 2883,
+        "used": 2879,
         "available": 53200,
-        "pct": 5.42
+        "pct": 5.41
       },
       "FF": {
-        "used": 2708,
+        "used": 2701,
         "available": 106400,
-        "pct": 2.55
+        "pct": 2.54
       },
       "BRAM36": {
-        "used": 24,
+        "used": 24.5,
         "available": 140,
-        "pct": 17.14
+        "pct": 17.5
       },
       "DSP48": {
         "used": 0,
@@ -23,15 +23,15 @@
       }
     },
     "timing": {
-      "wns_ns": 0.439,
+      "wns_ns": 1.413,
       "tns_ns": 0.0,
-      "whs_ns": 0.037,
-      "fmax_mhz": 104.59
+      "whs_ns": 0.03,
+      "fmax_mhz": 116.46
     },
     "power": {
-      "total_w": 1.766,
-      "dynamic_w": 1.619,
-      "static_w": 0.148,
+      "total_w": 1.757,
+      "dynamic_w": 1.61,
+      "static_w": 0.147,
       "ps7_w": 1.539
     }
   },

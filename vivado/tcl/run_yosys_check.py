@@ -28,11 +28,12 @@ def _run_yosys(script_text: str, cwd: Path) -> str:
     ys_file.parent.mkdir(parents=True, exist_ok=True)
     ys_file.write_text(script_text, encoding="utf-8")
     native_ys = shutil.which("yosys")
-    exe = native_ys if native_ys else (str(YOSYS_EXE) if YOSYS_EXE.exists() else "yosys")
+    exe = str(YOSYS_EXE) if (os.name == "nt" and YOSYS_EXE.exists()) else (native_ys if native_ys else (str(YOSYS_EXE) if YOSYS_EXE.exists() else "yosys"))
     env = os.environ.copy()
-    if YOSYS_EXE.exists() and not native_ys:
+    if YOSYS_EXE.exists():
         oss_root = YOSYS_EXE.parent.parent
         sep = ";" if os.name == "nt" else ":"
+        env["YOSYSHQ_ROOT"] = f"{oss_root}{os.sep}"
         env["PATH"] = f"{oss_root / 'bin'}{sep}{oss_root / 'lib'}{sep}" + env.get("PATH", "")
         if os.name != "nt":
             env["WSLENV"] = (env.get("WSLENV", "") + ":PATH/l").lstrip(":")

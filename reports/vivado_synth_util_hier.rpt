@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
 ------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2026.1 (win64) Build 6511674 Tue Jun 16 11:02:23 MDT 2026
-| Date         : Sat Dec 19 11:58:15 2026
+| Date         : Sat Dec 19 16:06:08 2026
 | Host         : PRIYANRAJ running 64-bit major release  (build 9200)
 | Command      : report_utilization -hierarchical -file C:/Users/PRIYAN~1/GEMINI~1/ANTIGR~1/scratch/PS4-BI~1/reports/vivado_synth_util_hier.rpt
 | Design       : ps4_system_wrapper
@@ -22,9 +22,9 @@ Table of Contents
 +-------------------------------------------------------------------+----------------------------------------------------------------+------------+------------+---------+------+------+--------+--------+------------+
 |                              Instance                             |                             Module                             | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
 +-------------------------------------------------------------------+----------------------------------------------------------------+------------+------------+---------+------+------+--------+--------+------------+
-| ps4_system_wrapper                                                |                                                          (top) |       2998 |       2758 |     112 |  128 | 2735 |     23 |      2 |          0 |
+| ps4_system_wrapper                                                |                                                          (top) |       2995 |       2767 |     100 |  128 | 2728 |     23 |      3 |          0 |
 |   (ps4_system_wrapper)                                            |                                                          (top) |          0 |          0 |       0 |    0 |    0 |      0 |      0 |          0 |
-|   ps4_system_i                                                    |                                                     ps4_system |       2998 |       2758 |     112 |  128 | 2735 |     23 |      2 |          0 |
+|   ps4_system_i                                                    |                                                     ps4_system |       2995 |       2767 |     100 |  128 | 2728 |     23 |      3 |          0 |
 |     ps7_0_axi_periph                                              |                                  ps4_system_ps7_0_axi_periph_0 |        541 |        476 |       0 |   65 |  658 |      0 |      0 |          0 |
 |       xbar                                                        |                         ps4_system_ps7_0_axi_periph_imp_xbar_0 |        136 |        136 |       0 |    0 |  126 |      0 |      0 |          0 |
 |         inst                                                      |                              axi_crossbar_v2_1_39_axi_crossbar |        136 |        136 |       0 |    0 |  126 |      0 |      0 |          0 |
@@ -89,13 +89,13 @@ Table of Contents
 |                 gen_axi3.splitter_inst                            |                                      sc_exit_v1_0_19_axi3_conv |        193 |        192 |       0 |    1 |  134 |      0 |      0 |          0 |
 |                   (gen_axi3.splitter_inst)                        |                                      sc_exit_v1_0_19_axi3_conv |         58 |         58 |       0 |    0 |   60 |      0 |      0 |          0 |
 |                   ar_cmd_reg                                      |                                   sc_util_v1_0_4_axi_reg_stall |        117 |        117 |       0 |    0 |   65 |      0 |      0 |          0 |
-|     ps4_core_0                                                    |                                        ps4_system_ps4_core_0_0 |       1381 |       1369 |      12 |    0 |  808 |     22 |      2 |          0 |
-|       inst                                                        |                                              ps4_bitserial_top |       1380 |       1368 |      12 |    0 |  808 |     22 |      2 |          0 |
+|     ps4_core_0                                                    |                                        ps4_system_ps4_core_0_0 |       1378 |       1378 |       0 |    0 |  801 |     22 |      3 |          0 |
+|       inst                                                        |                                              ps4_bitserial_top |       1377 |       1377 |       0 |    0 |  801 |     22 |      3 |          0 |
 |         u_axi_demo_if                                             |                                                    axi_demo_if |         97 |         97 |       0 |    0 |  222 |      0 |      0 |          0 |
-|         u_ctrl_fsm                                                |                                             precision_ctrl_fsm |        283 |        283 |       0 |    0 |   67 |      0 |      0 |          0 |
+|         u_ctrl_fsm                                                |                                             precision_ctrl_fsm |        284 |        284 |       0 |    0 |   68 |      0 |      0 |          0 |
 |         u_pe_array                                                |                                            bit_serial_pe_array |        141 |        141 |       0 |    0 |  416 |      0 |      0 |          0 |
-|         u_post_proc                                               |                                               post_proc_argmax |        142 |        142 |       0 |    0 |   58 |      0 |      0 |          0 |
-|         u_serializer_bram                                         |                                     bit_serial_serializer_bram |        722 |        710 |      12 |    0 |   45 |     22 |      2 |          0 |
+|         u_post_proc                                               |                                               post_proc_argmax |        141 |        141 |       0 |    0 |   58 |      0 |      0 |          0 |
+|         u_serializer_bram                                         |                                     bit_serial_serializer_bram |        717 |        717 |       0 |    0 |   37 |     22 |      3 |          0 |
 +-------------------------------------------------------------------+----------------------------------------------------------------+------------+------------+---------+------+------+--------+--------+------------+
 
 

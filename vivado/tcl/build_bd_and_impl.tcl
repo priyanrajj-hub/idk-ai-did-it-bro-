@@ -203,7 +203,7 @@ open_run synth_1
 report_utilization -file "$rep_dir/vivado_synth_utilization.rpt"
 report_utilization -hierarchical -file "$rep_dir/vivado_synth_util_hier.rpt"
 
-# Gate 1: Verify 0 DSP48E1 slices and 0 inferred latches post-synthesis
+# Gate 1: Verify 0 DSP48E1 slices, 0 inferred latches, and 0 synthesis critical warnings
 set synth_dsp [llength [get_cells -hierarchical -filter {PRIMITIVE_TYPE =~ ARITHMETIC.DSP.*}]]
 set synth_latches [llength [get_cells -hierarchical -filter {PRIMITIVE_TYPE =~ REGISTER.LATCH.*}]]
 puts "SYNTH_CHECK: DSP48=$synth_dsp LATCHES=$synth_latches"
@@ -225,11 +225,16 @@ if {[get_property PROGRESS [get_runs impl_1]] != "100%"} {
 
 open_run impl_1
 report_utilization -file "$rep_dir/vivado_impl_utilization.rpt"
+report_utilization -file "$rep_dir/utilization.rpt"
 report_utilization -hierarchical -file "$rep_dir/vivado_impl_util_hier.rpt"
 report_timing_summary -delay_type min_max -report_unconstrained -check_timing_verbose -max_paths 10 -input_pins -file "$rep_dir/vivado_timing_summary.rpt"
+report_timing_summary -delay_type min_max -report_unconstrained -check_timing_verbose -max_paths 10 -input_pins -file "$rep_dir/timing_summary.rpt"
 report_power -file "$rep_dir/vivado_power.rpt"
+report_power -file "$rep_dir/power.rpt"
+report_drc -file "$rep_dir/drc.rpt"
+report_methodology -file "$rep_dir/methodology.rpt"
 
-# Gate 2: Hard verify 0 DSP, 0 latches, WNS >= 0 ns, WHS >= 0 ns
+# Gate 2: Hard verify 0 DSP, 0 latches, WNS >= 0 ns, TNS == 0 ns, WHS >= 0 ns
 set impl_dsp [llength [get_cells -hierarchical -filter {PRIMITIVE_TYPE =~ ARITHMETIC.DSP.*}]]
 set impl_latches [llength [get_cells -hierarchical -filter {PRIMITIVE_TYPE =~ REGISTER.LATCH.*}]]
 set wns [get_property STATS.WNS [get_runs impl_1]]
@@ -245,6 +250,9 @@ if {$impl_latches != 0} {
 }
 if {$wns < 0.0} {
     error "TIMING FAILURE: WNS = $wns ns (< 0.0 ns at 100 MHz)! Fix in RTL pipeline, do NOT lower clock."
+}
+if {$tns != 0.0} {
+    error "TIMING FAILURE: TNS = $tns ns (!= 0.0 ns at 100 MHz)!"
 }
 
 # Export bitstream & XSA hardware handoff for Vitis / XSCT bare-metal SW

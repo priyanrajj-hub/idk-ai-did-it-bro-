@@ -1,0 +1,172 @@
+{
+  "generated_at": "2026-12-19T10:51:46.639664+00:00",
+  "part": "xc7z020clg484-1",
+  "clock_mhz": 100.0,
+  "xdc_source": "vivado/xdc/zedboard_ps4.xdc (from official Digilent Zedboard-Master.xdc)",
+  "source_reports": [
+    "reports/utilization.rpt",
+    "reports/timing_summary.rpt",
+    "reports/power.rpt",
+    "reports/drc.rpt",
+    "reports/methodology.rpt",
+    "reports/vivado_metrics.json",
+    "reports/sim/post_impl_timing_sim.log"
+  ],
+  "gates": {
+    "dsp48_used": 0,
+    "latches": 0,
+    "wns_ns": 1.413,
+    "tns_ns": 0.0,
+    "whs_ns": 0.03,
+    "fmax_mhz": 116.46,
+    "synth_critical_warnings": 0,
+    "impl_critical_warnings": 0,
+    "latch_warnings": 0,
+    "drc_errors": 0,
+    "passed": true
+  },
+  "full_impl": {
+    "util": {
+      "LUT": {
+        "used": 2879,
+        "available": 53200,
+        "pct": 5.41
+      },
+      "FF": {
+        "used": 2701,
+        "available": 106400,
+        "pct": 2.54
+      },
+      "BRAM36": {
+        "used": 24.5,
+        "available": 140,
+        "pct": 17.5
+      },
+      "DSP48": {
+        "used": 0,
+        "available": 220,
+        "pct": 0.0
+      }
+    },
+    "timing": {
+      "wns_ns": 1.413,
+      "tns_ns": 0.0,
+      "whs_ns": 0.03,
+      "fmax_mhz": 116.46
+    },
+    "power": {
+      "total_w": 1.757,
+      "dynamic_w": 1.61,
+      "static_w": 0.147,
+      "ps7_w": 1.539
+    }
+  },
+  "ooc_bitserial_pe16": {
+    "util": {
+      "LUT": {
+        "used": 578,
+        "available": 53200,
+        "pct": 1.09
+      },
+      "FF": {
+        "used": 416,
+        "available": 106400,
+        "pct": 0.39
+      },
+      "BRAM36": {
+        "used": 0,
+        "available": 140,
+        "pct": 0.0
+      },
+      "DSP48": {
+        "used": 0,
+        "available": 220,
+        "pct": 0.0
+      }
+    },
+    "timing": {
+      "wns_ns": 6.664,
+      "tns_ns": 0.0,
+      "whs_ns": 0.193,
+      "fmax_mhz": 299.76
+    },
+    "power": {
+      "total_w": 0.109,
+      "dynamic_w": 0.007,
+      "static_w": 0.103
+    }
+  },
+  "ooc_mac_lut16": {
+    "util": {
+      "LUT": {
+        "used": 1537,
+        "available": 53200,
+        "pct": 2.89
+      },
+      "FF": {
+        "used": 416,
+        "available": 106400,
+        "pct": 0.39
+      },
+      "BRAM36": {
+        "used": 0,
+        "available": 140,
+        "pct": 0.0
+      },
+      "DSP48": {
+        "used": 0,
+        "available": 220,
+        "pct": 0.0
+      }
+    },
+    "timing": {
+      "wns_ns": 7.274,
+      "tns_ns": 0.0,
+      "whs_ns": 0.235,
+      "fmax_mhz": 366.84
+    },
+    "power": {
+      "total_w": 0.123,
+      "dynamic_w": 0.021,
+      "static_w": 0.103
+    }
+  },
+  "ooc_mac_dsp16": {
+    "util": {
+      "LUT": {
+        "used": 37,
+        "available": 53200,
+        "pct": 0.07
+      },
+      "FF": {
+        "used": 0,
+        "available": 106400,
+        "pct": 0.0
+      },
+      "BRAM36": {
+        "used": 0,
+        "available": 140,
+        "pct": 0.0
+      },
+      "DSP48": {
+        "used": 16,
+        "available": 220,
+        "pct": 7.27
+      }
+    },
+    "timing": {},
+    "power": {
+      "total_w": 0.121,
+      "dynamic_w": 0.018,
+      "static_w": 0.103
+    }
+  },
+  "post_impl_timing_sim": {
+    "status": "PASS",
+    "x_states": 0,
+    "cycles_8b": 19106,
+    "cycles_4b": 9874,
+    "log_file": "reports/sim/post_impl_timing_sim.log",
+    "summary": "PASS: tb_post_impl_timing (checks=29030 | 0 X-states | 8b pred=4 @ 19106 cyc | 4b pred=4 @ 9874 cyc | SDF 100MHz clean)"
+  }
+}

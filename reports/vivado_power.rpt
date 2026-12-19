@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
 -------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version     : Vivado v.2026.1 (win64) Build 6511674 Tue Jun 16 11:02:23 MDT 2026
-| Date             : Sat Dec 19 12:00:32 2026
+| Date             : Sat Dec 19 16:08:58 2026
 | Host             : PRIYANRAJ running 64-bit major release  (build 9200)
 | Command          : report_power -file C:/Users/PRIYAN~1/GEMINI~1/ANTIGR~1/scratch/PS4-BI~1/reports/vivado_power.rpt
 | Design           : ps4_system_wrapper
@@ -30,14 +30,14 @@ Table of Contents
 ----------
 
 +--------------------------+--------------+
-| Total On-Chip Power (W)  | 1.766        |
+| Total On-Chip Power (W)  | 1.757        |
 | Design Power Budget (W)  | Unspecified* |
 | Power Budget Margin (W)  | NA           |
-| Dynamic (W)              | 1.619        |
-| Device Static (W)        | 0.148        |
+| Dynamic (W)              | 1.610        |
+| Device Static (W)        | 0.147        |
 | Effective TJA (C/W)      | 11.5         |
-| Max Ambient (C)          | 64.6         |
-| Junction Temperature (C) | 45.4         |
+| Max Ambient (C)          | 64.7         |
+| Junction Temperature (C) | 45.3         |
 | Confidence Level         | Low          |
 | Setting File             | ---          |
 | Simulation Activity File | ---          |
@@ -52,21 +52,21 @@ Table of Contents
 +--------------------------+-----------+----------+-----------+-----------------+
 | On-Chip                  | Power (W) | Used     | Available | Utilization (%) |
 +--------------------------+-----------+----------+-----------+-----------------+
-| Clocks                   |     0.010 |        3 |       --- |             --- |
-| Slice Logic              |     0.010 |     6837 |       --- |             --- |
-|   LUT as Logic           |     0.009 |     2673 |     53200 |            5.02 |
+| Clocks                   |     0.011 |        3 |       --- |             --- |
+| Slice Logic              |     0.008 |     6827 |       --- |             --- |
+|   LUT as Logic           |     0.006 |     2681 |     53200 |            5.04 |
 |   CARRY4                 |     0.001 |      217 |     13300 |            1.63 |
-|   LUT as Distributed RAM |    <0.001 |      112 |     17400 |            0.64 |
-|   Register               |    <0.001 |     2708 |    106400 |            2.55 |
+|   LUT as Distributed RAM |    <0.001 |      100 |     17400 |            0.57 |
+|   Register               |    <0.001 |     2701 |    106400 |            2.54 |
 |   F7/F8 Muxes            |    <0.001 |       14 |     53200 |            0.03 |
 |   LUT as Shift Register  |    <0.001 |       98 |     17400 |            0.56 |
 |   Others                 |     0.000 |      322 |       --- |             --- |
-| Signals                  |     0.011 |     5050 |       --- |             --- |
-| Block RAM                |     0.045 |       24 |       140 |           17.14 |
+| Signals                  |     0.008 |     5062 |       --- |             --- |
+| Block RAM                |     0.043 |     24.5 |       140 |           17.50 |
 | I/O                      |     0.003 |       21 |       200 |           10.50 |
 | PS7                      |     1.539 |        1 |       --- |             --- |
-| Static Power             |     0.148 |          |           |                 |
-| Total                    |     1.766 |          |           |                 |
+| Static Power             |     0.147 |          |           |                 |
+| Total                    |     1.757 |          |           |                 |
 +--------------------------+-----------+----------+-----------+-----------------+
 
 
@@ -76,7 +76,7 @@ Table of Contents
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
 | Source    | Voltage (V) | Total (A) | Dynamic (A) | Static (A) | Powerup (A) | Budget (A)  | Margin (A) |
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
-| Vccint    |       1.000 |     0.090 |       0.073 |      0.016 |       NA    | Unspecified | NA         |
+| Vccint    |       1.000 |     0.081 |       0.065 |      0.016 |       NA    | Unspecified | NA         |
 | Vccaux    |       1.800 |     0.016 |       0.000 |      0.015 |       NA    | Unspecified | NA         |
 | Vcco33    |       3.300 |     0.002 |       0.001 |      0.001 |       NA    | Unspecified | NA         |
 | Vcco25    |       2.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
@@ -152,14 +152,14 @@ Table of Contents
 +----------------------+-----------+
 | Name                 | Power (W) |
 +----------------------+-----------+
-| ps4_system_wrapper   |     1.619 |
-|   ps4_system_i       |     1.615 |
+| ps4_system_wrapper   |     1.610 |
+|   ps4_system_i       |     1.607 |
 |     axi_dma_0        |     0.003 |
 |       U0             |     0.003 |
 |     axi_smc          |     0.004 |
 |       inst           |     0.004 |
-|     ps4_core_0       |     0.064 |
-|       inst           |     0.064 |
+|     ps4_core_0       |     0.056 |
+|       inst           |     0.056 |
 |     ps7_0            |     1.539 |
 |       inst           |     1.539 |
 |     ps7_0_axi_periph |     0.004 |

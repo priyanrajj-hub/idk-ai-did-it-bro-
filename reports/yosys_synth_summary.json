@@ -1,9 +1,9 @@
 {
   "ps4_bitserial_top": {
-    "LUT": 2005,
-    "FF": 812,
+    "LUT": 2014,
+    "FF": 805,
     "BRAM36": 9,
-    "BRAM18": 10,
+    "BRAM18": 11,
     "DSP48E1": 0,
     "LATCH": 0
   },

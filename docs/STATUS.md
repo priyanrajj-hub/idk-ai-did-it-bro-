@@ -14,16 +14,16 @@
 | Phase 2 | Architecture (`docs/`) — Block diagram, bit-width table, plan | DONE | Mermaid + PNG/SVG block diagrams, 5-module bit-width table, 26b accumulator proof, PS/PL split & 3-workstream team plan |
 | Phase 3 | RTL (`rtl/`) — 5 core PL modules + top + MAC baseline ref | DONE | Verilator `-Wall` 0 warnings; Yosys `synth_xilinx`: 2,005 LUTs, 812 FFs, 9 RAMB36 + 10 RAMB18, **0 DSP48E1**, **0 Latches** |
 | Phase 4 | Verification (`tb/`) — Self-checking unit & 2947-sample system TBs | DONE | Unified `cycle_count` (`first AXIS beat -> done_pulse`: `19,106` 8b / `9,874` 4b, `1.935x`, rerun `18,544`/`9,312`); all 5 unit TBs + `sys_vcd_1` + `sys_iverilog_20` + `verilator_2947_full` (`0 mismatches` / `5,894` inferences) + `xsim_20` PASS; per-module logs saved to `reports/sim/`. |
-| Phase 5 | Implementation (`vivado/`) — BD, synth, impl, DSP=0 & timing gate | IN PROGRESS | Re-running Vivado 2026.1 full impl + `summary.json` + DRC/methodology + Yosys fix + post-impl timing sim (`write_verilog -mode timesim`). |
-| Phase 6 | PS Bare-Metal SW & Boot (`sw/`) — AXI-DMA/Lite driver, Global Timer fix, `-O2` ELF, `BOOT.BIN` | FAIL (AUDIT) | Re-build required after `069b199`: `sw/build/ps4_demo_app.elf` is stale (`12:14`) & `sw/build/BOOT.BIN` missing on disk; UART protocol lacks unified `infer`/`set mode`/`sweep`/`regs` JSON verbs. |
-| Phase 7 | End-to-End Studio App (`app/`), Benchmarks & Docs (`docs/`, `reports/`) | FAIL (AUDIT) | `app/test_end_to_end.py` failed (`boot_bin_exists=False`); `judge_rag/test_vercel_local.mjs` failed (`Cannot find module 'playwright'`); website has hardcoded metrics instead of `public/data/metrics.json`. |
+| Phase 5 | Implementation (`vivado/`) — BD, synth, impl, DSP=0 & timing gate | DONE | Vivado 2026.1 fresh impl PASSED all hard gates (`DSP48=0/220`, `Latches=0`, `WNS=+1.413 ns`, `TNS=0.0`, `Fmax=116.46 MHz`, `2,879 LUT 5.41%`, `24.5 BRAM`, `0` crit warn/DRC err) + routed post-impl SDF timing sim (`29,030` checks, `0` X-states, `19,106`/`9,874` cyc PASS) + Yosys DSP=0 PASS. |
+| Phase 6 | PS Bare-Metal SW & Boot (`sw/`) — AXI-DMA/Lite driver, Global Timer fix, `-O2` ELF, `BOOT.BIN` | IN PROGRESS | Rebuilding `-O2` `ps4_demo_app.elf` & `BOOT.BIN` from fresh `.xsa`/`.bit` with unified Phase D UART JSON protocol + `tools/hil_test.py`. |
+| Phase 7 | End-to-End Studio App (`app/`), Benchmarks & Docs (`docs/`, `reports/`) | IN PROGRESS | `tools/gen_site_data.py`, `validate_imu_extractor.py`, zero-hardcode `judge_rag/` + `app/` updates staged to generate & verify. |
 | **Phase A Audit** | Adversarial audit (`docs/AUDIT.md`) & cycle-count reconciliation | DONE | Reconciled cycle counts & inventoried all failing components. |
-| **Phase B RTL & Sim** | RTL unification, `ram_style="block"`, full `reports/sim/` logs | DONE | `rtl/{bit_serial_serializer_bram,precision_ctrl_fsm,ps4_bitserial_top}.v`, `tb/*`, `golden/*` all PASS (`0 mismatches`, exact `19,106` / `9,874` cycles, random `TVALID` gaps + `TREADY` backpressure verified). |
+| **Phase B RTL & Sim** | RTL unification, `ram_style="block"`, full `reports/sim/` logs | DONE | `rtl/*`, `tb/*`, `golden/*` all PASS (`0 mismatches`, exact `19,106` / `9,874` cycles, random `TVALID` gaps + `TREADY` backpressure verified). |
+| **Phase C Vivado & Timing Sim** | Hard gates, DRC/methodology, `summary.json`, SDF timing sim | DONE | `reports/summary.json`, `utilization.rpt`, `timing_summary.rpt`, `power.rpt`, `drc.rpt`, `methodology.rpt`, `reports/sim/post_impl_timing_sim.log` verified cleanly. |
 
-## Currently Failing (Fixing in Phases C–F)
-- `vivado/tcl/run_yosys_check.py` Windows PATH fix ready, re-verifying in Phase C along with Vivado reports (`summary.json`, `drc.rpt`, `methodology.rpt`) and post-impl timing simulation.
-- `sw/build/BOOT.BIN` missing & `sw/build/ps4_demo_app.elf` stale relative to `sw/main.c`; UART JSON verbs incomplete.
-- `judge_rag/test_vercel_local.mjs` Playwright failure & hardcoded metrics across `judge_rag/` and `app/`.
+## Currently Failing / Remaining
+- Phase D: Rebuild `sw/build/ps4_demo_app.elf` & `BOOT.BIN` via Vitis 2026.1 (`make fw`).
+- Phase E/F: Generate `public/data/metrics.json`, verify `test-site` (2,947x2 `/api/infer` + Playwright + WebSerial mock + mobile) & `vercel build`, generate charts + 7-slide PPT + `FINAL_REPORT.md` + `proofs/`.
 
 ## Blocked (Hardware / External Only)
 - On-board physical ZedBoard UART/HIL run (`reports/hil.json`, ARM global timer board speedup) — awaiting physical board connection via `docs/HARDWARE_BRINGUP.md` & `tools/hil_test.py`.
