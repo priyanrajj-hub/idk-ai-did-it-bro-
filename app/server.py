@@ -631,6 +631,17 @@ def make_handler(state: StudioState):
                 self._send_bytes(target.read_bytes(), ctype)
                 return
 
+            if path.startswith("/fonts/"):
+                rel = path[len("/fonts/"):]
+                f_dir = (PUBLIC_DIR / "fonts").resolve()
+                target = (f_dir / rel).resolve()
+                if not str(target).startswith(str(f_dir)) or not target.is_file():
+                    self._send_bytes(b"Not Found", "text/plain", 404)
+                    return
+                ctype = "text/css; charset=utf-8" if target.suffix == ".css" else "font/woff2"
+                self._send_bytes(target.read_bytes(), ctype)
+                return
+
             if path.startswith("/samples/"):
                 rel = path[len("/samples/"):]
                 s_dir = (ROOT / "judge_rag" / "public" / "samples").resolve()
