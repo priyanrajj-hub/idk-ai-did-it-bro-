@@ -124,9 +124,19 @@ def _add_table(slide, x: float, y: float, w: float, h: float, rows: list[list[st
 
 def main() -> int:
     golden = _load_json(ROOT / "golden" / "vectors" / "model_summary.json") or {}
+    gres = _load_json(ROOT / "golden" / "results.json") or {}
     yosys = _load_json(REP / "yosys_synth_summary.json") or {}
-    vivado = _load_json(REP / "vivado_metrics.json") or {}
-    board = _load_json(REP / "arm_uart_measured.json")
+    vivado = _load_json(REP / "summary.json") or _load_json(REP / "vivado_metrics.json") or {}
+    board = _load_json(REP / "hil.json") or _load_json(REP / "arm_uart_measured.json")
+    cm = gres.get("cycle_model", {})
+    c8 = int(cm.get("measured_rtl_cycles_8b", 19106))
+    c4 = int(cm.get("measured_rtl_cycles_4b", 9874))
+    u8 = c8 / 100.0
+    u4 = c4 / 100.0
+    spd_s = f"{c8 / c4:.3f}x"
+    ooc_bs_lut = vivado.get("ooc_bitserial_pe16", {}).get("util", {}).get("LUT", {}).get("used")
+    ooc_ml_lut = vivado.get("ooc_mac_lut16", {}).get("util", {}).get("LUT", {}).get("used")
+    lut_red_s = f"{ooc_ml_lut / ooc_bs_lut:.2f}x" if (ooc_bs_lut and ooc_ml_lut) else "pending"
 
     prs = Presentation()
     prs.slide_width = Inches(13.333)
@@ -173,10 +183,10 @@ def main() -> int:
         s1, 0.45, 4.25, 12.4, 2.70,
         "Key Innovations Delivered",
         [
-            "Bit-Serial Shift-and-Add/Sub PE Array (P=16): replaces 16 parallel multipliers with LUT carry-chain adders, cutting PE LUT area 2.66x in Vivado post-route (3.06x in Yosys) vs LUT-MAC and using 0/220 DSP48E1.",
+            f"Bit-Serial Shift-and-Add/Sub PE Array (P=16): replaces 16 parallel multipliers with LUT carry-chain adders, cutting PE LUT area {lut_red_s} in Vivado post-route vs LUT-MAC and using 0/220 DSP48E1.",
             "Single-Read Weight Reuse: reads 16x8b weight word from Block RAM once per input i and holds constant across all B bit-plane cycles (B=8 or B=4).",
             "Sign-Plane Two's-Complement Handling: subtracts MSB plane on signed FC1 inputs, adds all planes on unsigned post-ReLU FC2 inputs.",
-            "Deterministic 2x Latency Scaling: 18,544 cycles (8-bit) -> 9,312 cycles (4-bit) = 1.991x measured speedup.",
+            f"Deterministic ~2x Latency Scaling (first AXIS beat -> done_pulse): {c8:,} cycles (8b, {u8:.2f} us) -> {c4:,} cycles (4b, {u4:.2f} us) = {spd_s} speedup.",
         ],
         accent=AMBER,
     )
@@ -205,8 +215,8 @@ def main() -> int:
         s2, 8.25, 5.20, 4.7, 1.80,
         "Cycle Formula & Accumulator Proof",
         [
-            "Compute cycles = ceil(N_out/16) x N_in x B = 2,308 x B",
-            "8-bit: 18,544 cyc (185.4 us) | 4-bit: 9,312 cyc (93.1 us)",
+            "AXIS RX (562) + Post (80) + Compute ceil(N_out/16) x N_in x B",
+            f"8b: {c8:,} cyc ({u8:.2f} us) | 4b: {c4:,} cyc ({u4:.2f} us)",
             "Worst MAC: 561 x 128 x 128 = 9,191,424 -> 26b signed safe",
         ],
         accent=EMERALD,
@@ -232,9 +242,9 @@ def main() -> int:
             ["Verification Suite", "Simulator", "Coverage / Stimulus", "Result"],
             ["Mod 1: Serializer & BRAM", "Icarus Verilog 12.0", "561B AXI-Stream + TVALID stalls + TREADY backpressure + 8b/4b", "PASS (0 mismatches)"],
             ["Mod 2: MAC-Free PE Array", "Icarus Verilog 12.0", "16 PEs, FC1 signed, FC2 unsigned, +/-9.19M worst-case stress", "PASS (0 mismatches)"],
-            ["Mod 3: Precision Ctrl FSM", "Icarus Verilog 12.0", "SW0 toggle, override, sign_plane gating, 18,544 vs 9,312 cyc", "PASS (1.991x ratio)"],
+            ["Mod 3: Precision Ctrl FSM", "Icarus Verilog 12.0", f"SW0 start latch, mid-flight lock, {c8:,} vs {c4:,} cyc + rerun", f"PASS ({spd_s} ratio)"],
             ["Mod 4 & 5: Post-Proc + AXI", "Icarus Verilog 12.0", "ReLU/shift/sat corners, tie-break, skewed AW/W AXI4-Lite, LEDs", "PASS (0 mismatches)"],
-            ["Full System (N=2,947 x 2)", "Verilator 5.055 + xsim", "All 2,947 UCI HAR test vectors in BOTH W8A8 (94.88%) & W4A4 (95.22%)", "PASS (0 / 5,894 err)"],
+            ["Full System + Timing Sim", "Verilator + xsim + SDF", f"All 2,947 UCI HAR x 2 modes + post-impl SDF timing sim @ 100MHz", f"PASS ({w8_s}/{w4_s}, 0 X)"],
         ],
         font_pt=9,
     )
@@ -313,7 +323,7 @@ def main() -> int:
         [
             ["Benchmark Axis", "Bit-Serial 8b (SW0=1)", "Bit-Serial 4b (SW0=0)", "LUT-MAC Ref (16 PEs)", "DSP-MAC Ref (16 PEs)"],
             ["UCI HAR Accuracy (2,947)", w8_s, w4_s, f32_s + " (float)", "same arithmetic"],
-            ["PL Cycles / Latency @ 100MHz", "18,544 cyc (185.44 us)", "9,312 cyc (93.12 us) — 1.99x", "2,308 cyc (parallel MAC)", "2,308 cyc (parallel MAC)"],
+            ["PL Cycles / Latency @ 100MHz", f"{c8:,} cyc ({u8:.2f} us)", f"{c4:,} cyc ({u4:.2f} us) — {spd_s}", "2,308 cyc (parallel MAC)", "2,308 cyc (parallel MAC)"],
             [
                 "PE16 LUTs / DSP48 (Vivado OOC)",
                 f"{obs.get('util',{}).get('LUT',{}).get('used','pending')} LUT / 0 DSP",
@@ -391,7 +401,7 @@ def main() -> int:
             "1. Boot & Self-Test: ARM loads 300 UCI HAR test vectors into DDR3, verifies PL Magic (0x5053) & 0-DSP48 flag = 1.",
             "2. Automated Benchmark: Runs all 300 vectors in 8-bit & 4-bit PL modes vs. Cortex-A9 integer C baseline timed by Global Timer.",
             "3. Live Judge Interaction (SW0 + Pushbuttons):",
-            "   • Flip SW0 (Pin F22) between 0 (4-bit fast, ~93 us) and 1 (8-bit, ~185 us).",
+            f"   • Flip SW0 (Pin F22) between 0 (4-bit fast, {u4:.2f} us) and 1 (8-bit, {u8:.2f} us).",
             "   • Press BTNC (Pin P16) to run a live 50-vector burst in the selected precision.",
             "   • Press BTNU (Pin T18) to step through individual test activities.",
             "4. Visual & UART Readout:",

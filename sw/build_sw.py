@@ -10,6 +10,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -110,28 +111,38 @@ def main() -> int:
         return 1
 
     SW_BUILD_DIR.mkdir(parents=True, exist_ok=True)
-    shutil.rmtree(WIN_WS, ignore_errors=True)
-    shutil.rmtree(WIN_STAGE, ignore_errors=True)
-    (WIN_STAGE / "src").mkdir(parents=True, exist_ok=True)
+    drive_root = Path("C:/") if os.name == "nt" else Path("/mnt/c")
+    for stale in drive_root.glob("ps4_vitis_ws*"):
+        shutil.rmtree(stale, ignore_errors=True)
+    for stale in drive_root.glob("ps4_vitis_stage*"):
+        shutil.rmtree(stale, ignore_errors=True)
 
-    stage_xsa = WIN_STAGE / "ps4_system_wrapper.xsa"
+    run_tag = f"{os.getpid()}_{int(time.time())}"
+    win_ws = drive_root / f"ps4_vitis_ws_{run_tag}"
+    win_stage = drive_root / f"ps4_vitis_stage_{run_tag}"
+    win_stage_cmd = rf"C:\ps4_vitis_stage_{run_tag}"
+    win_ws_cmd = rf"C:\ps4_vitis_ws_{run_tag}"
+
+    (win_stage / "src").mkdir(parents=True, exist_ok=True)
+
+    stage_xsa = win_stage / "ps4_system_wrapper.xsa"
     shutil.copy2(XSA_PATH, stage_xsa)
-    shutil.copy2(ROOT / "sw" / "main.c", WIN_STAGE / "src" / "main.c")
-    shutil.copy2(ROOT / "sw" / "model_data.h", WIN_STAGE / "src" / "model_data.h")
+    shutil.copy2(ROOT / "sw" / "main.c", win_stage / "src" / "main.c")
+    shutil.copy2(ROOT / "sw" / "model_data.h", win_stage / "src" / "model_data.h")
 
-    stage_out_elf = WIN_STAGE / "ps4_demo_app.elf"
-    stage_out_fsbl = WIN_STAGE / "fsbl.elf"
-    stage_out_xparam = WIN_STAGE / "xparameters.h"
-    vitis_py = WIN_STAGE / "vitis_build.py"
+    stage_out_elf = win_stage / "ps4_demo_app.elf"
+    stage_out_fsbl = win_stage / "fsbl.elf"
+    stage_out_xparam = win_stage / "xparameters.h"
+    vitis_py = win_stage / "vitis_build.py"
 
     vitis_py.write_text(
         VITIS_SCRIPT_TEMPLATE.format(
-            ws_dir=r"C:\ps4_vitis_ws",
-            xsa_path=r"C:\ps4_vitis_stage\ps4_system_wrapper.xsa",
-            sw_dir=r"C:\ps4_vitis_stage\src",
-            elf_out=r"C:\ps4_vitis_stage\ps4_demo_app.elf",
-            fsbl_out=r"C:\ps4_vitis_stage\fsbl.elf",
-            xparam_out=r"C:\ps4_vitis_stage\xparameters.h",
+            ws_dir=win_ws_cmd,
+            xsa_path=rf"{win_stage_cmd}\ps4_system_wrapper.xsa",
+            sw_dir=rf"{win_stage_cmd}\src",
+            elf_out=rf"{win_stage_cmd}\ps4_demo_app.elf",
+            fsbl_out=rf"{win_stage_cmd}\fsbl.elf",
+            xparam_out=rf"{win_stage_cmd}\xparameters.h",
         ),
         encoding="utf-8",
     )
@@ -149,7 +160,7 @@ def main() -> int:
             )
         else:
             proc = subprocess.run(
-                ["cmd.exe", "/c", r"E:\2026.1\Vitis\bin\vitis.bat -s C:\ps4_vitis_stage\vitis_build.py"],
+                ["cmd.exe", "/c", rf"E:\2026.1\Vitis\bin\vitis.bat -s {win_stage_cmd}\vitis_build.py"],
                 cwd="/mnt/c",
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
@@ -178,8 +189,8 @@ def main() -> int:
 
         # Generate SD-card BOOT.BIN using bootgen if FSBL & bitstream are available
         if fsbl_out.exists() and BIT_PATH.exists() and BOOTGEN_EXE.exists():
-            shutil.copy2(BIT_PATH, WIN_STAGE / "ps4_system_wrapper.bit")
-            bif = WIN_STAGE / "ps4_boot.bif"
+            shutil.copy2(BIT_PATH, win_stage / "ps4_system_wrapper.bit")
+            bif = win_stage / "ps4_boot.bif"
             bif.write_text(
                 "the_ROM_image:\n{\n  [bootloader]fsbl.elf\n  ps4_system_wrapper.bit\n  ps4_demo_app.elf\n}\n",
                 encoding="utf-8",
@@ -187,7 +198,7 @@ def main() -> int:
             if os.name == "nt":
                 b_proc = subprocess.run(
                     [str(BOOTGEN_EXE), "-arch", "zynq", "-image", "ps4_boot.bif", "-w", "-o", "BOOT.BIN"],
-                    cwd=str(WIN_STAGE),
+                    cwd=str(win_stage),
                     stdin=subprocess.DEVNULL,
                     capture_output=True,
                     text=True,
@@ -195,23 +206,23 @@ def main() -> int:
                 )
             else:
                 b_proc = subprocess.run(
-                    ["cmd.exe", "/c", r"cd /d C:\ps4_vitis_stage && E:\2026.1\Vitis\bin\bootgen.bat -arch zynq -image ps4_boot.bif -w -o BOOT.BIN"],
+                    ["cmd.exe", "/c", rf"cd /d {win_stage_cmd} && E:\2026.1\Vitis\bin\bootgen.bat -arch zynq -image ps4_boot.bif -w -o BOOT.BIN"],
                     cwd="/mnt/c",
                     stdin=subprocess.DEVNULL,
                     capture_output=True,
                     text=True,
                     check=False,
                 )
-            if b_proc.returncode == 0 and (WIN_STAGE / "BOOT.BIN").exists():
-                shutil.copy2(WIN_STAGE / "BOOT.BIN", SW_BUILD_DIR / "BOOT.BIN")
+            if b_proc.returncode == 0 and (win_stage / "BOOT.BIN").exists():
+                shutil.copy2(win_stage / "BOOT.BIN", SW_BUILD_DIR / "BOOT.BIN")
                 shutil.copy2(bif, SW_BUILD_DIR / "ps4_boot.bif")
                 print(f"[sw] SD-card BOOT.BIN built: {SW_BUILD_DIR / 'BOOT.BIN'} ({(SW_BUILD_DIR / 'BOOT.BIN').stat().st_size} bytes)")
             else:
                 print(f"[sw] Warning: bootgen failed:\n{b_proc.stdout}\n{b_proc.stderr}")
         return 0
     finally:
-        shutil.rmtree(WIN_WS, ignore_errors=True)
-        shutil.rmtree(WIN_STAGE, ignore_errors=True)
+        shutil.rmtree(win_ws, ignore_errors=True)
+        shutil.rmtree(win_stage, ignore_errors=True)
 
 
 if __name__ == "__main__":

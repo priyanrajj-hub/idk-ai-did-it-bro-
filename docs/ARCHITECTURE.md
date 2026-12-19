@@ -107,10 +107,13 @@ $$\text{Compute Cycles} = \left\lceil \frac{N_{\text{out}}}{P} \right\rceil \tim
 
 - **FC1 (`561 -> 64`, `P = 16`):** `ceil(64 / 16) = 4` tiles -> `4 * 561 * B = 2,244 * B` cycles
 - **FC2 (`64 -> 6`, `P = 16`):** `ceil(6 / 16) = 1` tile -> `1 * 64 * B = 64 * B` cycles
-- **Total bit-serial compute cycles:** `2,308 * B`:
-  - **8-bit mode (`SW0 = 1, B = 8`):** `2,308 * 8 = 18,464` compute cycles (+ ~85 FSM/post-proc cycles = ~18,550 cycles = **~185.5 us @ 100 MHz**)
-  - **4-bit mode (`SW0 = 0, B = 4`):** `2,308 * 4 = 9,232` compute cycles (+ ~85 FSM/post-proc cycles = ~9,320 cycles = **~93.2 us @ 100 MHz**)
-  - **Latency reduction (8b -> 4b):** **~1.99x** (~2x)!
+- **Total Bit-Serial Compute Cycles:** `2,308 * B` (`18,464` in 8b; `9,232` in 4b)
+- **Total End-to-End Inference Cycles (first accepted AXI4-Stream beat -> `done_pulse`, zero-stall AXIS):**
+  `562` (141-beat RX + FSM handover) + `5` (prefetch) + `2,308 * B` (compute) + `75` (FC2 post + drain)
+  - **8-bit mode (`SW0 = 1, B = 8`):** **`19,106` cycles (`191.06 us` @ 100 MHz)**
+  - **4-bit mode (`SW0 = 0, B = 4`):** **`9,874` cycles (`98.74 us` @ 100 MHz)**
+  - **Latency reduction (8b -> 4b):** **`1.935x` (~2x end-to-end; `1.991x` compute+post; `2.000x` pure compute)**
+  *(Cached BRAM `rerun_pulse` skips the 562 RX cycles -> `18,544` / `9,312` cycles.)*
 
 ---
 
@@ -141,8 +144,8 @@ $$\text{Compute Cycles} = \left\lceil \frac{N_{\text{out}}}{P} \right\rceil \tim
 | `0x0C` | `CYCLE_COUNT` | 32b | RO | Inference clock cycle counter (`@ 100 MHz`) latched on `done_pulse` |
 | `0x10` | `TOTAL_COUNT` | 32b | RO | Total hardware inferences completed since counter reset |
 | `0x14` | `CORRECT_COUNT` | 32b | RO | Total hardware inferences matching `expected_label` (`expected_valid=1`) |
-| `0x18` | `CYC_4B_LAST` | 32b | RO | Last recorded cycle count in **4-bit mode** (`9,312` cycles = `93.12 us`) |
-| `0x1C` | `CYC_8B_LAST` | 32b | RO | Last recorded cycle count in **8-bit mode** (`18,544` cycles = `185.44 us`) |
+| `0x18` | `CYC_4B_LAST` | 32b | RO | Last recorded full inference cycle count in **4-bit mode** (`9,874` cycles = `98.74 us`, zero-stall) |
+| `0x1C` | `CYC_8B_LAST` | 32b | RO | Last recorded full inference cycle count in **8-bit mode** (`19,106` cycles = `191.06 us`, zero-stall) |
 | `0x20` | `CONFIG_META` | 32b | RO | `[9:0]` `rx_byte_cnt`, `[14:10]` `shift1_8b`, `[19:15]` `shift2_8b`, `[24:20]` `shift1_4b`, `[29:25]` `shift2_4b` |
 
 On-board ZedBoard LEDs (`LD[7:0]`): `LD[2:0] = pred_class`, `LD[3] = active_mode`, `LD[4] = match_flag`, `LD[5] = busy`, `LD[6] = done_toggle`, `LD[7] = 1` (0-DSP48 active indicator).

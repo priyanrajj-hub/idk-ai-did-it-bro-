@@ -12,8 +12,8 @@
 | Rubric Criterion | Max | Status | Proof Artifacts & Commands |
 |---|---:|:---:|---|
 | **Simulation & Testbench Verification** | **8** | **DONE** | All **5/5** self-checking module unit TBs (`tb_mod1`..`tb_mod5`, with AXI-Stream `TVALID`/`TREADY` stalls & skewed AXI4-Lite AW/W) + 20-sample system TB (`iverilog` & Vivado `xsim`) + full **2,947 x 2** Verilator C++ RTL verification (`0 mismatches` out of `5,894` inferences). Verify anytime: `python3 tb/run_sims.py --tool all` |
-| **RTL Quality & Coding Discipline** | **6** | **DONE** | Synchronous active-low `rst_n`, zero inferred latches (`0` in Vivado & Yosys), proper BRAM inference (`22 RAMB36 + 2 RAMB18` + 1 DMA FIFO = `24/140`), **0 DSP48E1 slices** (`(* use_dsp = "no" *)`, zero `*` operators). Proof: `reports/dsp_check.txt`, `reports/yosys_synth_summary.json` |
-| **Synthesis & Resource Check** | **5** | **DONE** | Fits easily in `XC7Z020`: `2,883 / 53,200` LUTs (`5.42%`), `2,708 / 106,400` FFs (`2.55%`), `24 / 140` BRAMs (`17.14%`), `0 / 220` DSP48E1, **`WNS = +0.439 ns` (`Fmax = 104.59 MHz`)**. Proof: `reports/vivado_impl_utilization.rpt`, `reports/vivado_timing_summary.rpt` |
+| **RTL Quality & Coding Discipline** | **6** | **DONE** | Synchronous active-low `rst_n`, zero inferred latches (`0` in Vivado & Yosys), proper BRAM inference (`24.5 / 140` `RAMB36` equiv = `17.50%`), **0 DSP48E1 slices** (`(* use_dsp = "no" *)`, zero `*` operators). Proof: `reports/dsp_check.txt`, `reports/yosys_synth_summary.json`, `reports/summary.json` |
+| **Synthesis & Resource Check** | **5** | **DONE** | Fits easily in `XC7Z020`: `2,879 / 53,200` LUTs (`5.41%`), `2,701 / 106,400` FFs (`2.54%`), `24.5 / 140` BRAMs (`17.50%`), `0 / 220` DSP48E1, **`WNS = +1.413 ns` (`Fmax = 116.46 MHz`)**, `post_impl_timing_sim` `PASS` (`0 X-states`, `29,030` checks). Proof: `reports/utilization.rpt`, `reports/timing_summary.rpt`, `reports/summary.json` |
 | **PS–PL Integration & Live Demo Path** | **6** | **DONE** | Packaged Custom IP (`ps4_bitserial_top`), Zynq7 BD (`ps7_0` + `axi_dma_0` + `axi_gpio_0` + `ps4_core_0`), official Digilent XDC, `.bit` + `.xsa` + `-O2` bare-metal ELF (`sw/build/ps4_demo_app.elf`) + SD-card **`sw/build/BOOT.BIN`** + 1-click JTAG script (`sw/deploy_zedboard.py`) + **PS 4 Edge AI Studio (`app/server.py`)** supporting live ZedBoard UART & Verilator RTL! |
 
 ---
@@ -34,7 +34,7 @@
 2. Show judges **Tab 1 (What & How It Works + Live Bit-Plane Micro-Trace)** -> **Tab 2 (ZedBoard Digital Twin: connect UART or run Real Verilator RTL + C Baseline, flip `SW0` 8-bit vs 4-bit, see `LD[7:0]` LEDs, logits, hidden heatmap)** -> **Tab 3 (Run 2,947-sample RTL Confusion Matrix + Vivado 0-DSP48 & OOC MAC comparisons)** -> **Tab 4 (Judge Q&A RAG)**.
 
 ### Physical Board Controls for Judges
-- **`SW0` (Pin `F22`):** Toggle dynamically between **4-bit fast mode (`0`: 9,312 cyc = 93.12 us)** and **8-bit high-accuracy mode (`1`: 18,544 cyc = 185.44 us)** (`1.991x` speedup).
+- **`SW0` (Pin `F22`):** Toggle dynamically between **4-bit fast mode (`0`: 9,874 E2E cyc = 98.74 us)** and **8-bit high-accuracy mode (`1`: 19,106 E2E cyc = 191.06 us)** (`1.935x` end-to-end speedup from first AXIS beat to `done_pulse`).
 - **`SW[7:1]`:** Dial sample index (`0..299` step `2`) directly on DIP switches.
 - **`BTNC`:** Run 50-vector burst benchmark (PL vs ARM) in current `SW0` mode.
 - **`BTND`:** Run side-by-side **8-bit vs 4-bit** comparison on current sample.

@@ -1,32 +1,23 @@
 PS 4 DSP48E1 & Latch Verification Check (Digilent ZedBoard xc7z020clg484-1 @ 100 MHz)
 ====================================================================================
 
-1. Vivado 2026.1 Post-Synthesis Gate (ps4_zedboard / ps4_system_wrapper):
-   - Command : get_cells -hierarchical -filter {PRIMITIVE_TYPE =~ ARITHMETIC.DSP.*}
-   - Result  : DSP48 = 0, LATCHES = 0 (PASSED)
-   - Log     : reports/vivado_build_impl.log (SYNTH_CHECK: DSP48=0 LATCHES=0)
-
-2. Vivado 2026.1 Post-Implementation Gate (ps4_zedboard / ps4_system_wrapper):
-   - Slice LUTs       : 2883 / 53200 (5.42%)  [ps4_core_0/inst: 1375 LUTs]
-   - Slice Registers  : 2708 / 106400 (2.55%) [ps4_core_0/inst: 809 FFs]
-   - Block RAM Tile   : 24 / 140 (17.14%)     [23 RAMB36 + 2 RAMB18]
+1. Vivado 2026.1 Post-Synthesis & Post-Implementation Gates (ps4_system_wrapper):
+   - Slice LUTs       : 2879 / 53200 (5.41%)
+   - Slice Registers  : 2701 / 106400 (2.54%)
+   - Block RAM Tile   : 24.5 / 140 (17.5%)
    - DSP48E1 Slices   : 0 / 220 (0.00%)       [HARD GATE PASSED]
    - Inferred Latches : 0 / 106400 (0.00%)    [HARD GATE PASSED]
-   - Timing (100 MHz) : WNS = +0.439 ns, TNS = 0.000 ns, WHS = +0.037 ns (Fmax = 104.59 MHz)
-   - Report Files     : reports/vivado_impl_utilization.rpt, reports/vivado_timing_summary.rpt
+   - Timing (100 MHz) : WNS = +1.413 ns, TNS = 0.0 ns, WHS = +0.03 ns (Fmax = 116.46 MHz)
+   - Critical Warn    : synth=0, impl=0, DRC_err=0
+   - Timing Sim (SDF) : PASS (PASS: tb_post_impl_timing (checks=29030 | 0 X-states | 8b pred=4 @ 19106 cyc | 4b pred=4 @ 9874 cyc | SDF 100MHz clean))
+   - Report Files     : reports/utilization.rpt, reports/timing_summary.rpt, reports/power.rpt, reports/drc.rpt, reports/methodology.rpt, reports/summary.json
 
-3. Yosys 0.71+140 synth_xilinx Cross-Check (standalone ps4_bitserial_top):
-   - Slice LUTs : 2005
-   - Flip-Flops : 812
-   - Block RAM  : 9 RAMB36 + 10 RAMB18
-   - DSP48E1    : 0  (HARD GATE PASSED)
-   - Latches    : 0  (HARD GATE PASSED)
+2. Yosys synth_xilinx Cross-Check (standalone ps4_bitserial_top):
+   - Slice LUTs : 2014 | FFs : 805 | BRAM : 9 RAMB36 + 11 RAMB18
+   - DSP48E1    : 0 (HARD GATE PASSED) | Latches : 0
    - Log        : reports/yosys_synth_summary.json
 
-4. Out-of-Context 16-PE Comparison vs. Parallel MAC Baselines (Vivado 2026.1):
-   - bit_serial_pe_array (Ours)        : 578 LUTs | 416 FFs |  0 DSP48E1 | 0.007 W dyn | 299.76 MHz
-   - mac_baseline_ref (FORCE_LUT=1)    : 1537 LUTs | 416 FFs |  0 DSP48E1 | 0.021 W dyn | 366.84 MHz
-   - mac_baseline_ref (FORCE_LUT=0 DSP):  37 LUTs |   0 FFs | 16 DSP48E1 | 0.018 W dyn | N/A (DSP MACC)
-
-5. Vivado Project Path (ready to open in Vivado 2026.1 GUI or inspect):
-   - vivado/project/ps4_zedboard/ps4_zedboard.xpr
+3. Out-of-Context 16-PE Comparison vs. Parallel MAC Baselines (Vivado 2026.1):
+   - bit_serial_pe_array (Ours)        : 578 LUTs | 416 FFs | 0 DSP48E1 | 0.007 W dyn | 299.76 MHz
+   - mac_baseline_ref (FORCE_LUT=1)    : 1537 LUTs | 416 FFs | 0 DSP48E1 | 0.021 W dyn | 366.84 MHz
+   - mac_baseline_ref (FORCE_LUT=0 DSP): 37 LUTs | 0 FFs | 16 DSP48E1 | 0.018 W dyn | N/A (DSP MACC)

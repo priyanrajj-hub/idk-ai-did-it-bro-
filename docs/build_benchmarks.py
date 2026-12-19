@@ -26,18 +26,20 @@ def main() -> int:
     REP.mkdir(parents=True, exist_ok=True)
 
     golden = _load_json(ROOT / "golden" / "vectors" / "model_summary.json")
+    gres = _load_json(ROOT / "golden" / "results.json") or {}
     sims = _load_json(REP / "sim_results.json")
     yosys = _load_json(REP / "yosys_synth_summary.json")
-    vivado = _load_json(REP / "vivado_metrics.json")
-    board = _load_json(REP / "arm_uart_measured.json")
+    vivado = _load_json(REP / "summary.json") or _load_json(REP / "vivado_metrics.json")
+    board = _load_json(REP / "hil.json") or _load_json(REP / "arm_uart_measured.json")
 
     # Extract observed numbers cleanly (or "pending")
     f32_acc = f"{golden['float32_test_acc']:.2f}%" if golden else "pending"
     w8_acc = f"{golden['w8a8_test_acc']:.2f}%" if golden else "pending"
     w4_acc = f"{golden['w4a4_test_acc']:.2f}%" if golden else "pending"
 
-    cyc_8b = 18544
-    cyc_4b = 9312
+    cm = gres.get("cycle_model", {})
+    cyc_8b = int(cm.get("measured_rtl_cycles_8b", 19106))
+    cyc_4b = int(cm.get("measured_rtl_cycles_4b", 9874))
     cyc_ratio = f"{cyc_8b / cyc_4b:.3f}x"
     lat_8b_us = cyc_8b / 100.0
     lat_4b_us = cyc_4b / 100.0
@@ -153,12 +155,12 @@ def main() -> int:
 
     # Chart 2: 4b vs 8b cycles + PE vs LUT-MAC LUT area
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0), dpi=200)
-    b1 = ax1.bar(["8-bit (SW0=1)\n185.44 us", "4-bit (SW0=0)\n93.12 us"], [cyc_8b, cyc_4b], color=["#2563eb", "#16a34a"], width=0.5)
-    ax1.set_ylabel("PL Clock Cycles (@ 100 MHz)", fontweight="bold")
-    ax1.set_title("Dynamic Precision Scaling (1.99x Latency Reduction)", fontweight="bold")
+    b1 = ax1.bar([f"8-bit (SW0=1)\n{lat_8b_us:.2f} us", f"4-bit (SW0=0)\n{lat_4b_us:.2f} us"], [cyc_8b, cyc_4b], color=["#2563eb", "#16a34a"], width=0.5)
+    ax1.set_ylabel("PL Clock Cycles (AXIS Beat 0 -> DONE)", fontweight="bold")
+    ax1.set_title(f"Dynamic Precision Scaling ({cyc_ratio} Latency Reduction)", fontweight="bold")
     for bar, val in zip(b1, [cyc_8b, cyc_4b]):
         ax1.text(bar.get_x() + bar.get_width() / 2, val + 400, f"{val:,}", ha="center", fontweight="bold")
-    ax1.set_ylim(0, 22000)
+    ax1.set_ylim(0, max(cyc_8b, 22000) * 1.15)
     ax1.grid(axis="y", alpha=0.35)
 
     # Area comparison (prefer Vivado OOC if present, fallback Yosys)

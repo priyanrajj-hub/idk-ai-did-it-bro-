@@ -11,8 +11,8 @@ An **end-to-end, multiplier-free edge AI hardware/software inference system** ta
 
 - **Zero DSP48E1 slices (`0 / 220`) & zero hardware multipliers (`*`)** (`(* use_dsp = "no" *)`)
 - **Runtime precision scaling via slide switch `SW0`:**
-  - `SW0 = 1`: **8-bit high-accuracy mode (`W8A8`)** &mdash; `94.88%` accuracy (`2,947` test vectors), `18,544` cycles (`185.44 us`)
-  - `SW0 = 0`: **4-bit fast mode (`W4A4`)** &mdash; `95.22%` accuracy (`2,947` test vectors), `9,312` cycles (`93.12 us`, **`1.991x` speedup**)
+  - `SW0 = 1`: **8-bit high-accuracy mode (`W8A8`)** &mdash; `94.88%` accuracy (`2,947` test vectors), `19,106` cycles (`191.06 us`, first AXIS beat to `done_pulse`)
+  - `SW0 = 0`: **4-bit fast mode (`W4A4`)** &mdash; `95.22%` accuracy (`2,947` test vectors), `9,874` cycles (`98.74 us`, **`1.935x` E2E / `1.991x` compute+post speedup**)
 - **True PS–PL co-design:** All 5 core inference modules execute in PL Verilog; ARM Cortex-A9 PS handles DDR3 vector loading, AXI-DMA MM2S (`0x4040_0000`), AXI4-Lite telemetry (`0x4000_0000`), USB-UART interactive control (`115200 8N1`), and the `-O2` unaccelerated ARM C baseline.
 
 ---
@@ -40,25 +40,24 @@ An **end-to-end, multiplier-free edge AI hardware/software inference system** ta
 - `tb/` — Self-checking unit TBs (`mod1..mod5`), system TB (`tb_ps4_system.v`), Verilator 2,947-sample harness (`verilator_main.cpp`), host C baseline test (`test_c_baseline.c`)
 - `vivado/` — Batch Tcl scripts (`package_ip.tcl`, `build_bd_and_impl.tcl`, `compare_mac_vivado.tcl`, `run_yosys_check.py`) & Digilent ZedBoard XDC
 - `sw/` — Bare-metal ARM Cortex-A9 firmware (`main.c`, `model_data.h`), Vitis 2026.1 ELF + `BOOT.BIN` builder (`build_sw.py`), JTAG deployer (`deploy_zedboard.py`), UART logger (`uart_capture.py`)
-- `reports/` — Vivado 2026.1 post-impl utilization (`WNS +0.439 ns`, `0 DSP48E1`), OOC PE16 vs MAC comparison, Yosys summary, simulation results, benchmarks
-- `docs/` — Architecture diagrams, `REVIEW2_CHECKLIST.md`, `QA_CHEATSHEET.md`, `PS4_BitSerial_ZedRush_Final.pptx`, `review1/`
-- `judge_rag/` — Vercel Judge Q&A RAG assistant (`https://ps4-judge-rag.vercel.app`)
+- `tools/` — Single-source data builder (`gen_site_data.py`), IMU extractor validator (`validate_imu_extractor.py`), HIL suite (`hil_test.py`), master report & proof generator (`gen_final_report.py`)
+- `proofs/` — Separate per-requirement proof bundle (`01`..`10` + `data/*.csv,json`) mapped to every PDF rule, expected outcome, and review rubric item
+- `reports/` — Vivado 2026.1 `summary.json`, `utilization.rpt`, `timing_summary.rpt`, `power.rpt`, `drc.rpt`, `methodology.rpt`, `FINAL_REPORT.md`, Yosys summary, per-module simulation & SDF timing sim logs under `reports/sim/`
+- `docs/` — Architecture diagrams, `AUDIT.md`, `PROTOCOL.md`, `HARDWARE_BRINGUP.md`, `QA_CHEATSHEET.md`, `PS4_BitSerial_ZedRush_Final.pptx`, `review1/`
+- `judge_rag/` — Vercel Workbench & Judge RAG (`https://ps4-judge-rag.vercel.app`) backed by `public/data/metrics.json`
 
 ---
 
-## 4. Quick Start & Verification Commands
+## 4. One-Command Verification Targets (`Makefile`)
 ```bash
-# 1. Launch the complete End-to-End Web Application (Verilator RTL + C Baseline + ZedBoard UART + RAG)
-python3 app/server.py --port 8080
-
-# 2. Run ALL verification suites (Golden pytest + Icarus 5 unit & system + Verilator 2947x2 + Yosys 0-DSP + E2E Studio + Host C)
-python3 -m pytest golden/test_golden.py app/test_end_to_end.py -v
-python3 tb/run_sims.py --tool iverilog --samples 20
-python3 tb/run_sims.py --tool verilator
-python3 vivado/tcl/run_yosys_check.py
-gcc -O2 -Wall -Wextra tb/test_c_baseline.c -o /tmp/test_c_baseline && /tmp/test_c_baseline
-
-# 3. Build Vitis 2026.1 ARM ELF + SD-Card BOOT.BIN & Deploy to ZedBoard
-python3 sw/build_sw.py
-python3 sw/deploy_zedboard.py   # JTAG launch (or copy sw/build/BOOT.BIN to FAT32 SD card)
+make all        # Run full fail-loud verification gate pipeline
+make golden     # Train/verify QAT & bitserial Python reference + pytest
+make sim        # Run all 5 module TBs + system Icarus + Verilator 2947x2 + Vivado xsim
+make synth      # Run Yosys synth_xilinx DSP=0 & latch=0 check
+make impl       # Run Vivado 2026.1 BD + synth + impl + gates + OOC + post-impl SDF timing sim
+make fw         # Build Vitis 2026.1 ARM Cortex-A9 -O2 ELF & SD-card BOOT.BIN
+make site-data  # Validate 128x6->561 IMU extractor & generate public/data/metrics.json
+make test-site  # Run local Studio pytest + Vercel 2947x2 /api/infer + WebSerial + Playwright tests
+make report     # Generate reports/FINAL_REPORT.md and separate proofs/* bundle
+make hil        # Run physical ZedBoard J14 UART hardware-in-the-loop test -> reports/hil.json
 ```

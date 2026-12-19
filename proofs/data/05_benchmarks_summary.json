@@ -1,0 +1,88 @@
+{
+  "cycles": {
+    "definition": "First accepted AXI4-Stream beat to done_pulse (zero-stall AXIS)",
+    "formula": "rx_handshake(562) + prefetch/post(80) + ceil(N_out / P) * N_in * B",
+    "pe_count": 16,
+    "acc_bits": 26,
+    "cycles_8b": 19106,
+    "cycles_4b": 9874,
+    "pl_us_8b": 191.06,
+    "pl_us_4b": 98.74,
+    "compute_cycles_8b": 18464,
+    "compute_cycles_4b": 9232,
+    "rx_handshake_cycles": 562,
+    "post_cycles": 80,
+    "speedup_8b_to_4b": 1.935,
+    "tag": "measured on 2026-12-19 15:48 from golden/results.json"
+  },
+  "accuracy_pct": {
+    "float32": 94.6725,
+    "w8a8": 94.8761,
+    "w4a4": 95.2155
+  },
+  "gates": {
+    "dsp48_used": 0,
+    "latches": 0,
+    "wns_ns": 1.413,
+    "tns_ns": 0.0,
+    "whs_ns": 0.03,
+    "fmax_mhz": 116.46,
+    "synth_critical_warnings": 0,
+    "impl_critical_warnings": 0,
+    "latch_warnings": 0,
+    "drc_errors": 0,
+    "passed": true
+  },
+  "full_impl": {
+    "util": {
+      "LUT": {
+        "used": 2879,
+        "available": 53200,
+        "pct": 5.41
+      },
+      "FF": {
+        "used": 2701,
+        "available": 106400,
+        "pct": 2.54
+      },
+      "BRAM36": {
+        "used": 24.5,
+        "available": 140,
+        "pct": 17.5
+      },
+      "DSP48": {
+        "used": 0,
+        "available": 220,
+        "pct": 0.0
+      }
+    },
+    "timing": {
+      "wns_ns": 1.413,
+      "tns_ns": 0.0,
+      "whs_ns": 0.03,
+      "fmax_mhz": 116.46
+    },
+    "power": {
+      "total_w": 1.757,
+      "dynamic_w": 1.61,
+      "static_w": 0.147,
+      "ps7_w": 1.539
+    }
+  },
+  "ooc_ratios": {
+    "lut_ratio_mac_over_bitserial": 2.66,
+    "power_ratio_mac_over_bitserial": 3.0,
+    "mac_dsp_slices_used": 16
+  },
+  "hil": {
+    "available": false,
+    "status": "pending",
+    "arm_8b_us": "pending",
+    "arm_4b_us": "pending",
+    "dma_pl_8b_us": "pending",
+    "dma_pl_4b_us": "pending",
+    "speedup_8b": "pending",
+    "speedup_4b": "pending",
+    "tag": "pending (connect ZedBoard and run tools/hil_test.py)"
+  }
+}

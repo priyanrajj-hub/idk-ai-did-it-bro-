@@ -84,7 +84,7 @@
     {
       "test_idx": 32,
       "true_class": 3,
-      "max_abs_err": 0.85627,
+      "max_abs_err": 0.85626,
       "mean_abs_err": 0.05998,
       "rmse": 0.14263,
       "pearson_r": 0.965,
@@ -114,7 +114,7 @@
     {
       "test_idx": 55,
       "true_class": 5,
-      "max_abs_err": 0.92756,
+      "max_abs_err": 0.92755,
       "mean_abs_err": 0.0821,
       "rmse": 0.15972,
       "pearson_r": 0.953,

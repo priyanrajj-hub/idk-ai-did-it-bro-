@@ -15,8 +15,7 @@ Prepare to defend these exact architectural, numerical, and implementation detai
 ## 2. DMA Overhead & Bottleneck Analysis
 - **How large is one input transfer and what is the DMA overhead?**
   - Each UCI HAR vector has `561` 8-bit features packed into `141` 32-bit AXI-Stream beats (`564` bytes over HP0 @ 100 MHz).
-  - Pure DMA streaming time is ~141 beats (561 unpack cycles inside `bit_serial_serializer_bram` = `5.61 us` @ 100 MHz) plus PS cache flush + register setup (timed on the ZedBoard via `XTime_GetTime`).
-  - Because FC1+FC2 compute takes `18,544` cycles (`185.44 us`) in 8-bit mode and `9,312` cycles (`93.12 us`) in 4-bit mode, **compute dominates (>90% of end-to-end latency)**, so DMA is NOT the bottleneck for single-sample inference!
+  - AXI-Stream RX + FSM handover is `562` cycles (`5.62 us` @ 100 MHz); total end-to-end PL latency (`first AXIS beat -> done_pulse`) is **`19,106` cycles (`191.06 us`)** in 8-bit mode (`562 + 18,464 + 80`) and **`9,874` cycles (`98.74 us`)** in 4-bit mode (`562 + 9,232 + 80`, `1.935x` end-to-end / `1.991x` compute+post). Compute accounts for **>94% of latency**, so DMA is NOT the bottleneck for single-sample inference!
   - **Next optimization if scaling up batch throughput:** Double-buffer (ping-pong) the `561 x 8b` input BRAM so AXI-DMA streams vector $k+1$ concurrently while the PE array computes vector $k$, hiding the `5.61 us` RX time completely; widen `s_axis_tdata` to 64-bit HP0 or write 4 bytes/cycle into banked BRAMs.
 
 ## 3. Numerical Precision & Quantization Error
