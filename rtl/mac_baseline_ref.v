@@ -20,7 +20,6 @@ module mac_baseline_ref #(
     output wire [PE_COUNT*ACC_BITS-1:0] acc_out
 );
 
-    reg signed [ACC_BITS-1:0] acc_reg [0:PE_COUNT-1];
     wire signed [8:0] x_ext = is_signed_x ? $signed({x_in[7], x_in}) : $signed({1'b0, x_in});
 
     genvar p;
@@ -29,24 +28,26 @@ module mac_baseline_ref #(
             wire signed [W_BITS-1:0] w_lane = $signed(w_vec_in[p*W_BITS +: W_BITS]);
 
             if (FORCE_LUT) begin : gen_lut_mul
+                (* use_dsp = "no" *) reg signed [ACC_BITS-1:0] acc_lane;
                 (* use_dsp = "no" *) wire signed [16:0] prod = x_ext * w_lane;
-                (* use_dsp = "no" *) wire signed [ACC_BITS-1:0] acc_next = acc_reg[p] + {{(ACC_BITS-17){prod[16]}}, prod};
+                (* use_dsp = "no" *) wire signed [ACC_BITS-1:0] acc_next = acc_lane + {{(ACC_BITS-17){prod[16]}}, prod};
                 always @(posedge clk) begin
-                    if (!rst_n)          acc_reg[p] <= {ACC_BITS{1'b0}};
-                    else if (acc_clear)  acc_reg[p] <= {ACC_BITS{1'b0}};
-                    else if (mac_en)     acc_reg[p] <= acc_next;
+                    if (!rst_n)          acc_lane <= {ACC_BITS{1'b0}};
+                    else if (acc_clear)  acc_lane <= {ACC_BITS{1'b0}};
+                    else if (mac_en)     acc_lane <= acc_next;
                 end
+                assign acc_out[p*ACC_BITS +: ACC_BITS] = acc_lane;
             end else begin : gen_dsp_mul
-                wire signed [16:0] prod = x_ext * w_lane;
-                wire signed [ACC_BITS-1:0] acc_next = acc_reg[p] + {{(ACC_BITS-17){prod[16]}}, prod};
+                (* use_dsp = "yes" *) reg signed [ACC_BITS-1:0] acc_lane;
+                (* use_dsp = "yes" *) wire signed [16:0] prod = x_ext * w_lane;
+                (* use_dsp = "yes" *) wire signed [ACC_BITS-1:0] acc_next = acc_lane + {{(ACC_BITS-17){prod[16]}}, prod};
                 always @(posedge clk) begin
-                    if (!rst_n)          acc_reg[p] <= {ACC_BITS{1'b0}};
-                    else if (acc_clear)  acc_reg[p] <= {ACC_BITS{1'b0}};
-                    else if (mac_en)     acc_reg[p] <= acc_next;
+                    if (!rst_n)          acc_lane <= {ACC_BITS{1'b0}};
+                    else if (acc_clear)  acc_lane <= {ACC_BITS{1'b0}};
+                    else if (mac_en)     acc_lane <= acc_next;
                 end
+                assign acc_out[p*ACC_BITS +: ACC_BITS] = acc_lane;
             end
-
-            assign acc_out[p*ACC_BITS +: ACC_BITS] = acc_reg[p];
         end
     endgenerate
 

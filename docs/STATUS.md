@@ -13,8 +13,8 @@
 | Phase 2 | Architecture (`docs/`) — Block diagram, bit-width table, plan | DONE | Mermaid + PNG/SVG block diagrams, 5-module bit-width table, 26b accumulator proof, PS/PL split & 3-person plan |
 | Phase 3 | RTL (`rtl/`) — 5 core PL modules + top + MAC baseline ref | DONE | Verilator `-Wall` 0 warnings; Yosys `synth_xilinx`: 2,005 LUTs, 812 FFs, 9 RAMB36 + 10 RAMB18, **0 DSP48E1**, **0 Latches** |
 | Phase 4 | Verification (`tb/`) — Self-checking unit & 2947-sample system TBs | DONE | All 5 unit TBs + sys VCD + Icarus 20 + Verilator 2,947x2 (8b 94.88% @ 18,544 cyc, 4b 95.22% @ 9,312 cyc, 1.991x, 0 mismatches) + Vivado `xsim` PASS |
-| Phase 5 | Implementation (`vivado/`) — BD, synth, impl, DSP=0 & timing gate | IN PROGRESS | Running `package_ip.tcl`, `build_bd_and_impl.tcl`, `compare_mac_vivado.tcl` at 100 MHz |
-| Phase 6 | PS Bare-Metal SW (`sw/`) — AXI-DMA/Lite driver, ARM baseline, UART | PENDING | `sw/main.c`, `sw/model_data.h`, `sw/build_sw.py`, `sw/uart_capture.py` ready |
+| Phase 5 | Implementation (`vivado/`) — BD, synth, impl, DSP=0 & timing gate | DONE | Bitstream + XSA built at 100 MHz (`WNS = +0.439 ns`, `Fmax = 104.59 MHz`), **0 DSP48E1**, **0 Latches**, 2,883 LUTs (5.42%), 2,708 FFs, 24 BRAM (17.14%); OOC PE16 uses 2.66x fewer LUTs and 3.00x lower dynamic power than LUT-MAC |
+| Phase 6 | PS Bare-Metal SW (`sw/`) — AXI-DMA/Lite driver, ARM baseline, UART | IN PROGRESS | Building `sw/build/ps4_demo_app.elf` via Vitis 2026.1 headless CLI from `ps4_system_wrapper.xsa` |
 | Phase 7 | Benchmarks & 7-slide PPT (`docs/`, `reports/`) | PENDING | `build_benchmarks.py`, `build_deck.py`, `QA_CHEATSHEET.md` ready |
 
 ## Done
@@ -23,9 +23,10 @@
 - **Phase 2:** Produced `docs/ARCHITECTURE.md` and `docs/block_diagram.{mmd,png,svg}`.
 - **Phase 3:** Implemented all 5 core PL Verilog modules + `ps4_bitserial_top.v` + `mac_baseline_ref.v`. Confirmed 0 Verilator lint warnings and Yosys `synth_xilinx` `DSP48E1=0`, `LATCH=0` (and 3.06x smaller PE LUT area vs LUT-MAC).
 - **Phase 4:** Verified all 5 unit TBs (Icarus), 1-sample VCD + waveform plots, 20-sample system TB (Icarus & Vivado `xsim`), and all 2,947 UCI HAR vectors in both 8b (`94.88%` @ `18,544` cyc) and 4b (`95.22%` @ `9,312` cyc, `1.991x` speedup, `0 mismatches`) in Verilator C++.
+- **Phase 5:** Packaged custom IP (`ps4_bitserial_top`), synthesized & implemented Zynq7 BD + custom IP at 100 MHz (`WNS = +0.439 ns`, `Fmax = 104.59 MHz`), verified **0 DSP48E1** and **0 Latches**, exported `.bit` and `.xsa`, and completed OOC PE16 vs LUT-MAC/DSP-MAC area & power benchmarks.
 
 ## In Progress
-- **Phase 5:** Packaging custom AXI IP (`ps4_bitserial_top`) and running Vivado 2026.1 batch synthesis, implementation, bitstream, DSP=0 / WNS>=0 gates, and OOC MAC comparison.
+- **Phase 6:** Generating standalone ZedBoard BSP and building bare-metal ARM Cortex-A9 application (`sw/build/ps4_demo_app.elf`) with Vitis 2026.1.
 
 ## Blocked
 - None.
