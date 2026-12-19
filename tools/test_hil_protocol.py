@@ -38,7 +38,9 @@ class _FakeSerial:
 
     def write(self, data: bytes) -> None:
         cmd = data.decode("utf-8").strip()
-        if cmd == "status":
+        if cmd.upper() == "PING":
+            self.queue.append(b'@JSON {"cmd":"PING","ok":true,"magic":"0x5053","dsp":0,"dsp0":1,"sw0":1}\r\n')
+        elif cmd == "status":
             self.queue.append(b'@JSON {"cmd":"status","magic":"0x5053","dsp":0,"dsp0":1,"sw0":1,"cyc4":9874,"cyc8":19106}\r\n')
         elif cmd == "regs":
             self.queue.append(b'@JSON {"cmd":"regs","magic":"0x5053","dsp":0,"dsp0":1,"regs":{"0x00":"0x00000000","0x04":"0x50530016","0x0C":19106}}\r\n')
@@ -119,3 +121,18 @@ def test_hil_cli_mock_flag(tmp_path: Path) -> None:
         check=False,
     )
     assert bad.returncode != 0
+
+
+def test_hil_cli_sw0_mock_check(tmp_path: Path) -> None:
+    fake_out = tmp_path / "hil_sw0_mock.json"
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "tools" / "hil_test.py"), "--mock", "--sw0-check", "--samples", "3", "--out", str(fake_out)],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    data = json.loads(fake_out.read_text(encoding="utf-8"))
+    assert data["sw0_toggle_check"]["verified"] is True
+    assert data["sw0_toggle_check"]["before_mode"] != data["sw0_toggle_check"]["after_mode"]

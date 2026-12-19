@@ -35,7 +35,7 @@ Instead of using normal hardware multipliers, it does all the math with simple b
 10. [10_HARDWARE_BRINGUP.md](10_HARDWARE_BRINGUP.md) — Step-by-step physical ZedBoard hookup guide.
 
 ## Extra helper docs
-- [CYCLE_COUNT.md](CYCLE_COUNT.md) — Why you will see `19,106`, `18,544`, `18,464`, and `18,291` in different places.
+- [CYCLE_COUNT.md](CYCLE_COUNT.md) — Why you will see `19,106` (end-to-end), `18,544` (compute+post only), `18,464` (pure compute), and `18,291` (waveform cursor snapshot) in different places.
 - [BASELINE.md](BASELINE.md) — Exact baseline test results recorded on this Linux host before doc edits.
 - [RUN_ON_LAB_PC.md](RUN_ON_LAB_PC.md) — How to regenerate `.bit`, `.xsa`, `.elf`, and `BOOT.BIN` on the lab PC with Vivado/Vitis.
 - [PROTOCOL.md](PROTOCOL.md) — Commands sent over the ZedBoard USB-serial cable.

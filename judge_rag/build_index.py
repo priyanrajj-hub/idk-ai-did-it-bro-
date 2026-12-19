@@ -18,6 +18,14 @@ OUT_INDEX = Path(__file__).resolve().parent / "kb_index.json"
 
 TARGET_FILES = [
     # Canonical Audits, Contracts, Cycle Reconciliation & Reports
+    ("START_HERE.md", "Quick-Start Guide & Repository Map"),
+    ("docs/README.md", "Documentation Index & Reading Order"),
+    ("docs/EVIDENCE_MAP.md", "Complete Rule & Rubric to Evidence File Mapping"),
+    ("docs/KNOWN_LIMITATIONS.md", "Honest Known Limitations & Caveats"),
+    ("docs/GLOSSARY.md", "Plain-English Glossary & Full Forms"),
+    ("docs/JUDGE_DEMO_SCRIPT.md", "60-Second Click Path & 3-Minute Live Judge Demo Script"),
+    ("docs/ENVIRONMENT.md", "Pinned Python Dependencies & Hardware Tool Versions"),
+    ("docs/board_evidence/README.md", "Physical ZedBoard Photos, UART Captures & Video Proof"),
     ("docs/CYCLE_COUNT.md", "Unified Cycle Count Reconciliation & Definition"),
     ("docs/AUDIT.md", "Phase A Adversarial Audit & Unified Cycle Reconciliation"),
     ("docs/PROTOCOL.md", "ZedBoard UART J14 115200 8N1 JSON Protocol Spec (Format Example Only)"),
@@ -84,7 +92,7 @@ def collect_target_files() -> list[tuple[str, str]]:
 
     def add(rel_path: str, title: str) -> None:
         norm = rel_path.replace("\\", "/")
-        if norm in seen or norm.startswith("REVIEW 1 PPT/"):
+        if norm in seen or norm.startswith("REVIEW 1 PPT/") or norm.startswith("archive/"):
             return
         seen.add(norm)
         entries.append((norm, title))

@@ -13,8 +13,8 @@ PS 4 DSP48E1 & Latch Verification Check (Digilent ZedBoard xc7z020clg484-1 @ 100
    - Power Confidence : Low (vectorless estimate)
    - Report Files     : reports/utilization.rpt, reports/timing_summary.rpt, reports/power.rpt, reports/drc.rpt, reports/methodology.rpt, reports/summary.json
 
-2. Yosys (Yosys 0.66) synth_xilinx Cross-Check (standalone ps4_bitserial_top):
-   - Slice LUTs : 2112 | FFs : 805 | BRAM : 9 RAMB36 + 11 RAMB18
+2. Yosys (Yosys 0.71+140) synth_xilinx Cross-Check (standalone ps4_bitserial_top):
+   - Slice LUTs : 2014 | FFs : 805 | BRAM : 9 RAMB36 + 11 RAMB18
    - DSP48E1    : 0 | Latches : 0
    - Log        : reports/yosys_synth_summary.json
 

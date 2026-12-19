@@ -3,4 +3,4 @@ Full_SoC_ps4_system_wrapper,2879,2701,24.5,0,0,1.61,116.46
 OOC_bit_serial_pe_array_16PE,578,416,0,0,0,0.007,299.76
 OOC_mac_baseline_FORCE_LUT_1,1537,416,0,0,0,0.021,366.84
 OOC_mac_baseline_FORCE_DSP_0,37,0,0,16,0,0.018,DSP48
-Yosys_standalone_ps4_bitserial_top,2112,805,9R36+11R18,0,0,N/A,N/A
+Yosys_standalone_ps4_bitserial_top,2014,805,9R36+11R18,0,0,N/A,N/A

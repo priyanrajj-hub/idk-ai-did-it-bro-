@@ -23,12 +23,12 @@
 #include "xuartps_hw.h"
 #include "model_data.h"
 
-#ifndef COUNTS_PER_SECOND
+/* Vitis 2026.1 SDT defines COUNTS_PER_SECOND as XSLEEPTIMER_FREQ = 2x ARM clock (1,333,333,374).
+ * Zynq-7000 Cortex-A9 Global Timer actually ticks at PERIPHCLK = CPU_CLK / 2 (333.33 MHz). */
 #ifdef XPAR_CPU_CORE_CLOCK_FREQ_HZ
-#define COUNTS_PER_SECOND (XPAR_CPU_CORE_CLOCK_FREQ_HZ / 2U)
+#define PS4_GTIMER_HZ ((uint64_t)(XPAR_CPU_CORE_CLOCK_FREQ_HZ) / 2ULL)
 #else
-#define COUNTS_PER_SECOND (666666687U / 2U)
-#endif
+#define PS4_GTIMER_HZ (666666687ULL / 2ULL)
 #endif
 
 /* Base addresses automatically resolved from Vitis xparameters.h (or BD fallbacks) */
@@ -113,11 +113,9 @@ static inline void ps4_write(uint32_t off, uint32_t val) {
 }
 
 static void global_timer_ensure_started(void) {
-    /* Trigger xiltimer sleep initialization, and verify Global Timer enable bit directly */
+    /* Trigger xiltimer sleep initialization, force prescaler=0 and enable Global Timer bit [0]=1 */
     usleep(1);
-    if ((Xil_In32(GTIMER_CTRL_ADDR) & 0x1U) == 0U) {
-        Xil_Out32(GTIMER_CTRL_ADDR, 0x1U);
-    }
+    Xil_Out32(GTIMER_CTRL_ADDR, 0x00000001U);
 }
 
 static void dma_mm2s_init(void) {
@@ -151,6 +149,7 @@ static int dma_send_vector(const int8_t *vec561) {
             break;
         }
         if (--guard == 0U) {
+            dma_mm2s_init(); /* soft reset DMA on timeout recovery */
             return -1;
         }
     }
@@ -227,6 +226,8 @@ typedef struct {
 
 /* Software mirror of axi_demo_if done_toggle (LED bit 6, not exposed in STATUS) */
 static uint8_t g_done_toggle = 0U;
+static int g_mode_ovr_en = 0;
+static int g_mode_ovr_val = 1;
 
 typedef struct {
     uint8_t  pl_pred;
@@ -257,11 +258,15 @@ static int run_single_sample(
     XTime t0, t1;
     XTime_GetTime(&t0);
     if (dma_send_vector(vec) != 0) {
+        dma_mm2s_init();
+        ps4_write(PS4_REG_CTRL, ctrl_base | 0x08U); /* soft reset PL + DMA recovery */
         return -1;
     }
     uint32_t guard = 20000000U;
     while ((ps4_read(PS4_REG_STATUS) & 0x02U) == 0U) {
         if (--guard == 0U) {
+            dma_mm2s_init();
+            ps4_write(PS4_REG_CTRL, ctrl_base | 0x08U);
             return -2;
         }
     }
@@ -279,8 +284,8 @@ static int run_single_sample(
     uint64_t dma_ticks = (uint64_t)(t1 - t0);
     uint64_t arm_ticks = (uint64_t)(a1 - a0);
     uint32_t pl_us_x10     = (uint32_t)(((uint64_t)cyc_reg * 10U) / 100U);
-    uint32_t dma_pl_us_x10 = (uint32_t)((dma_ticks * 10000000ULL) / COUNTS_PER_SECOND);
-    uint32_t arm_us_x10    = (uint32_t)((arm_ticks * 10000000ULL) / COUNTS_PER_SECOND);
+    uint32_t dma_pl_us_x10 = (uint32_t)((dma_ticks * 10000000ULL) / PS4_GTIMER_HZ);
+    uint32_t arm_us_x10    = (uint32_t)((arm_ticks * 10000000ULL) / PS4_GTIMER_HZ);
     uint32_t spd_x10       = (pl_us_x10 > 0U) ? ((arm_us_x10 * 10U) / pl_us_x10) : 0U;
 
     out->pl_pred       = (uint8_t)(pred_reg & 0x7U);
@@ -360,13 +365,13 @@ static void print_regs_json(const char *cmd_tag) {
     uint32_t r_cfg    = ps4_read(PS4_REG_CONFIG_META);
     uint32_t sw_hi    = Xil_In32(AXI_GPIO_BASEADDR + GPIO2_DATA_OFFSET) & 0x7FU;
     uint32_t btns     = Xil_In32(AXI_GPIO_BASEADDR + GPIO_DATA_OFFSET) & 0x1FU;
-    xil_printf("@JSON {\"cmd\":\"%s\",\"magic\":\"0x%04X\",\"dsp\":0,\"dsp0\":%u,\"sw0\":%u,\"active_mode\":%u,"
+    xil_printf("@JSON {\"cmd\":\"%s\",\"magic\":\"0x%04X\",\"dsp\":0,\"dsp0\":%u,\"sw0\":%u,\"active_mode\":%u,\"override\":%d,"
                "\"sw_hi\":%u,\"btns\":%u,\"pred\":%u,\"cycles8\":%u,\"cycles4\":%u,\"total\":%u,\"correct\":%u,"
                "\"cyc4\":%u,\"cyc8\":%u,"
                "\"regs\":{\"0x00\":\"0x%08X\",\"0x04\":\"0x%08X\",\"0x08\":\"0x%08X\",\"0x0C\":%u,"
                "\"0x10\":%u,\"0x14\":%u,\"0x18\":%u,\"0x1C\":%u,\"0x20\":\"0x%08X\"}}\r\n",
                cmd_tag, (unsigned)((r_stat >> 16) & 0xFFFFU), (unsigned)((r_stat >> 4) & 0x1U),
-               (unsigned)((r_stat >> 3) & 0x1U), (unsigned)((r_stat >> 2) & 0x1U),
+               (unsigned)((r_stat >> 3) & 0x1U), (unsigned)((r_stat >> 2) & 0x1U), g_mode_ovr_en,
                (unsigned)sw_hi, (unsigned)btns, (unsigned)(r_pred & 0x7U),
                (unsigned)r_c8, (unsigned)r_c4, (unsigned)r_tot, (unsigned)r_cor,
                (unsigned)r_c4, (unsigned)r_c8,
@@ -411,9 +416,6 @@ static void print_json_run(const char *cmd, uint32_t idx, int mode_8b, uint8_t y
 static void print_json_status(void) {
     print_regs_json("status");
 }
-
-static int g_mode_ovr_en = 0;
-static int g_mode_ovr_val = 1;
 
 static int ascii_tolower(int c) {
     return (c >= 'A' && c <= 'Z') ? (c + ('a' - 'A')) : c;
@@ -488,7 +490,8 @@ static void handle_vec_payload(const char *cmd_name, char *p) {
         } else {
             emit_json_error(cmd_name, rc, -1, "DMA/PL inference failed");
         }
-        ps4_write(PS4_REG_CTRL, g_mode_ovr_en ? (0x02U | ((g_mode_ovr_val & 1U) << 2)) : 0x00U);
+        g_mode_ovr_en = 0;
+    ps4_write(PS4_REG_CTRL, 0x00U); /* Always hand precision control back to physical SW0 after a burst */
     }
 }
 
@@ -500,8 +503,8 @@ static void handle_burst_cmd(const char *cmd_name, int n, int mode_req) {
     BenchResult br = run_batch((uint32_t)n, m8, use_ovr, 0);
     uint32_t done = br.done_vecs;
     uint32_t pl_us_x10  = (br.avg_pl_cycles * 10U) / 100U;
-    uint32_t arm_us_x10 = (done > 0U) ? (uint32_t)(((br.total_arm_ticks / done) * 10000000ULL) / COUNTS_PER_SECOND) : 0U;
-    uint32_t dma_us_x10 = (done > 0U) ? (uint32_t)(((br.total_pl_ticks  / done) * 10000000ULL) / COUNTS_PER_SECOND) : 0U;
+    uint32_t arm_us_x10 = (done > 0U) ? (uint32_t)(((br.total_arm_ticks / done) * 10000000ULL) / PS4_GTIMER_HZ) : 0U;
+    uint32_t dma_us_x10 = (done > 0U) ? (uint32_t)(((br.total_pl_ticks  / done) * 10000000ULL) / PS4_GTIMER_HZ) : 0U;
     uint32_t spd_x10    = (pl_us_x10 > 0U) ? ((arm_us_x10 * 10U) / pl_us_x10) : 0U;
     uint32_t c4 = ps4_read(PS4_REG_CYC_4B_LAST);
     uint32_t c8 = ps4_read(PS4_REG_CYC_8B_LAST);
@@ -516,7 +519,8 @@ static void handle_burst_cmd(const char *cmd_name, int n, int mode_req) {
                (unsigned)(dma_us_x10 / 10U), (unsigned)(dma_us_x10 % 10U), (unsigned)dma_us_x10,
                (unsigned)(arm_us_x10 / 10U), (unsigned)(arm_us_x10 % 10U), (unsigned)arm_us_x10,
                (unsigned)(spd_x10 / 10U), (unsigned)(spd_x10 % 10U), (unsigned)spd_x10);
-    ps4_write(PS4_REG_CTRL, g_mode_ovr_en ? (0x02U | ((g_mode_ovr_val & 1U) << 2)) : 0x00U);
+    g_mode_ovr_en = 0;
+    ps4_write(PS4_REG_CTRL, 0x00U); /* Always hand precision control back to physical SW0 after a burst */
 }
 
 static void handle_uart_command(char *line) {
@@ -540,11 +544,14 @@ static void handle_uart_command(char *line) {
         if (str_eq_ci(arg, "sw0") || strcmp(arg, "-1") == 0) {
             g_mode_ovr_en = 0;
             ps4_write(PS4_REG_CTRL, 0x00U);
+            xil_printf("  [MODE] OVERRIDE OFF (physical SW0 control active)\r\n");
         } else {
             int mv = (int)strtol(arg, NULL, 10);
             g_mode_ovr_en = 1;
             g_mode_ovr_val = (mv != 0) ? 1 : 0;
             ps4_write(PS4_REG_CTRL, 0x02U | ((g_mode_ovr_val & 1U) << 2));
+            xil_printf("  [MODE] OVERRIDE ON -> %s-bit (press BTNC or send 'set mode sw0' to restore SW0)\r\n",
+                       g_mode_ovr_val ? "8" : "4");
         }
         print_regs_json("set_mode");
     } else if (starts_with_ci(line, "infer idx ") || starts_with_ci(line, "run ")) {
@@ -570,7 +577,8 @@ static void handle_uart_command(char *line) {
         } else {
             emit_json_error("infer_idx", rc, idx, "DMA/PL inference failed");
         }
-        ps4_write(PS4_REG_CTRL, g_mode_ovr_en ? (0x02U | ((g_mode_ovr_val & 1U) << 2)) : 0x00U);
+        g_mode_ovr_en = 0;
+    ps4_write(PS4_REG_CTRL, 0x00U); /* Always hand precision control back to physical SW0 after a burst */
     } else if (starts_with_ci(line, "both ")) {
         int idx = (int)strtol(line + 5, NULL, 10);
         if (idx < 0) idx = 0;
@@ -595,7 +603,8 @@ static void handle_uart_command(char *line) {
         } else {
             emit_json_error("BOTH", (rc8 != 0) ? rc8 : rc4, idx, "DMA/PL inference failed");
         }
-        ps4_write(PS4_REG_CTRL, g_mode_ovr_en ? (0x02U | ((g_mode_ovr_val & 1U) << 2)) : 0x00U);
+        g_mode_ovr_en = 0;
+    ps4_write(PS4_REG_CTRL, 0x00U); /* Always hand precision control back to physical SW0 after a burst */
     } else if (starts_with_ci(line, "burst ")) {
         char *p = line + 6;
         int n = (int)strtol(p, &p, 10);
@@ -640,6 +649,18 @@ int main(void) {
     xil_printf("PL Status: 0x%08X | Magic: 0x%04X (%s) | 0-DSP48 Flag: %u\r\n",
                (unsigned)st, (unsigned)magic, (magic == 0x5053U) ? "OK" : "ERR", (unsigned)dsp0);
 
+    /* Boot Self-Test on Vector #0 in BOTH 8-bit and 4-bit modes before benchmark loop */
+    SingleRunInfo boot8, boot4;
+    int b8_ok = (run_single_sample(PS4_TEST_X_8B[0], PS4_GOLD_PRED_8B[0], 1, 1, &boot8) == 0) &&
+                (boot8.pl_pred == PS4_GOLD_PRED_8B[0]) && (boot8.arm_pred == PS4_GOLD_PRED_8B[0]);
+    int b4_ok = (run_single_sample(PS4_TEST_X_4B[0], PS4_GOLD_PRED_4B[0], 0, 1, &boot4) == 0) &&
+                (boot4.pl_pred == PS4_GOLD_PRED_4B[0]) && (boot4.arm_pred == PS4_GOLD_PRED_4B[0]);
+    ps4_write(PS4_REG_CTRL, 0x00U); /* Return precision control to physical SW0 */
+    xil_printf("Boot Self-Test (Vec #0, 8b+4b): %s | 8b=%u/%u 4b=%u/%u | LEDs: LD7=0DSP LD4=MATCH LD6=DONE\r\n",
+               (b8_ok && b4_ok) ? "PASS" : "FAIL",
+               (unsigned)boot8.pl_pred, (unsigned)PS4_GOLD_PRED_8B[0],
+               (unsigned)boot4.pl_pred, (unsigned)PS4_GOLD_PRED_4B[0]);
+
     const uint32_t N = PS4_NUM_DEMO_VECTORS;
     xil_printf("\r\n--- Pass 1: 8-bit High-Accuracy Mode (W8A8, N=%u vectors) ---\r\n", (unsigned)N);
     BenchResult r8 = run_batch(N, 1, 1, 1);
@@ -649,10 +670,10 @@ int main(void) {
 
     uint32_t pl8_us_x10  = (r8.avg_pl_cycles * 10U) / 100U;
     uint32_t pl4_us_x10  = (r4.avg_pl_cycles * 10U) / 100U;
-    uint32_t arm8_us_x10 = (r8.done_vecs > 0U) ? (uint32_t)(((r8.total_arm_ticks / r8.done_vecs) * 10000000ULL) / COUNTS_PER_SECOND) : 0U;
-    uint32_t arm4_us_x10 = (r4.done_vecs > 0U) ? (uint32_t)(((r4.total_arm_ticks / r4.done_vecs) * 10000000ULL) / COUNTS_PER_SECOND) : 0U;
-    uint32_t e2e8_us_x10 = (r8.done_vecs > 0U) ? (uint32_t)(((r8.total_pl_ticks  / r8.done_vecs) * 10000000ULL) / COUNTS_PER_SECOND) : 0U;
-    uint32_t e2e4_us_x10 = (r4.done_vecs > 0U) ? (uint32_t)(((r4.total_pl_ticks  / r4.done_vecs) * 10000000ULL) / COUNTS_PER_SECOND) : 0U;
+    uint32_t arm8_us_x10 = (r8.done_vecs > 0U) ? (uint32_t)(((r8.total_arm_ticks / r8.done_vecs) * 10000000ULL) / PS4_GTIMER_HZ) : 0U;
+    uint32_t arm4_us_x10 = (r4.done_vecs > 0U) ? (uint32_t)(((r4.total_arm_ticks / r4.done_vecs) * 10000000ULL) / PS4_GTIMER_HZ) : 0U;
+    uint32_t e2e8_us_x10 = (r8.done_vecs > 0U) ? (uint32_t)(((r8.total_pl_ticks  / r8.done_vecs) * 10000000ULL) / PS4_GTIMER_HZ) : 0U;
+    uint32_t e2e4_us_x10 = (r4.done_vecs > 0U) ? (uint32_t)(((r4.total_pl_ticks  / r4.done_vecs) * 10000000ULL) / PS4_GTIMER_HZ) : 0U;
     uint32_t spd8_x10    = (pl8_us_x10 > 0U) ? ((arm8_us_x10 * 10U) / pl8_us_x10) : 0U;
     uint32_t spd4_x10    = (pl4_us_x10 > 0U) ? ((arm4_us_x10 * 10U) / pl4_us_x10) : 0U;
 
@@ -682,19 +703,26 @@ int main(void) {
     uint32_t prev_sw0   = (ps4_read(PS4_REG_STATUS) >> 3) & 0x1U;
     uint32_t prev_swhi  = Xil_In32(AXI_GPIO_BASEADDR + GPIO2_DATA_OFFSET) & 0x7FU;
     uint32_t prev_btns  = 0U;
+    uint32_t uart_line_overflow = 0U;
 
     while (1) {
         /* 1. Drain UART RX FIFO cleanly without blocking buttons */
         while (XUartPs_IsReceiveData(UART_BASEADDR)) {
             char ch = (char)XUartPs_RecvByte(UART_BASEADDR);
             if (ch == '\r' || ch == '\n') {
-                if (uart_cmd_len > 0U) {
+                if (uart_line_overflow) {
+                    uart_line_overflow = 0U;
+                    uart_cmd_len = 0U;
+                    emit_json_error("uart", -4, -1, "command line exceeds 4095 bytes");
+                } else if (uart_cmd_len > 0U) {
                     uart_cmd_buf[uart_cmd_len] = '\0';
                     handle_uart_command(uart_cmd_buf);
                     uart_cmd_len = 0U;
                 }
             } else if (uart_cmd_len + 1U < CMD_BUF_SIZE) {
                 uart_cmd_buf[uart_cmd_len++] = ch;
+            } else {
+                uart_line_overflow = 1U;
             }
         }
 
@@ -742,10 +770,16 @@ int main(void) {
             }
         }
 
-        if ((btns & 0x01U) && !(prev_btns & 0x01U)) { /* BTNC: burst 50 vectors in live SW0 mode */
-            BenchResult br = run_batch(50U, (int)sw0_now, 0, 1);
+        if ((btns & 0x01U) && !(prev_btns & 0x01U)) { /* BTNC: restore SW0 control & burst 50 vectors */
+            if (g_mode_ovr_en) {
+                g_mode_ovr_en = 0;
+                xil_printf("  [BTNC] Mode override cleared -> SW0 active\r\n");
+            }
+            ps4_write(PS4_REG_CTRL, 0x00U);
+            uint32_t sw0_live = (ps4_read(PS4_REG_STATUS) >> 3) & 0x1U;
+            BenchResult br = run_batch(50U, (int)sw0_live, 0, 1);
             xil_printf("  [BTNC 50-vec burst | SW0=%u] Acc=%u/50 | AvgCyc=%u | 0-DSP=1\r\n",
-                       (unsigned)sw0_now, (unsigned)br.correct, (unsigned)br.avg_pl_cycles);
+                       (unsigned)sw0_live, (unsigned)br.correct, (unsigned)br.avg_pl_cycles);
         }
         if ((btns & 0x02U) && !(prev_btns & 0x02U)) { /* BTND: side-by-side 8b vs 4b on current sample */
             SingleRunInfo m8, m4;
@@ -778,7 +812,7 @@ int main(void) {
         }
         if ((btns & 0x08U) && !(prev_btns & 0x08U)) { /* BTNR: full 300-vector sweep in live SW0 mode */
             BenchResult br = run_batch(N, (int)sw0_now, 0, 0);
-            uint32_t arm_us_x10 = (br.done_vecs > 0U) ? (uint32_t)(((br.total_arm_ticks / br.done_vecs) * 10000000ULL) / COUNTS_PER_SECOND) : 0U;
+            uint32_t arm_us_x10 = (br.done_vecs > 0U) ? (uint32_t)(((br.total_arm_ticks / br.done_vecs) * 10000000ULL) / PS4_GTIMER_HZ) : 0U;
             xil_printf("  [BTNR 300-Sweep | SW0=%u] Acc=%u/%u | AvgCyc=%u | ARM=%u.%uus | 0-DSP=1\r\n",
                        (unsigned)sw0_now, (unsigned)br.correct, (unsigned)br.done_vecs,
                        (unsigned)br.avg_pl_cycles, (unsigned)(arm_us_x10/10U), (unsigned)(arm_us_x10%10U));

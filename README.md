@@ -1,7 +1,9 @@
 # PS 4: MAC-Free Bit-Serial Neural Computation Engine (Digilent ZedBoard)
 
-> **LIVE VERCEL END-TO-END APPLICATION:** https://ps4-judge-rag.vercel.app (`judge_rag/` — Interactive Architecture, Live Bit-Serial HW+SW Inference, Chrome WebSerial ZedBoard UART, 2,947-Sample Confusion Matrices, Vivado/Yosys Proof & Judge RAG)  
-> **LOCAL VERILATOR RTL + C STUDIO:** `python3 app/server.py --port 8080` &rarr; `http://127.0.0.1:8080`  
+> **Two Complementary Web Apps (`app/` vs. `judge_rag/`):** We intentionally keep both interfaces because they serve different stages of judge verification: **`app/`** is the **Local Studio Server** (`python app/server.py --port 8080`) that compiles and executes real **Verilator C++ Verilog simulation**, **native `-O2` C**, **Python golden**, and **local `pyserial` USB-UART** on this workstation; **`judge_rag/`** is the **Deployed Serverless Vercel Workbench** (`https://ps4-judge-rag.vercel.app`) that runs the bit-exact JavaScript engine in `/api/infer`, connects directly to the ZedBoard in Chrome/Edge via **WebSerial**, and serves the citation-grounded **Judge Q&A RAG**.  
+> **LIVE VERCEL END-TO-END APPLICATION:** https://ps4-judge-rag.vercel.app  
+> **LOCAL VERILATOR RTL + C STUDIO:** `python app/server.py --port 8080` &rarr; `http://127.0.0.1:8080`  
+> **NEW TO THIS REPO?** Read [START_HERE.md](START_HERE.md) first, or browse [docs/README.md](docs/README.md).  
 > **Team Members:** PRIYANRAJ J (`CCE25020`), MAHADEVAN MS (`CCE25004`) — Zed Rush (19–20 Dec 2026)
 
 ---

@@ -1,6 +1,6 @@
 # Cycle Count Explained (Why Numbers Differ Slightly)
 
-**What is this file?** This explains the four cycle numbers you may see across reports and screenshots (`19,106`, `18,544`, `18,464`, and `18,291`) so there is zero confusion.
+**What is this file?** This explains the four cycle numbers you may see across reports and screenshots (`19,106` end-to-end, `18,544` compute + post only, `18,464` pure compute, and `18,291` waveform cursor snapshot) so there is zero confusion.
 
 Abbreviations used here: **AXI4-Stream** / **AXIS** (streaming input bus), **DMA** (Direct Memory Access), **BRAM** (Block Random Access Memory), **FC1/FC2** (Fully Connected layer 1 and 2), **PE** (Processing Element, `P = 16`), **SW0** (slide switch 0).
 

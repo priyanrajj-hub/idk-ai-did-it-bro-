@@ -1,11 +1,11 @@
 # PS 4 Benchmarks — Observed Results
 
-_Generated on `2026-12-19 17:55:59` by `tools/gen_final_report.py` from live JSON/log artifacts._
+_Generated on `2026-12-19 21:57:15` by `tools/gen_final_report.py` from live JSON/log artifacts._
 
 ## 1. Resource Utilization & 100 MHz Timing Closure (xc7z020clg484-1)
-| Metric | Vivado 2026.1 Post-Impl (Full SoC w/ PS7+DMA+GPIO+IP) | Yosys `Yosys 0.66` `synth_xilinx` (Standalone `ps4_bitserial_top`) |
+| Metric | Vivado 2026.1 Post-Impl (Full SoC w/ PS7+DMA+GPIO+IP) | Yosys `Yosys 0.71+140` `synth_xilinx` (Standalone `ps4_bitserial_top`) |
 |---|---|---|
-| **Slice LUTs** | 2879 / 53200 (5.41%) | 2112 / 53200 |
+| **Slice LUTs** | 2879 / 53200 (5.41%) | 2014 / 53200 |
 | **Slice Registers (FFs)** | 2701 / 106400 (2.54%) | 805 / 106400 |
 | **Block RAM (36Kb eq.)** | 24.5 / 140 (17.5%) | 9 RAMB36 + 11 RAMB18 |
 | **DSP48E1 Slices** | **0 / 220 (0.0%)** | **0** |
@@ -23,10 +23,10 @@ _Generated on `2026-12-19 17:55:59` by `tools/gen_final_report.py` from live JSO
 | **8-bit -> 4-bit Speedup** | — | Bit-exact both modes | **1.935x** E2E / **1.991x** compute+post / **2.000x** pure compute | **1.935x** E2E |
 
 ## 3. MAC-Free Bit-Serial (P=16) vs. Conventional Parallel MAC Baseline
-| Design (P = 16 Parallel PEs) | Yosys LUTs (Yosys 0.66) | Yosys DSP48E1 | Vivado OOC LUTs | Vivado OOC FFs | Vivado OOC DSP48E1 | Vivado OOC Dynamic Power / Fmax |
+| Design (P = 16 Parallel PEs) | Yosys LUTs (Yosys 0.71+140) | Yosys DSP48E1 | Vivado OOC LUTs | Vivado OOC FFs | Vivado OOC DSP48E1 | Vivado OOC Dynamic Power / Fmax |
 |---|---|---|---|---|---|---|
-| **Bit-Serial PE Array (Ours)** | 818 | **0** | 578 | 416 | **0** | 0.007 W / 299.76 MHz |
-| **Conventional MAC (`FORCE_LUT=1`)** | 2994 | 0 | 1537 | 416 | 0 | 0.021 W / 366.84 MHz |
+| **Bit-Serial PE Array (Ours)** | 866 | **0** | 578 | 416 | **0** | 0.007 W / 299.76 MHz |
+| **Conventional MAC (`FORCE_LUT=1`)** | 2653 | 0 | 1537 | 416 | 0 | 0.021 W / 366.84 MHz |
 | **Conventional MAC (`FORCE_LUT=0`, DSP)** | 2 | 16 | 37 | 0 | 16 | 0.018 W / n/a (0 slice FFs) |
 
 ## 4. Post-Implementation SDF Timing Simulation Note

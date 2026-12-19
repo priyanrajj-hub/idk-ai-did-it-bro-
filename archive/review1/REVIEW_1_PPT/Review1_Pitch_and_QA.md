@@ -1,4 +1,4 @@
-> HISTORICAL REVIEW 1 SNAPSHOT — see docs/08_RESULTS_AND_BENCHMARKS.md and reports/summary.json for current verified numbers
+> **SUPERSEDED ARCHIVE:** Superseded by final Vivado `WNS = +1.413 ns` and E2E `19,106` / `9,874` (`1.935x`) in `reports/summary.json`. Below `18,544` / `9,312` (`1.991x`) measured **compute + post only**.
 
 # Review 1 Spoken Pitch (60 Seconds) & Judge Q&A — PS 4
 
@@ -10,9 +10,9 @@
 >
 > Standard FPGA accelerators rely on DSP48 slices or wide LUT multipliers. Instead, we decompose every activation LSB-first across bit planes `b = 0` to `B-1` and compute `16` output neurons in parallel using pure shift-and-add/subtract LUT carry chains—achieving **0 out of 220 DSP48E1 slices** and zero `*` operators.
 >
-> Our weight BRAM is read once per input and held constant across all `B` bit-plane cycles. Toggling slide switch **`SW0`** switches dynamically between **8-bit (`W8A8`, `94.88%` accuracy, `18,544` cycles)** and **4-bit (`W4A4`, `95.22%` accuracy, `9,312` cycles — `1.99x` faster)**.
+> Our weight BRAM is read once per input and held constant across all `B` bit-plane cycles. Toggling slide switch **`SW0`** switches dynamically between **8-bit (`W8A8`, `94.88%` accuracy, `18,544` compute + post only cycles)** and **4-bit (`W4A4`, `95.22%` accuracy, `9,312` compute + post only cycles — `1.99x` compute+post faster)** *(final E2E incl. AXIS load: `19,106` vs `9,874` = `1.935x`)*.
 >
-> We already verified bit-exactness across all `2,947` test samples in simulation and closed Vivado timing at **`100 MHz` (`WNS = +0.439 ns`) with `0` DSPs**, with live on-board ARM vs. PL UART capture next."
+> We already verified bit-exactness across all `2,947` test samples in simulation and closed timing at **`100 MHz` (Review 1 `WNS = +0.439 ns`; superseded by final `WNS = +1.413 ns`) with `0` DSPs**, with live on-board ARM vs. PL UART capture next."
 
 ---
 

@@ -189,8 +189,7 @@ def main() -> int:
 
     now_s = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    arm8 = f"{hil['arm_8b_us']} us ({hil['speedup_8b']}x vs PL)" if hil_ok else "pending (`tools/hil_test.py`)"
-    arm4 = f"{hil['arm_4b_us']} us ({hil['speedup_4b']}x vs PL)" if hil_ok else "pending (`tools/hil_test.py`)"
+    arm_summary = f"8b={arm8}, 4b={arm4}" if hil_ok else "pending (awaiting calibrated `tools/hil_test.py` run)"
 
     # -------------------------------------------------------------------------
     # 1. Master Verification Report (`reports/FINAL_REPORT.md`)
@@ -215,7 +214,7 @@ def main() -> int:
          f"Float32=`{acc['float32']}%`, W8A8=`{acc['w8a8']}%`, W4A4=`{acc['w4a4']}%` (`{ver_mm_str}` mismatches vs Verilator RTL over `{ver_n} x 2` test set)",
          "`golden/results.json`, `reports/sim/verilator_2947_full.log`, `proofs/07_ps4_golden_and_26b_acc_proof.md`"),
         ("PDF PS 4 Performance: ~2x 4b vs 8b Reduction + LUT/Power vs MAC + PL vs ARM", "DONE (RTL/OOC) / " + hil_tag,
-         f"Cycles (first AXIS beat -> done): 8b=`{cm['cycles_8b']}` (`{cm['pl_us_8b']} us`), 4b=`{cm['cycles_4b']}` (`{cm['pl_us_4b']} us`, `{ratio_e2e}` E2E / `{ratio_cp}` compute+post / `{ratio_comp}` pure compute). OOC LUT-MAC uses `{ooc_rat.get('lut_ratio_mac_over_bitserial')}`x LUTs & `{ooc_rat.get('power_ratio_mac_over_bitserial')}`x dyn power (confidence: `{pwr_conf}`). ARM C on-board: {arm8} / {arm4}",
+         f"Cycles (first AXIS beat -> done): 8b=`{cm['cycles_8b']}` (`{cm['pl_us_8b']} us`), 4b=`{cm['cycles_4b']}` (`{cm['pl_us_4b']} us`, `{ratio_e2e}` E2E / `{ratio_cp}` compute+post / `{ratio_comp}` pure compute). OOC LUT-MAC uses `{ooc_rat.get('lut_ratio_mac_over_bitserial')}`x LUTs & `{ooc_rat.get('power_ratio_mac_over_bitserial')}`x dyn power (confidence: `{pwr_conf}`). ARM C on-board: {arm_summary}",
          "`reports/summary.json`, `proofs/05_rule_benchmarks_and_power.md`, `proofs/06_ps4_4bit_vs_8bit_speedup_and_accuracy.md`"),
         ("Review 2: 3+ Modules Verified, RTL Quality, XC7Z020 Fit, Custom IP in BD", "DONE",
          f"5/5 modules + Verilator `{ver_n}x2` verified; LUT=`{fi['util']['LUT']['used']}` (`{fi['util']['LUT']['pct']}%`), FF=`{fi['util']['FF']['used']}` (`{fi['util']['FF']['pct']}%`), BRAM=`{fi['util']['BRAM36']['used']}` (`{fi['util']['BRAM36']['pct']}%`); Custom IP `ps4_core_0` routed in BD",
@@ -227,6 +226,8 @@ def main() -> int:
          f"Dynamic `public/data/metrics.json`; IMU max_abs_err=`{imu.get('max_abs_error') if imu else 'pending'}`, RMSE=`{imu.get('rmse') if imu else 'pending'}`; Local + Vercel E2E harness verified",
          "`judge_rag/public/data/metrics.json`, `reports/imu_validation.json`, `proofs/10_website_and_imu_validation_proof.md`"),
     ]
+    arm8 = f"{hil['arm_8b_us']} us ({hil['speedup_8b']}x vs PL)" if hil_ok else "pending (`tools/hil_test.py`)"
+    arm4 = f"{hil['arm_4b_us']} us ({hil['speedup_4b']}x vs PL)" if hil_ok else "pending (`tools/hil_test.py`)"
 
     md_lines = [
         "# Final Requirement-to-Proof Verification Report (`reports/FINAL_REPORT.md`)",

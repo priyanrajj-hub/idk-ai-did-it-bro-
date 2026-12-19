@@ -9,7 +9,7 @@
 | 05 | [05_vivado_post_impl_sim_wrapper.png](05_vivado_post_impl_sim_wrapper.png) | 12:37 PM - Post-Implementation Functional Simulation view (write_bitstream Complete) |
 | 06 | [06_vivado_wdb_loaded_collapsed.png](06_vivado_wdb_loaded_collapsed.png) | 12:38 PM - ps4_vivado_demo.wdb loaded via open_vivado_wave.tcl |
 | 07 | [07_vivado_wcfg_expanded_top.png](07_vivado_wcfg_expanded_top.png) | 12:39 PM - Grouped signals expanded (Clock, AXIS, Bit-Serial FSM) |
-| 08 | [08_vivado_wcfg_expanded_bottom.png](08_vivado_wcfg_expanded_bottom.png) | 12:39 PM - ArgMax & telemetry signals expanded (pred_class=4, cycle_count=9312, leds=10010100) |
+| 08 | [08_vivado_wcfg_expanded_bottom.png](08_vivado_wcfg_expanded_bottom.png) | 12:39 PM - ArgMax & telemetry signals expanded (pred_class=4, compute+post-only cycle_count=9,312 in Review 1 WDB, leds=10010100; final E2E standard is 9,874/19,106) |
 | 09 | [09_vivado_wcfg_markers_top.png](09_vivado_wcfg_markers_top.png) | 12:40 PM - Waveform view with timeline markers (top groups) |
 | 10 | [10_vivado_wcfg_markers_bottom.png](10_vivado_wcfg_markers_bottom.png) | 12:40 PM - Waveform view with timeline markers (bottom groups) |
 | 11 | [11_vivado_xsim_zoom_fit_top.png](11_vivado_xsim_zoom_fit_top.png) | 12:42 PM - Zoom Fit 0-5.804 ms top (active_mode 1->0 at 3.82 ms, 2x tile density) |

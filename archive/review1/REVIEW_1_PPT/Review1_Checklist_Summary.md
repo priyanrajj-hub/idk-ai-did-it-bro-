@@ -1,4 +1,4 @@
-> HISTORICAL REVIEW 1 SNAPSHOT — see docs/08_RESULTS_AND_BENCHMARKS.md and reports/summary.json for current verified numbers
+> **SUPERSEDED ARCHIVE:** Superseded by final `WNS = +1.413 ns` (`116.46 MHz`), `2,879` LUTs (`5.41%`), `24.5` BRAM, and `19,106`/`9,874` E2E cycles (`reports/summary.json`). Early Review 1 snapshot below recorded `WNS = +0.439 ns`.
 
 # Review 1 Readiness Summary — PS 4: MAC-Free Bit-Serial Neural Computation Engine
 

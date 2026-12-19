@@ -17,7 +17,7 @@
     "speedup_8b_to_4b": 1.935,
     "speedup_compute_plus_post": 1.991,
     "speedup_pure_compute": 2.0,
-    "tag": "measured on 2026-12-19 17:40 from golden/results.json"
+    "tag": "measured on 2026-12-19 21:52 from golden/results.json"
   },
   "accuracy_pct": {
     "float32": 94.6725,

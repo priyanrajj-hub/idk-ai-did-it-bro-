@@ -161,7 +161,7 @@ def main() -> int:
     ]
     _plot_digital_panel(
         ax, traces_over, 0, max_t, step_ps=200000,
-        title="RTL Waveform: 8-bit (19,106 E2E / 18,544 compute+post cyc) vs. 4-bit (9,874 E2E / 9,312 compute+post cyc)"
+        title="RTL Simulation Waveform: 8-bit Mode (19,106 cyc E2E = 191.1 us) vs. 4-bit Mode (9,874 cyc E2E = 98.7 us, 1.935x)"
     )
     fig.tight_layout()
     fig.savefig(vcd.parent / "waveform_4b_vs_8b.png", dpi=200, bbox_inches="tight")

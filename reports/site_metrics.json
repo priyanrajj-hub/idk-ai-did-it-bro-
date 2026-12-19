@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19 17:55:57",
+  "generated_at": "2026-12-19 21:56:46",
   "project": {
     "title": "PS 4: MAC-Free Bit-Serial Neural Computation Engine",
     "board": "Digilent ZedBoard (XC7Z020-CLG484-1)",
@@ -18,38 +18,38 @@
     "vivado_summary": {
       "exists": true,
       "file": "reports/summary.json",
-      "mtime": "2026-12-19 17:40",
-      "tag": "measured on 2026-12-19 17:40 from reports/summary.json"
+      "mtime": "2026-12-19 18:33",
+      "tag": "measured on 2026-12-19 18:33 from reports/summary.json"
     },
     "yosys": {
       "exists": true,
       "file": "reports/yosys_synth_summary.json",
-      "mtime": "2026-12-19 17:55",
-      "tag": "measured on 2026-12-19 17:55 from reports/yosys_synth_summary.json"
+      "mtime": "2026-12-19 21:56",
+      "tag": "measured on 2026-12-19 21:56 from reports/yosys_synth_summary.json"
     },
     "sims": {
       "exists": true,
       "file": "reports/sim_results.json",
-      "mtime": "2026-12-19 17:54",
-      "tag": "measured on 2026-12-19 17:54 from reports/sim_results.json"
+      "mtime": "2026-12-19 21:55",
+      "tag": "measured on 2026-12-19 21:55 from reports/sim_results.json"
     },
     "timesim_log": {
       "exists": true,
       "file": "reports/sim/post_impl_timing_sim.log",
-      "mtime": "2026-12-19 17:40",
-      "tag": "measured on 2026-12-19 17:40 from reports/sim/post_impl_timing_sim.log"
+      "mtime": "2026-12-19 18:33",
+      "tag": "measured on 2026-12-19 18:33 from reports/sim/post_impl_timing_sim.log"
     },
     "power_report": {
       "exists": true,
       "file": "reports/power.rpt",
-      "mtime": "2026-12-19 17:40",
-      "tag": "measured on 2026-12-19 17:40 from reports/power.rpt"
+      "mtime": "2026-12-19 18:16",
+      "tag": "measured on 2026-12-19 18:16 from reports/power.rpt"
     },
     "golden": {
       "exists": true,
       "file": "golden/results.json",
-      "mtime": "2026-12-19 17:40",
-      "tag": "measured on 2026-12-19 17:40 from golden/results.json"
+      "mtime": "2026-12-19 21:52",
+      "tag": "measured on 2026-12-19 21:52 from golden/results.json"
     },
     "hil": {
       "exists": false,
@@ -59,14 +59,14 @@
     "imu_validation": {
       "exists": true,
       "file": "reports/imu_validation.json",
-      "mtime": "2026-12-19 17:40",
-      "tag": "measured on 2026-12-19 17:40 from reports/imu_validation.json"
+      "mtime": "2026-12-19 21:56",
+      "tag": "measured on 2026-12-19 21:56 from reports/imu_validation.json"
     },
     "glossary": {
       "exists": true,
       "file": "docs/01_GLOSSARY_FULL_FORMS.md",
-      "mtime": "2026-12-19 17:50",
-      "tag": "measured on 2026-12-19 17:50 from docs/01_GLOSSARY_FULL_FORMS.md"
+      "mtime": "2026-12-19 18:59",
+      "tag": "measured on 2026-12-19 18:59 from docs/01_GLOSSARY_FULL_FORMS.md"
     }
   },
   "cycles": {
@@ -87,7 +87,7 @@
     "speedup_8b_to_4b": 1.935,
     "speedup_compute_plus_post": 1.991,
     "speedup_pure_compute": 2.0,
-    "tag": "measured on 2026-12-19 17:40 from golden/results.json"
+    "tag": "measured on 2026-12-19 21:52 from golden/results.json"
   },
   "gates": {
     "dsp48_used": 0,
@@ -261,14 +261,14 @@
       ],
       "warning_note": "97 $hold timing warnings in OOC SDF sim (act_hid_mem_reg)"
     },
-    "tag": "measured on 2026-12-19 17:40 from reports/summary.json"
+    "tag": "measured on 2026-12-19 18:33 from reports/summary.json"
   },
   "yosys": {
     "available": true,
-    "tool_version": "Yosys 0.66",
-    "tool_version_full": "Yosys 0.66 (git sha1 86f2ddebc-dirty, g++ 16.1.1 -march=x86-64 -mtune=generic -O2 -fno-plt -fexceptions -fstack-clash-protection -fcf-protection -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -ffile-prefix-map=/build/yosys/src=/usr/src/debug/yosys -fPIC -O3) [startdir/yosys at makepkg]",
+    "tool_version": "Yosys 0.71+140",
+    "tool_version_full": "Yosys 0.71+140 (git sha1 0aea618d4, Release, GNU /usr/bin/x86_64-w64-mingw32-g++ 15.2.1)",
     "ps4_bitserial_top": {
-      "LUT": 2112,
+      "LUT": 2014,
       "FF": 805,
       "BRAM36": 9,
       "BRAM18": 11,
@@ -276,7 +276,7 @@
       "LATCH": 0
     },
     "bit_serial_pe_array": {
-      "LUT": 818,
+      "LUT": 866,
       "FF": 416,
       "BRAM36": 0,
       "BRAM18": 0,
@@ -284,7 +284,7 @@
       "LATCH": 0
     },
     "mac_baseline_lut": {
-      "LUT": 2994,
+      "LUT": 2653,
       "FF": 416,
       "BRAM36": 0,
       "BRAM18": 0,
@@ -299,7 +299,7 @@
       "DSP48E1": 16,
       "LATCH": 0
     },
-    "tag": "measured on 2026-12-19 17:55 from reports/yosys_synth_summary.json"
+    "tag": "measured on 2026-12-19 21:56 from reports/yosys_synth_summary.json"
   },
   "golden": {
     "available": true,
@@ -450,7 +450,7 @@
         527
       ]
     ],
-    "tag": "measured on 2026-12-19 17:40 from golden/results.json"
+    "tag": "measured on 2026-12-19 21:52 from golden/results.json"
   },
   "sims": [
     {
@@ -532,7 +532,7 @@
     "mismatches": 0,
     "verified_vectors": 5894,
     "badge_text": "HW == SW Bit-Exact (0 Mismatch across 2,947x2 RTL vectors)",
-    "tag": "measured on 2026-12-19 17:54 from reports/sim_results.json"
+    "tag": "measured on 2026-12-19 21:55 from reports/sim_results.json"
   },
   "hil": {
     "available": false,

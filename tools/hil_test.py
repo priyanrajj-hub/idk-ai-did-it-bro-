@@ -47,6 +47,7 @@ class _MockZedBoardSerial:
         self.gold_p8 = gold_p8
         self.gold_p4 = gold_p4
         self.gold_yt = gold_yt
+        self.sw0 = 1
         self.queue: list[bytes] = []
 
     def __enter__(self) -> _MockZedBoardSerial:
@@ -63,9 +64,13 @@ class _MockZedBoardSerial:
 
     def write(self, data: bytes) -> None:
         cmd = data.decode("utf-8").strip()
-        if cmd == "status":
+        if cmd.upper() == "PING":
             self.queue.append(
-                f'@JSON {{"cmd":"status","magic":"0x5053","dsp":0,"dsp0":1,"sw0":1,"cyc4":{EXP_CYC_4B},"cyc8":{EXP_CYC_8B}}}\r\n'.encode("utf-8")
+                f'@JSON {{"cmd":"PING","ok":true,"magic":"0x5053","dsp":0,"dsp0":1,"sw0":{self.sw0}}}\r\n'.encode("utf-8")
+            )
+        elif cmd == "status":
+            self.queue.append(
+                f'@JSON {{"cmd":"status","magic":"0x5053","dsp":0,"dsp0":1,"sw0":{self.sw0},"active_mode":{self.sw0},"override":0,"cyc4":{EXP_CYC_4B},"cyc8":{EXP_CYC_8B}}}\r\n'.encode("utf-8")
             )
         elif cmd == "regs":
             self.queue.append(
@@ -120,11 +125,25 @@ def _send_json_cmd(ser, cmd: str, timeout_s: float = 15.0) -> tuple[dict, list[s
     raise TimeoutError(f"Timed out waiting for @JSON response to `{cmd}` (seen {len(lines)} lines)")
 
 
-def _run_session(ser, gold_p8, gold_p4, gold_yt, gold_x8, n: int, expect_exact_cycles: bool):
+def _run_session(
+    ser,
+    gold_p8,
+    gold_p4,
+    gold_yt,
+    gold_x8,
+    n: int,
+    expect_exact_cycles: bool,
+    sw0_check: bool = False,
+    is_mock: bool = False,
+):
+    ping, _ = _send_json_cmd(ser, "PING")
+    if not ping.get("ok") or ping.get("magic") != "0x5053" or int(ping.get("dsp", -1)) != 0:
+        return None, None, None, None, None, 1, None, f"unexpected PING response {ping}"
+
     st, _ = _send_json_cmd(ser, "status")
     regs, _ = _send_json_cmd(ser, "regs")
     if st.get("magic") != "0x5053" or int(st.get("dsp", -1)) != 0 or int(st.get("dsp0", 0)) != 1:
-        return None, None, None, None, None, 1, f"unexpected board status {st}"
+        return None, None, None, None, None, 1, None, f"unexpected board status {st}"
 
     mismatches = 0
     per_sample = []
@@ -170,7 +189,38 @@ def _run_session(ser, gold_p8, gold_p4, gold_yt, gold_x8, n: int, expect_exact_c
     if int(sw8.get("dsp", -1)) != 0 or int(sw4.get("dsp", -1)) != 0:
         mismatches += 1
         print(f"FAIL [HIL sweep dsp] got=({sw8.get('dsp')},{sw4.get('dsp')})")
-    return st, regs, sw8, sw4, per_sample, mismatches, ""
+
+    sw0_info = None
+    if sw0_check:
+        before_mode = int(st.get("sw0", 1))
+        if is_mock and hasattr(ser, "sw0"):
+            ser.sw0 = 1 - before_mode
+            ev_cyc = EXP_CYC_8B if ser.sw0 else EXP_CYC_4B
+            ev_pred = gold_p8[0] if ser.sw0 else gold_p4[0]
+            ser.queue.append(
+                f'@JSON {{"cmd":"SW0","idx":0,"mode":{ser.sw0},"pred8":{ev_pred if ser.sw0 else -1},"pred4":{-1 if ser.sw0 else ev_pred},"pl_cycles":{ev_cyc},"dsp":0}}\r\n'.encode("utf-8")
+            )
+            ev, _ = _send_json_cmd(ser, "status", timeout_s=5.0)
+            after_cyc = int(ev.get("pl_cycles", ev.get("cyc8" if ser.sw0 else "cyc4", 0)))
+            after_mode = int(ev.get("mode", ser.sw0))
+        else:
+            input(f"\n[HIL SW0-CHECK] Current SW0={before_mode}. Flip SW0 on ZedBoard now, then press Enter...")
+            st_after, _ = _send_json_cmd(ser, "status")
+            after_mode = int(st_after.get("sw0", before_mode))
+            run_after, _ = _send_json_cmd(ser, "infer idx 0")
+            after_cyc = int(run_after.get("pl_cycles", 0))
+        exp_after_cyc = EXP_CYC_8B if after_mode == 1 else EXP_CYC_4B
+        toggled_ok = (after_mode != before_mode) and (after_cyc == exp_after_cyc)
+        if not toggled_ok:
+            mismatches += 1
+            print(f"FAIL [HIL sw0-check] before={before_mode} after={after_mode} cyc={after_cyc} exp={exp_after_cyc}")
+        sw0_info = {
+            "before_mode": before_mode,
+            "after_mode": after_mode,
+            "after_cycles": after_cyc,
+            "verified": toggled_ok,
+        }
+    return st, regs, sw8, sw4, per_sample, mismatches, sw0_info, ""
 
 
 def main() -> int:
@@ -180,6 +230,7 @@ def main() -> int:
     ap.add_argument("--baud", type=int, default=115200)
     ap.add_argument("--samples", type=int, default=30, help="Number of vectors (1..300) to compare individually")
     ap.add_argument("--mock", action="store_true", help="Simulate ZedBoard J14 UART protocol using golden/vectors/ (never writes reports/hil.json)")
+    ap.add_argument("--sw0-check", action="store_true", help="Interactive SW0 live-toggle check (or simulated in --mock mode)")
     ap.add_argument("--out", help="Output JSON path (defaults to reports/hil_mock.json with --mock, else reports/hil.json)")
     args = ap.parse_args()
 
@@ -213,14 +264,16 @@ def main() -> int:
     n = max(1, min(300, args.samples))
     if args.mock:
         with _MockZedBoardSerial(gold_p8, gold_p4, gold_yt) as ser:
-            st, regs, sw8, sw4, per_sample, mismatches, err = _run_session(
-                ser, gold_p8, gold_p4, gold_yt, gold_x8, n, expect_exact_cycles=True
+            st, regs, sw8, sw4, per_sample, mismatches, sw0_info, err = _run_session(
+                ser, gold_p8, gold_p4, gold_yt, gold_x8, n, expect_exact_cycles=True,
+                sw0_check=args.sw0_check, is_mock=True,
             )
     else:
         with serial.Serial(port, args.baud, timeout=0.5) as ser:
             time.sleep(0.2)
-            st, regs, sw8, sw4, per_sample, mismatches, err = _run_session(
-                ser, gold_p8, gold_p4, gold_yt, gold_x8, n, expect_exact_cycles=False
+            st, regs, sw8, sw4, per_sample, mismatches, sw0_info, err = _run_session(
+                ser, gold_p8, gold_p4, gold_yt, gold_x8, n, expect_exact_cycles=False,
+                sw0_check=args.sw0_check, is_mock=False,
             )
 
     if err:
@@ -259,6 +312,7 @@ def main() -> int:
         "speedup_8b": round(arm8_us / pl8_us, 2) if pl8_us > 0 else "pending",
         "speedup_4b": round(arm4_us / pl4_us, 2) if pl4_us > 0 else "pending",
         "regs_snapshot": regs.get("regs", {}),
+        "sw0_toggle_check": sw0_info if sw0_info is not None else "pending",
         "samples": per_sample,
         "tag": tag,
     }
