@@ -1,5 +1,6 @@
 # Project Status — PS 4: MAC-Free Bit-Serial Neural Computation Engine
 
+**Team:** PRIYANRAJ J (`CCE25020`), MAHADEVAN MS (`CCE25004`)  
 **Target Board:** Digilent ZedBoard (`xc7z020clg484-1`)  
 **Clock Target:** 100 MHz PL (`WNS >= 0 ns`, 0 DSP48E1 slices, 0 inferred latches)  
 **Hackathon Timeline:** Zed Rush (DREAM, Amrita Chennai) — 19–20 Dec 2026  
@@ -10,7 +11,7 @@
 |---|---|---|---|
 | Phase 0 | Preflight, tool/extension install, repo & structure | DONE | Vivado 2026.1, Vitis 2026.1, Icarus 12.0, Verilator 5.055, Yosys 0.71, GNU Make, Python & Open VSX deps verified |
 | Phase 1 | Golden model (`golden/`) — UCI HAR 561->64->6 W8A8/W4A4 | DONE | Float32 94.67%, W8A8 94.88% (>=92% pass), W4A4 95.22%, 0 mismatches across 2,947/300 checks |
-| Phase 2 | Architecture (`docs/`) — Block diagram, bit-width table, plan | DONE | Mermaid + PNG/SVG block diagrams, 5-module bit-width table, 26b accumulator proof, PS/PL split & 3-person plan |
+| Phase 2 | Architecture (`docs/`) — Block diagram, bit-width table, plan | DONE | Mermaid + PNG/SVG block diagrams, 5-module bit-width table, 26b accumulator proof, PS/PL split & 3-workstream team plan |
 | Phase 3 | RTL (`rtl/`) — 5 core PL modules + top + MAC baseline ref | DONE | Verilator `-Wall` 0 warnings; Yosys `synth_xilinx`: 2,005 LUTs, 812 FFs, 9 RAMB36 + 10 RAMB18, **0 DSP48E1**, **0 Latches** |
 | Phase 4 | Verification (`tb/`) — Self-checking unit & 2947-sample system TBs | DONE | All 5 unit TBs + sys VCD + Icarus 20 + Verilator 2,947x2 (8b 94.88% @ 18,544 cyc, 4b 95.22% @ 9,312 cyc, 1.991x, 0 mismatches) + Vivado `xsim` PASS |
 | Phase 5 | Implementation (`vivado/`) — BD, synth, impl, DSP=0 & timing gate | DONE | Bitstream + XSA built at 100 MHz (`WNS = +0.439 ns`, `Fmax = 104.59 MHz`), **0 DSP48E1**, **0 Latches**, 2,883 LUTs (5.42%), 2,708 FFs, 24 BRAM (17.14%); OOC PE16 uses 2.66x fewer LUTs and 3.00x lower dynamic power than LUT-MAC |

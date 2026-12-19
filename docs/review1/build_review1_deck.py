@@ -152,7 +152,7 @@ def main() -> int:
     _header(
         s1,
         "PS 4: MAC-Free Bit-Serial Neural Computation Engine",
-        "Review 1 (15 Marks) | Digilent ZedBoard (XC7Z020-CLG484-1) @ 100 MHz | Zero DSP48E1",
+        "Review 1 (15 Marks) | PRIYANRAJ J (CCE25020) & MAHADEVAN MS (CCE25004) | ZedBoard XC7Z020 @ 100 MHz",
         1,
     )
     _card(
@@ -250,7 +250,7 @@ def main() -> int:
 
     # Slide 4: PS-PL Partition & Team Plan
     s4 = prs.slides.add_slide(blank)
-    _header(s4, "PS-PL Partitioning & 3-Person Execution Plan", "Rubric C (3 Marks): Clear ARM-vs-PL Boundary, Deliverables & Risk Plan", 4)
+    _header(s4, "PS-PL Partitioning & 3-Workstream Team Plan", "Rubric C (3 Marks): PRIYANRAJ J (CCE25020) & MAHADEVAN MS (CCE25004) | Boundary & Milestones", 4)
     _table(
         s4, 0.45, 1.20, 12.45, 2.40,
         [
@@ -263,10 +263,10 @@ def main() -> int:
     _table(
         s4, 0.45, 3.80, 12.45, 3.10,
         [
-            ["Workstream", "To 1:30 PM (Review 1)", "To 10:00 PM (Review 2)", "To 9:00 AM (Review 3)"],
-            ["Member 1: ML & PS SW", "UCI HAR, W8A8/W4A4 QAT, bitserial_ref, vectors, model_data.h, pytest (DONE)", "Bare-metal C driver (sw/main.c), ARM baseline & Vitis ELF (DONE early)", "UART capture on ZedBoard & PL vs ARM speedup plots (pending board)"],
-            ["Member 2: RTL 1-3 & TB", "Docs/diagram + Mod 1 RTL & TB PASS w/ stalls (DONE)", "Mod 2-3 RTL + 5 unit TBs + 2,947x2 Verilator check + Yosys 0 DSP (DONE early)", "Final waveform diagrams & trade-off slides (DONE early)"],
-            ["Member 3: RTL 4-5 & Vivado", "Top hierarchy + Vivado project synth w/ 0 DSP48 (DONE)", "Mod 4-5 + custom IP BD + XDC + WNS +0.439ns bitstream + OOC MAC (DONE early)", "Program ZedBoard live demo (SW0/BTNs/LEDs) & final review"],
+            ["Workstream & Owner", "To 1:30 PM (Review 1)", "To 10:00 PM (Review 2)", "To 9:00 AM (Review 3)"],
+            ["WS1: PRIYANRAJ J (CCE25020)\nML & PS Software", "UCI HAR, W8A8/W4A4 QAT, bitserial_ref, vectors, model_data.h, pytest (DONE)", "Bare-metal C driver (sw/main.c), ARM baseline & Vitis ELF (DONE early)", "UART capture on ZedBoard & PL vs ARM speedup plots (pending board)"],
+            ["WS2: MAHADEVAN MS (CCE25004)\nRTL 1-3 & Verification", "Docs/diagram + Mod 1 RTL & TB PASS w/ stalls (DONE)", "Mod 2-3 RTL + 5 unit TBs + 2,947x2 Verilator check + Yosys 0 DSP (DONE early)", "Waveform diagrams & trade-off slides (DONE early)"],
+            ["WS3: Joint (CCE25020+CCE25004)\nRTL 4-5 & Vivado SoC", "Top hierarchy + Vivado project synth w/ 0 DSP48 (DONE)", "Mod 4-5 + custom IP BD + XDC + WNS +0.439ns bitstream + OOC MAC (DONE early)", "Program ZedBoard live demo (SW0/BTNs/LEDs) & final review"],
         ],
         font_pt=9,
     )

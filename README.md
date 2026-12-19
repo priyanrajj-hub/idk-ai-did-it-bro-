@@ -1,6 +1,7 @@
 # PS 4: MAC-Free Bit-Serial Neural Computation Engine (Digilent ZedBoard)
 
-Zed Rush 24-Hour FPGA Hackathon — DREAM, Amrita Vishwa Vidyapeetham (19–20 Dec 2026)
+Zed Rush 24-Hour FPGA Hackathon — DREAM, Amrita Vishwa Vidyapeetham (19–20 Dec 2026)  
+**Team Members:** PRIYANRAJ J (`CCE25020`), MAHADEVAN MS (`CCE25004`)
 
 ## Overview
 Area-optimized **561 -> 64 -> 6** MLP inference accelerator for UCI HAR (6 human activity classes) targeting the **Digilent ZedBoard (`xc7z020clg484-1`)** at **100 MHz PL clock** using:

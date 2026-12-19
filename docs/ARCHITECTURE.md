@@ -114,7 +114,7 @@ $$\text{Compute Cycles} = \left\lceil \frac{N_{\text{out}}}{P} \right\rceil \tim
 
 ---
 
-## 5. PS–PL Partition & 3-Person Hackathon Task Split
+## 5. PS–PL Partition & Team Task Split
 
 ### PS–PL Boundary
 | Domain | Responsibilities |
@@ -122,12 +122,12 @@ $$\text{Compute Cycles} = \left\lceil \frac{N_{\text{out}}}{P} \right\rceil \tim
 | **ARM Cortex-A9 PS** | Load quantized UCI HAR test vectors from DDR3 (`model_data.h` / UART); configure AXI-DMA MM2S transfers; write/read AXI4-Lite control/telemetry registers; run unaccelerated ARM C integer MLP baseline timed with Cortex-A9 Global Timer; render live UART dashboard (115200 8N1). |
 | **Zynq-7000 PL (100 MHz)** | Execute **all 5 core modules**: AXI-Stream RX + BRAM weight/activation controllers + LSB-first serializer, 16-PE MAC-free bit-serial shift-and-add/sub array, `SW0` dynamic precision FSM, bias/ReLU/shift/saturate/ArgMax post-processing, and AXI4-Lite + `LD[7:0]` demo interface. |
 
-### 3-Person Team Split
-| Team Member | Ownership | Deliverables |
+### 2-Member Team Split (`PRIYANRAJ J — CCE25020` & `MAHADEVAN MS — CCE25004`) Across 3 Workstreams
+| Workstream & Owner | Ownership | Deliverables |
 |---|---|---|
-| **Member 1 (ML & PS Software)** | Dataset prep, float + power-of-two QAT (`W8A8` / `W4A4`), exact bit-serial Python reference, `sw/model_data.h`, bare-metal C driver + ARM C baseline + UART UI | `golden/*`, `sw/*`, PL-vs-ARM benchmark plots |
-| **Member 2 (RTL & Verification)** | Modules 1–4 (`serializer_bram`, `pe_array`, `precision_ctrl_fsm`, `post_proc_argmax`), zero-DSP MAC baseline ref, self-checking unit + 2,947-sample system testbenches & VCDs | `rtl/*`, `tb/*`, simulation & Yosys DSP=0 logs |
-| **Member 3 (SoC, Timing & Demo)** | Module 5 (`axi_demo_if`), `ps4_bitserial_top`, Vivado block design (PS7 + AXI-DMA + GPIO + custom IP), official Digilent XDC, 100 MHz timing closure, live ZedBoard demo & 7-slide PPT | `vivado/*`, `reports/*`, `docs/*.pptx`, live demo |
+| **Workstream 1: PRIYANRAJ J (`CCE25020`) — ML & PS Software** | Dataset prep, float + power-of-two QAT (`W8A8` / `W4A4`), exact bit-serial Python reference, `sw/model_data.h`, bare-metal C driver + ARM C baseline + UART UI | `golden/*`, `sw/*`, PL-vs-ARM benchmark plots |
+| **Workstream 2: MAHADEVAN MS (`CCE25004`) — RTL 1–4 & Verification** | Modules 1–4 (`serializer_bram`, `pe_array`, `precision_ctrl_fsm`, `post_proc_argmax`), zero-DSP MAC baseline ref, self-checking unit + 2,947-sample system testbenches & VCDs | `rtl/*`, `tb/*`, simulation & Yosys DSP=0 logs |
+| **Workstream 3: Joint (`CCE25020` + `CCE25004`) — Mod 5, Vivado SoC & Demo** | Module 5 (`axi_demo_if`), `ps4_bitserial_top`, Vivado block design (PS7 + AXI-DMA + GPIO + custom IP), official Digilent XDC, 100 MHz timing closure, live ZedBoard demo & PPT decks | `vivado/*`, `reports/*`, `docs/*.pptx`, live demo |
 
 ---
 

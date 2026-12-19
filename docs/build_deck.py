@@ -144,7 +144,7 @@ def main() -> int:
     _add_header(
         s1,
         "PS 4: MAC-Free Bit-Serial Neural Computation Engine",
-        "Zed Rush Hackathon (DREAM, Amrita Chennai) | Digilent ZedBoard (xc7z020clg484-1) @ 100 MHz",
+        "Zed Rush (DREAM, Amrita) | PRIYANRAJ J (CCE25020) & MAHADEVAN MS (CCE25004) | ZedBoard @ 100 MHz",
         1,
     )
     _add_card(

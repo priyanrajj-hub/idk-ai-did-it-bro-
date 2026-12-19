@@ -1,6 +1,7 @@
 # PS–PL Partitioning, Task Split, Risks & Timeline — PS 4 (Rubric C)
 
 **Problem Statement 4:** MAC-Free Bit-Serial Neural Computation Engine  
+**Team:** PRIYANRAJ J (`CCE25020`), MAHADEVAN MS (`CCE25004`) — Team size: 2 members across 3 balanced workstreams  
 **Target Platform:** Digilent ZedBoard (`xc7z020clg484-1`) + Laptop only
 
 ---
@@ -16,13 +17,13 @@ The PS–PL hardware boundary (shown visually by the dashed blue/green boxes in 
 
 ---
 
-## 2. Three-Person Balanced Task Split Across All Reviews
+## 2. Three-Workstream Balanced Task Split (`PRIYANRAJ J — CCE25020`, `MAHADEVAN MS — CCE25004`)
 
-| Workstream / Owner | Now -> 1:30 PM (Review 1: 15%) | 1:30 PM -> 10:00 PM (Review 2: 25%) | 10:00 PM -> 9:00 AM (Review 3: 60%) |
+| Workstream & Owner | Now -> 1:30 PM (Review 1: 15%) | 1:30 PM -> 10:00 PM (Review 2: 25%) | 10:00 PM -> 9:00 AM (Review 3: 60%) |
 |---|---|---|---|
-| **Member 1 — Golden Model, Quantization & PS Software (`golden/`, `sw/`)** | **DONE:** UCI HAR download/split (`dataset.py`), float32 + power-of-two QAT (`W8A8` 94.88%, `W4A4` 95.22%), exact integer bit-serial ref, `26b` acc proof, `.mem`/`.coe` + 256+ vectors, `sw/model_data.h`, `pytest` suite (`test_golden.py`). | **DONE ahead of schedule:** Bare-metal `sw/main.c` DMA/AXI4-Lite driver + unaccelerated C baseline + Vitis 2026.1 ELF build (`sw/build/ps4_demo_app.elf`). | Hardware-in-the-loop UART capture (`sw/uart_capture.py`) on ZedBoard + live PL vs. ARM speedup table + Q&A support on quantization. |
-| **Member 2 — RTL Modules 1–3 & Core Verification (`rtl/`, `tb/`)** | **DONE:** `bit_serial_serializer_bram.v` (Mod 1 complete + unit TB PASS with AXI-Stream stalls), architecture diagram & bit-width spec (`docs/ARCHITECTURE.md`). | **DONE ahead of schedule:** Mod 2 (`bit_serial_pe_array`), Mod 3 (`precision_ctrl_fsm`), `mac_baseline_ref` + all 5 unit TBs + 2,947-sample x 2-mode Verilator verification (`0 mismatches`) + Yosys `DSP=0`. | Support final hardware board bring-up, VCD waveform polish (`docs/waveforms/*.png`), and trade-off analysis slides. |
-| **Member 3 — RTL Modules 4–5, Vivado SoC & Demo (`rtl/`, `vivado/`, `docs/`)** | **DONE:** Top-level hierarchy (`ps4_bitserial_top`), starter/full Vivado `xc7z020clg484-1` project (`ps4_zedboard.xpr`) synthesized with `0 DSP48E1` & `0 Latches`, Review 1 pack (`docs/review1/`). | **DONE ahead of schedule:** Mod 4 (`post_proc_argmax`), Mod 5 (`axi_demo_if`), custom IP packaged in Zynq7 BD + official Digilent `Zedboard-Master.xdc`, `WNS = +0.439 ns @ 100 MHz`, bitstream + XSA + OOC MAC benchmarks. | Load `.bit` + `.elf` onto physical ZedBoard, verify `SW0`/`BTNC`/`BTNU`/`LD[7:0]` live judge demo, update final 7-slide PPT with live ARM speedup (`docs/PS4_BitSerial_ZedRush_Final.pptx`). |
+| **WS 1 (`PRIYANRAJ J — CCE25020`): Golden Model, Quantization & PS Software (`golden/`, `sw/`)** | **DONE:** UCI HAR download/split (`dataset.py`), float32 + power-of-two QAT (`W8A8` 94.88%, `W4A4` 95.22%), exact integer bit-serial ref, `26b` acc proof, `.mem`/`.coe` + 256+ vectors, `sw/model_data.h`, `pytest` suite (`test_golden.py`). | **DONE ahead of schedule:** Bare-metal `sw/main.c` DMA/AXI4-Lite driver + unaccelerated C baseline + Vitis 2026.1 ELF build (`sw/build/ps4_demo_app.elf`). | Hardware-in-the-loop UART capture (`sw/uart_capture.py`) on ZedBoard + live PL vs. ARM speedup table + Q&A support on quantization. |
+| **WS 2 (`MAHADEVAN MS — CCE25004`): RTL Modules 1–3 & Core Verification (`rtl/`, `tb/`)** | **DONE:** `bit_serial_serializer_bram.v` (Mod 1 complete + unit TB PASS with AXI-Stream stalls), architecture diagram & bit-width spec (`docs/ARCHITECTURE.md`). | **DONE ahead of schedule:** Mod 2 (`bit_serial_pe_array`), Mod 3 (`precision_ctrl_fsm`), `mac_baseline_ref` + all 5 unit TBs + 2,947-sample x 2-mode Verilator verification (`0 mismatches`) + Yosys `DSP=0`. | Support final hardware board bring-up, VCD waveform polish (`docs/waveforms/*.png`), and trade-off analysis slides. |
+| **WS 3 (Joint `CCE25020` + `CCE25004`): RTL Modules 4–5, Vivado SoC & Demo (`rtl/`, `vivado/`, `docs/`)** | **DONE:** Top-level hierarchy (`ps4_bitserial_top`), starter/full Vivado `xc7z020clg484-1` project (`ps4_zedboard.xpr`) synthesized with `0 DSP48E1` & `0 Latches`, Review 1 pack (`docs/review1/`). | **DONE ahead of schedule:** Mod 4 (`post_proc_argmax`), Mod 5 (`axi_demo_if`), custom IP packaged in Zynq7 BD + official Digilent `Zedboard-Master.xdc`, `WNS = +0.439 ns @ 100 MHz`, bitstream + XSA + OOC MAC benchmarks. | Load `.bit` + `.elf` onto physical ZedBoard, verify `SW0`/`BTNC`/`BTNU`/`LD[7:0]` live judge demo, update final 7-slide PPT with live ARM speedup (`docs/PS4_BitSerial_ZedRush_Final.pptx`). |
 
 ---
 
