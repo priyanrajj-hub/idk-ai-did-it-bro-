@@ -848,7 +848,8 @@
 
 <script>
 let OVERVIEW = null, METRICS = null, LAST_INFER = null, SW0_MODE = "both", STREAM_TIMER = null;
-let LAST_BOARD_PARITY = null, GLOSSARY_DATA = null, GLOSSARY_LOADED = false;
+let LAST_BOARD_PARITY = null, LAST_BOARD_OBJ = null, GLOSSARY_DATA = null, GLOSSARY_LOADED = false;
+let _boardSyncBusy = false;
 let wsPort = null, wsReader = null, wsWriter = null, wsPipeInDone = null, wsPipeOutDone = null, wsBuf = "", wsWaiters = [];
 
 const NICE_LABEL = {
@@ -975,7 +976,7 @@ async function btnPress(btn) {
   if (btn === 'BTNR') { if (wsWriter) await wsSend(`sweep ${SW0_MODE==='4b'?0:1}`); else { showTab('batch'); document.getElementById('benchN').value='300'; runBenchmarkUI(); } }
 }
 
-async function runInfer() {
+async function runInfer(skipUartTx = false) {
   const idx = Math.max(0, Math.min(2946, Number(document.getElementById('sampleIdx').value||0)));
   const noiseStd = Number(document.getElementById('noiseSlider').value||0);
   const tf = Number(document.getElementById('traceFeat').value||0);
@@ -986,7 +987,7 @@ async function runInfer() {
     body:JSON.stringify({ idx, mode:SW0_MODE, noise_std:noiseStd, trace_feature:tf, trace_neuron:tn })
   }).then(r => r.json());
   LAST_INFER = d;
-  if (backend === 'webserial' && wsWriter) {
+  if (!skipUartTx && backend === 'webserial' && wsWriter) {
     try {
       if (noiseStd === 0 && idx < 300) {
         if (SW0_MODE !== 'both') await wsSend(`set mode ${SW0_MODE==='4b'?0:1}`);
@@ -999,7 +1000,7 @@ async function runInfer() {
       await wsDisconnect('Serial write error; fell back to Cloud Bit-Exact Engine');
     }
   }
-  renderInference(d, backend === 'webserial' && wsWriter ? 'ZedBoard' : 'Cloud');
+  renderInference(d, (backend === 'webserial' && wsWriter) || skipUartTx ? 'ZedBoard' : 'Cloud');
 }
 
 function renderInference(d, src = 'Cloud') {
@@ -1057,13 +1058,16 @@ function renderInference(d, src = 'Cloud') {
     mb.className = 'panel-sub';
   }
 
-  const leds = p.leds || 0xD0;
+  const liveLeds = (src === 'ZedBoard' && LAST_BOARD_OBJ && typeof LAST_BOARD_OBJ.leds === 'number') ? LAST_BOARD_OBJ.leds : (p.leds || 0xD0);
+  const leds = liveLeds;
   const labels = [['LD7','0DSP'],['LD6','DONE'],['LD5','BUSY'],['LD4','OK'],['LD3','M8'],['LD2','C2'],['LD1','C1'],['LD0','C0']];
   document.getElementById('ledsBank').innerHTML = labels.map(([nm, fn], idx) => {
     const bit = 7 - idx, on = (leds >> bit) & 1;
     const cls = on ? (bit === 7 || bit === 4 ? 'em' : 'am') : '';
     return `<div class="led-slot"><div class="led-dome ${cls}"></div><div class="led-txt">${nm}</div><div class="led-fn">${fn}</div></div>`;
   }).join('');
+
+  const bRegs = (src === 'ZedBoard' && LAST_BOARD_OBJ && LAST_BOARD_OBJ.regs) ? LAST_BOARD_OBJ.regs : null;
 
   const dspFlag = METRICS?.gates?.dsp48_used === 0 ? 1 : (p.dsp0 ?? 0);
   const peCnt = METRICS?.cycles?.pe_count ?? 'pending';
@@ -1092,12 +1096,12 @@ function renderInference(d, src = 'Cloud') {
   const cfgDesc = `${cfgHex} ([9:0]=rx_byte_cnt=${rxByteCnt}${hasShifts ? `, shifts 8b:${s1_8}/${s2_8} 4b:${s1_4}/${s2_4}` : ', shifts pending'}; PE=${peCnt}, ACC=${accBits}b from metrics.json)`;
   const regs = [
     ['0x00', 'CTRL', `${ctrlHex} (mode_8b=${activeModeBit}, exp=${expectedLbl})`],
-    ['0x04', 'STATUS', `${statusHex} (MAGIC=0x5053, mode8=${activeModeBit}, sw0=${sw0LiveBit}, DSP0=${dspFlag}, match=${matchBit}, done=1)`],
-    ['0x08', 'PREDICTION', `${predHex} (class=${p.pred_class} ${fmtAct(p.pred_label)})`],
-    ['0x0C', 'CYCLE_CNT', `${p.cycles} cyc (${p.pl_us} us @ 100 MHz)`],
-    ['0x18', 'CYC_4B_LAST', `${c4} cyc (${u4} us)`],
-    ['0x1C', 'CYC_8B_LAST', `${c8} cyc (${u8} us)`],
-    ['0x20', 'CONFIG_META', cfgDesc],
+    ['0x04', 'STATUS', `${bRegs?.status ?? statusHex} (MAGIC=0x5053, mode8=${activeModeBit}, sw0=${sw0LiveBit}, DSP0=${dspFlag}, match=${matchBit}, done=1)`],
+    ['0x08', 'PREDICTION', `${bRegs?.prediction ?? predHex} (class=${p.pred_class} ${fmtAct(p.pred_label)})`],
+    ['0x0C', 'CYCLE_CNT', `${bRegs?.cycle_cnt ?? p.cycles} cyc (${p.pl_us} us @ 100 MHz)`],
+    ['0x18', 'CYC_4B_LAST', `${bRegs?.cyc4 ?? c4} cyc (${u4} us)`],
+    ['0x1C', 'CYC_8B_LAST', `${bRegs?.cyc8 ?? c8} cyc (${u8} us)`],
+    ['0x20', 'CONFIG_META', `${bRegs?.config ? bRegs.config + ' · ' : ''}${cfgDesc}`],
   ];
   document.getElementById('axiRegBody').innerHTML = regs.map(([o, n, v]) =>
     `<tr><td class="code">${o}</td><td class="code" style="color:var(--text);">${n}</td><td class="code">${v}</td></tr>`
@@ -1270,9 +1274,45 @@ function appendUartLog(line) {
   box.scrollTop = box.scrollHeight;
 }
 
+async function syncUiFromBoardEvent(obj) {
+  if (_boardSyncBusy || !obj) return;
+  const cmd = String(obj.cmd || '');
+  const boardInitiated = ['SW0', 'GPIO_SW', 'BTNL', 'BTNU', 'BTND'].includes(cmd);
+  if (typeof obj.sw0 === 'number' && ['status', 'set_mode', 'regs'].includes(cmd)) {
+    SW0_MODE = obj.sw0 ? '8b' : '4b';
+    document.getElementById('sw0ModeSel').value = SW0_MODE;
+    if (typeof obj.sw_hi === 'number') {
+      const idx = Math.min(2946, obj.sw_hi * 2);
+      document.getElementById('sampleIdx').value = idx;
+      renderDipSwitches(idx, SW0_MODE);
+    } else {
+      renderDipSwitches(Number(document.getElementById('sampleIdx').value || 0), SW0_MODE);
+    }
+    return;
+  }
+  if (!boardInitiated) return;
+  if (Number.isFinite(Number(obj.idx)) && obj.idx >= 0 && obj.idx < 2947) {
+    document.getElementById('sampleIdx').value = Number(obj.idx);
+  }
+  if (obj.cmd === 'BOTH' || (obj.m8 && obj.m4)) {
+    SW0_MODE = 'both';
+  } else if (obj.mode === 0 || obj.mode === 1) {
+    SW0_MODE = obj.mode === 1 ? '8b' : '4b';
+  }
+  document.getElementById('sw0ModeSel').value = SW0_MODE;
+  _boardSyncBusy = true;
+  try {
+    await runInfer(true);
+  } finally {
+    _boardSyncBusy = false;
+  }
+}
+
 function applyBoardTelemetry(obj) {
   if (!obj || typeof obj !== 'object') return;
+  LAST_BOARD_OBJ = obj;
   if (typeof obj.parity === 'boolean') LAST_BOARD_PARITY = obj.parity;
+  syncUiFromBoardEvent(obj);
 
   // Handle nested BOTH payload emitted by sw/main.c (`m8` and `m4` objects)
   if ((obj.m8 && typeof obj.m8 === 'object') || (obj.m4 && typeof obj.m4 === 'object')) {

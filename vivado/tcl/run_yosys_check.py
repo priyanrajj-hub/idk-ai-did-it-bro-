@@ -30,13 +30,28 @@ def _find_yosys() -> str:
     native = shutil.which("yosys")
     if native:
         return native
+    win_oss = Path.home() / ".gemini" / "antigravity" / "tools" / "oss-cad-suite" / "bin" / "yosys.exe"
+    if win_oss.is_file():
+        return str(win_oss)
     raise FileNotFoundError(
         "Yosys executable not found on PATH. Install yosys or set YOSYS_EXE to its full path."
     )
 
 
+def _yosys_env(exe: str) -> dict[str, str]:
+    env = os.environ.copy()
+    exe_path = Path(exe).resolve()
+    oss_root = exe_path.parent.parent
+    if (oss_root / "share" / "yosys").is_dir():
+        env.setdefault("YOSYSHQ_ROOT", f"{oss_root}{os.sep}")
+    extra_dirs = [str(d) for d in (oss_root / "lib", oss_root / "bin") if d.is_dir()]
+    if extra_dirs:
+        env["PATH"] = os.pathsep.join(extra_dirs + [env.get("PATH", "")])
+    return env
+
+
 def _get_yosys_version(exe: str) -> tuple[str, str]:
-    proc = subprocess.run([exe, "-V"], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
+    proc = subprocess.run([exe, "-V"], env=_yosys_env(exe), stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
     full = (proc.stdout.strip().splitlines() or ["unknown"])[0]
     m = re.match(r"^(Yosys\s+[^\s(]+)", full)
     short = m.group(1) if m else full
@@ -46,15 +61,10 @@ def _get_yosys_version(exe: str) -> tuple[str, str]:
 def _run_yosys(exe: str, script_text: str, work_dir: Path) -> str:
     ys_file = work_dir / "yosys_tmp.ys"
     ys_file.write_text(script_text, encoding="utf-8")
-    env = os.environ.copy()
-    exe_path = Path(exe).resolve()
-    oss_root = exe_path.parent.parent
-    if (oss_root / "share" / "yosys").is_dir():
-        env.setdefault("YOSYSHQ_ROOT", f"{oss_root}{os.sep}")
     proc = subprocess.run(
         [exe, "-s", str(ys_file)],
         cwd=str(work_dir),
-        env=env,
+        env=_yosys_env(exe),
         stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
