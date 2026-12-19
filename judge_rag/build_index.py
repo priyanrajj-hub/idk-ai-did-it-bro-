@@ -98,6 +98,7 @@ def collect_target_files() -> list[tuple[str, str]]:
         entries.append((norm, title))
 
     # 1. Canonical numbered docs (docs/00_START_HERE.md .. docs/10_HARDWARE_BRINGUP.md)
+    # Note: Root-level 00_..13_*.md mirror these same facts for GitHub browsing; skip indexing duplicates to keep TF-IDF sharp.
     for fp in sorted((ROOT / "docs").glob("*.md")):
         if re.match(r"^(0[0-9]|10)_.*\.md$", fp.name):
             rel = f"docs/{fp.name}"

@@ -70,6 +70,8 @@ def _allowed_number_tokens() -> set[str]:
 
 def _scan_active_markdowns() -> list[Path]:
     files: list[Path] = [ROOT / "README.md", ROOT / "START_HERE.md"]
+    for p in sorted(ROOT.glob("[0-9][0-9]_*.md")):
+        files.append(p)
     for p in sorted((ROOT / "docs").glob("*.md")):
         files.append(p)
     for p in sorted((ROOT / "proofs").glob("*.md")):
