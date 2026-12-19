@@ -1,5 +1,7 @@
 # 00 · Start Here — Judge Navigation Guide
 
+![DSP48E1 Zero](https://img.shields.io/badge/DSP48E1-0%20%2F%20220-10b981?style=flat-square) ![Timing WNS](https://img.shields.io/badge/WNS-%2B1.413%20ns%20%40%20100%20MHz-10b981?style=flat-square) ![Verilator Parity](https://img.shields.io/badge/2%2C947x2%20Parity-0%20Mismatches-10b981?style=flat-square) ![Accuracy](https://img.shields.io/badge/W8A8%2094.88%25%20%7C%20W4A4%2095.22%25-0ea5e9?style=flat-square)
+
 **Project:** Problem Statement 4 — **MAC-Free Bit-Serial Neural Computation Engine**  
 **Platform:** Digilent ZedBoard (`Zynq-7000 XC7Z020-CLG484-1`, `100 MHz` PL clock)  
 **Team:** **PRIYANRAJ J** (`CCE25020`), **MAHADEVAN MS** (`CCE25004`) — Team *"IDK AI DID IT BRO"*  
@@ -7,6 +9,10 @@
 **Live Dashboard (Vercel):** https://ps4-judge-rag.vercel.app  
 **Full 17-Page IEEE-Style Paper:** [PS4_ZedRush_Final_Report.pdf](PS4_ZedRush_Final_Report.pdf)  
 **Final 7-Slide Presentation:** [docs/PS4_BitSerial_ZedRush_Final.pptx](docs/PS4_BitSerial_ZedRush_Final.pptx)
+
+| Physical ZedBoard (`POWER` + Blue `DONE` + `LD[7:0]`) | Live Vercel Hologram & ZedBoard PL Lock |
+| :---: | :---: |
+| ![ZedBoard Live Hardware Close-Up](docs/board_evidence/11_zedboard_closeup_leds_done_power.jpg) | ![Live Vercel Connected ZedBoard Hologram](docs/board_evidence/13_vercel_live_zedboard_connected_hologram.png) |
 
 > **Click any file below directly from the GitHub homepage to inspect proof for every rubric item:**
 

@@ -29,4 +29,6 @@ Generated automatically on `2026-12-19 21:57:15` from measured artifacts (`tools
 | **Vivado `xsim` Mode Transition** | ![Vivado xsim Mode Transition](../docs/waveforms/vivado_xsim_zoom_transition.png) | Cycle-accurate `8b` (`19,106` cyc) -> `4b` (`9,874` cyc) transition |
 | **ZedBoard Live Close-Up** | ![ZedBoard Close-Up LEDs](../docs/board_evidence/11_zedboard_closeup_leds_done_power.jpg) | `POWER` + blue `DONE` + `LD7=1` (`0 DSP48`) + status LEDs lit on bench |
 | **Live WebSerial (`COM14`)** | ![WebSerial Live COM14](../docs/board_evidence/10_webserial_live_connected_com14.jpg) | Deployed Vercel UI streaming live registers & predictions over `COM14` |
+| **Vercel Hologram & Staircase** | ![Vercel Connected Staircase Hologram](../docs/board_evidence/13_vercel_live_zedboard_connected_hologram.png) | Emerald ZedBoard Silicon Lock + `Walking Upstairs` staircase Hologram |
+| **Confidence Math & Terminal** | ![Confidence Math and Terminal](../docs/board_evidence/14_vercel_live_confidence_math_terminal.png) | Temperature + Laplace no-`100%` calibration breakdown & `ttyPS0` terminal |
 
