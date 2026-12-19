@@ -53,4 +53,22 @@ Physical ZedBoard (`CH0A11217`, `xc7z020clg484-1` @ `100 MHz`) running **`releas
 |---|---|
 | ![UART GPIO_SW JSON stream](docs/board_evidence/07_uart_gpio_sw_json_stream.png) | ![Live WebSerial dashboard connected to COM14](docs/board_evidence/10_webserial_live_connected_com14.jpg) |
 
-Raw v1 capture file: [`docs/board_evidence/hil_v1_raw_uncalibrated.json`](docs/board_evidence/hil_v1_raw_uncalibrated.json) · Full inventory: [`docs/board_evidence/README.md`](docs/board_evidence/README.md) · All 6 class dashboard screenshots appear in Figures 8–13 of [`PS4_ZedRush_Final_Report.pdf`](PS4_ZedRush_Final_Report.pdf).
+Raw v1 capture file: [`docs/board_evidence/hil_v1_raw_uncalibrated.json`](docs/board_evidence/hil_v1_raw_uncalibrated.json) · Full inventory: [`docs/board_evidence/README.md`](docs/board_evidence/README.md).
+
+---
+
+## 5. All 6 Activity Classes Verified Live on ZedBoard (`COM14`, Figures 8–13 of Paper)
+
+*(Note: these live `COM14` captures were recorded against the earlier deployed Vercel frontend before `metrics.json` unification; current `main` loads `WNS +1.413 ns` directly from `reports/summary.json`, and the `AXI-DMA` tile reflects the firmware timer divider bug noted in [10_LIMITATIONS_AND_HONEST_TRADEOFFS.md](10_LIMITATIONS_AND_HONEST_TRADEOFFS.md). All PL register predictions and `9,874` / `19,106` cycle counters are exact hardware readings.)*
+
+| Capture 1 · **Standing (`4`)** · `SW[7:1]=0` (`#000`), `SW0=0` (`9,874` cyc) | Capture 2 · **Walking Downstairs (`2`)** · `SW7 UP` (`#128`), `SW0=0` (`9,874` cyc) |
+|---|---|
+| ![Standing 4-bit live capture](docs/board_evidence/capture_01_standing_4b_9874cyc.png) | ![Walking Downstairs 4-bit live capture](docs/board_evidence/capture_02_walking_downstairs_4b_9874cyc.png) |
+
+| Capture 3 · **Laying (`5`)** · `SW6 UP` (`#064`), `SW0=0` (`9,874` cyc) | Capture 4 · **Walking Upstairs (`1`)** · `SW7+SW4 UP` (`#144`), `SW0=1` (`19,106` cyc) |
+|---|---|
+| ![Laying 4-bit live capture](docs/board_evidence/capture_03_laying_4b_9874cyc.png) | ![Walking Upstairs 8-bit live capture](docs/board_evidence/capture_04_walking_upstairs_8b_19106cyc.png) |
+
+| Capture 5 · **Sitting (`3`)** · `SW5 UP` (`#032`), `SW0=1` (`19,106` cyc) | Capture 6 · **Walking (`0`)** · `SW6+SW4 UP` (`#080`), `SW0=0` (`9,874` cyc) |
+|---|---|
+| ![Sitting 8-bit live capture](docs/board_evidence/capture_05_sitting_8b_19106cyc.png) | ![Walking 4-bit live capture](docs/board_evidence/capture_06_walking_4b_9874cyc.png) |
