@@ -1,0 +1,47 @@
+# Physical ZedBoard Hardware Evidence (`docs/board_evidence/`)
+
+**Target Hardware:** Digilent ZedBoard (`xc7z020clg484-1` @ `100 MHz` PL clock) + Laptop USB (`J14` UART / `J17` PROG / `J12` SD)  
+**Platform Compliance:** ZedBoard + laptop only — zero external sensors, cameras, Pmods, FMC cards, or second boards.
+
+---
+
+## 1. Required Hardware Evidence Checklist
+
+| Item | Requirement | Status | Artifact(s) in Repository |
+|---|---|---|---|
+| **1. Board Photo with LEDs Lit** | Show powered ZedBoard with green `LD13 POWER`, blue `LD12 DONE`, and user red `LD[7:0]` LEDs glowing (`LD7 = 0-DSP48`) | **CAPTURED** | [05_zedboard_powered_done_leds_lit.jpg](05_zedboard_powered_done_leds_lit.jpg) (plus setup photos `01`–`04`) |
+| **2. UART Console Screenshot (`115200 8N1`)** | Capture `J14` UART `@JSON` telemetry showing bit-exact inference & `SW0` 4b/8b switching (`9,874` vs `19,106` cycles) | **CAPTURED** | [06_hil_50vectors_300sweep_pass.png](06_hil_50vectors_300sweep_pass.png), [07_uart_gpio_sw_json_stream.png](07_uart_gpio_sw_json_stream.png), [08_uart_sw0_4b_vs_8b_toggle.png](08_uart_sw0_4b_vs_8b_toggle.png) |
+| **3. 30-Second Video Flipping `SW0`** | Live camera video showing physical `SW0` & `SW[7:1]` toggle changing `8-bit` (`19,106` cyc) <-> `4-bit` (`9,874` cyc) on the web UI & board LEDs without reset | **CAPTURED** | [demo_sw0_live_toggle.mp4](demo_sw0_live_toggle.mp4) (`7.33 MB` MP4) |
+| **4. Calibrated `reports/hil.json`** | Automated `python tools/hil_test.py --port COMx --samples 50` output after Global Timer fix | **CAPTURED (raw v1) / RE-CAPTURE AFTER GTIMER FIX** | [hil_v1_raw_uncalibrated.json](hil_v1_raw_uncalibrated.json) (`50/50` bit-exact PL predictions, `0 DSP48`, `19,106`/`9,874` PL cycles; see honest timer note below) |
+
+---
+
+## 2. File Inventory & Verification Notes
+
+| File | Captured / Verified Content |
+|---|---|
+| [01_zedboard_overview_unpowered.jpg](01_zedboard_overview_unpowered.jpg) | Top view of Digilent ZedBoard (`CH0A11217`, `XC7Z020` under heatsink, `SW[7:0]`, `BTN[4:0]`, `LD[7:0]`). |
+| [02_zedboard_switches_buttons_vadj.jpg](02_zedboard_switches_buttons_vadj.jpg) | Close-up showing `VADJ SELECT` (`J18`) jumper at `1V8` (required for `LVCMOS18` bank 35 switches/buttons) and pin labels `SW0 (F22)`..`SW7 (M15)`, `LD0..LD7`. |
+| [03_zedboard_mio_jumpers_j17_prog.jpg](03_zedboard_mio_jumpers_j17_prog.jpg) | Top-right `MIO2..MIO6` (`JP7..JP11`) jumper bank, `12V` barrel power (`J20`), and `J17 PROG` micro-USB wiring. |
+| [04_zedboard_laptop_bench_wiring.jpg](04_zedboard_laptop_bench_wiring.jpg) | Bench setup connecting ZedBoard to laptop USB port with `BOOT.BIN` SD boot configured (`MIO4/5 = 3V3`, `MIO2/3/6 = GND`). |
+| [05_zedboard_powered_done_leds_lit.jpg](05_zedboard_powered_done_leds_lit.jpg) | Live running ZedBoard: green `POWER` (`LD13`), blue `DONE` (`LD12`), USB-UART `J14` cable connected, and glowing user red LEDs (`LD7`, `LD6`, `LD4`, `LD1`, `LD0`). |
+| [06_hil_50vectors_300sweep_pass.png](06_hil_50vectors_300sweep_pass.png) | PowerShell capture of `python tools/hil_test.py --samples 50` on `COM14`: `PASS [HIL]: 50/50 vectors bit-exact + infer_features + 300-sweep OK`. |
+| [07_uart_gpio_sw_json_stream.png](07_uart_gpio_sw_json_stream.png) | Real USB-UART `@JSON GPIO_SW` packets streaming live on `SW[7:1]` vector selection changes (`4b`, `9874` cycles, `parity: true`). |
+| [08_uart_sw0_4b_vs_8b_toggle.png](08_uart_sw0_4b_vs_8b_toggle.png) | Real USB-UART capture of `>>> SW0 flipped -> 4-bit (W4A4) mode! Sample #000 | True=STANDING | PL=STANDING | Cycles=9874 | Last4b=9874 Last8b=19106 | 0-DSP=1`. |
+| [09_webserial_port_picker_com14.png](09_webserial_port_picker_com14.png) | Chrome WebSerial port picker on `https://ps4-judge-rag.vercel.app` detecting `Cypress-USB2UART-Ver1.0G (COM14)`. |
+| [10_webserial_live_connected_com14.jpg](10_webserial_live_connected_com14.jpg) | Live WebSerial session connected to `COM14` displaying live PL cycles (`9874 cyc`) and ARM Global Timer metrics. |
+| [demo_sw0_live_toggle.mp4](demo_sw0_live_toggle.mp4) | Video demonstration toggling physical switches `SW[7:0]` on the powered ZedBoard and observing live LED + UART + WebSerial cycle updates (`9,874` vs `19,106`). |
+| [hil_v1_raw_uncalibrated.json](hil_v1_raw_uncalibrated.json) | Raw `v1` JSON captured at `18:46:47` on `COM14` (`50/50` bit-exact PL predictions, `0` mismatches, `0` DSP48). **Honest audit note:** Vitis 2026.1's `xiltimer` expanded `COUNTS_PER_SECOND` (`XSLEEPTIMER_FREQ`) to `1,333,333,374` (`4x` larger than the actual `333.33 MHz` Cortex-A9 Global Timer clock), making raw `dma_pl_us` (`49.1 us`) and `arm_us` (`58.1 us`) `4x` too small while the PL hardware cycle counters (`19,106` & `9,874`) remained exact (`191.06 us` & `98.74 us`). We fixed `sw/main.c` to use explicit `PS4_GTIMER_HZ = (XPAR_CPU_CORE_CLOCK_FREQ_HZ / 2U)` so re-running `tools/hil_test.py` writes fully calibrated `reports/hil.json`. |
+
+---
+
+## 3. Re-Capture Command (Once Reflashed with Calibrated `BOOT.BIN` / `v2`)
+
+1. Copy updated `release/BOOT.BIN` onto the FAT32 microSD card (or run `python sw/deploy_zedboard.py` over `J17 PROG`).
+2. Plug USB into `J14 UART`, close any blocking serial terminal, and run:
+   ```powershell
+   cd "C:\Users\PRIYANRAJ J\.gemini\antigravity\scratch\ps4-bitserial"
+   python tools/hil_test.py --samples 50
+   make site-data test-site report
+   ```
+3. Commit `reports/hil.json` and any new board screenshot into `docs/board_evidence/`.
