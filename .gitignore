@@ -8,6 +8,7 @@ golden/data/
 tb/build/
 *.vvp
 *.vcd
+*.wdb
 !docs/waveforms/*.vcd
 sim_build/
 obj_dir/

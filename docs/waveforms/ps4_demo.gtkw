@@ -1,0 +1,61 @@
+[*]
+[*] GTKWave Save File — PS 4: MAC-Free Bit-Serial Neural Computation Engine
+[*] Open via: gtkwave docs/waveforms/ps4_system_demo.vcd docs/waveforms/ps4_demo.gtkw
+[*]
+[dumpfile_mtime] "Sat Dec 19 12:30:00 2026"
+[timestart] 0
+[size] 1600 900
+[pos] -1 -1
+*-25.500000 0 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[sst_width] 240
+[signals_width] 260
+[sst_expanded] 1
+@800200
+-Clock & Precision Control (SW0)
+@28
+tb_ps4_system.dut.clk
+tb_ps4_system.dut.rst_n
+tb_ps4_system.dut.sw0
+tb_ps4_system.dut.u_ctrl_fsm.active_mode
+@1001200
+-group_end
+@800200
+-AXI4-Stream Input Load (Module 1)
+@28
+tb_ps4_system.dut.s_axis_tvalid
+tb_ps4_system.dut.s_axis_tready
+tb_ps4_system.dut.s_axis_tlast
+@22
+tb_ps4_system.dut.s_axis_tdata[31:0]
+tb_ps4_system.dut.u_serializer_bram.rx_byte_cnt[9:0]
+@28
+tb_ps4_system.dut.u_serializer_bram.rx_done
+@1001200
+-group_end
+@800200
+-Bit-Serial Controller & PE Array (Modules 2 & 3)
+@28
+tb_ps4_system.dut.u_ctrl_fsm.busy
+tb_ps4_system.dut.u_ctrl_fsm.layer_sel
+tb_ps4_system.dut.u_ctrl_fsm.tile_idx[1:0]
+tb_ps4_system.dut.u_ctrl_fsm.pe_en
+tb_ps4_system.dut.u_ctrl_fsm.plane_idx[2:0]
+tb_ps4_system.dut.u_ctrl_fsm.sign_plane
+tb_ps4_system.dut.u_serializer_bram.x_bit_out
+@22
+tb_ps4_system.dut.u_serializer_bram.w_vec_out[127:0]
+@1001200
+-group_end
+@800200
+-Post-Proc, ArgMax & Live Telemetry (Modules 4 & 5)
+@28
+tb_ps4_system.dut.u_ctrl_fsm.done_pulse
+@24
+tb_ps4_system.dut.u_post_proc.pred_class[2:0]
+tb_ps4_system.dut.u_ctrl_fsm.cycle_count[31:0]
+@22
+tb_ps4_system.dut.u_axi_demo_if.leds[7:0]
+@1001200
+-group_end
+[pattern_trace] 1
+[pattern_trace] 0

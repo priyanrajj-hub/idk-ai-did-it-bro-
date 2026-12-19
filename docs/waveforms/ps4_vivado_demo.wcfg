@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wave_config>
+   <wave_state>
+   </wave_state>
+   <db_ref_list>
+      <db_ref path="C:/Users/PRIYANRAJ J/.gemini/antigravity/scratch/ps4-bitserial/docs/waveforms/ps4_vivado_demo.wdb" id="1">
+         <top_modules>
+            <top_module name="tb_ps4_system" />
+         </top_modules>
+      </db_ref>
+   </db_ref_list>
+   <zoom_setting>
+   </zoom_setting>
+   <column_width_setting>
+   </column_width_setting>
+   <WVObjectSize size="4" />
+   <wvobject fp_name="group1" type="group">
+      <obj_property name="label">1_Clock_and_SW0</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject fp_name="/tb_ps4_system/dut/clk" type="logic">
+         <obj_property name="ElementShortName">clk</obj_property>
+         <obj_property name="ObjectShortName">clk</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_ps4_system/dut/rst_n" type="logic">
+         <obj_property name="ElementShortName">rst_n</obj_property>
+         <obj_property name="ObjectShortName">rst_n</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_ps4_system/dut/sw0" type="logic">
+         <obj_property name="ElementShortName">sw0</obj_property>
+         <obj_property name="ObjectShortName">sw0</obj_property>
+         <obj_property name="CustomSignalColor">#38BDF8</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_ps4_system/dut/u_ctrl_fsm/active_mode" type="logic">
+         <obj_property name="ElementShortName">active_mode</obj_property>
+         <obj_property name="ObjectShortName">active_mode</obj_property>
+         <obj_property name="CustomSignalColor">#60A5FA</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group6" type="group">
+      <obj_property name="label">2_AXI_Stream_Serializer</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject fp_name="/tb_ps4_system/dut/s_axis_tvalid" type="logic">
+         <obj_property name="ElementShortName">s_axis_tvalid</obj_property>
+         <obj_property name="ObjectShortName">s_axis_tvalid</obj_property>
+         <obj_property name="CustomSignalColor">#34D399</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_ps4_system/dut/s_axis_tready" type="logic">
+         <obj_property name="ElementShortName">s_axis_tready</obj_property>
+         <obj_property name="ObjectShortName">s_axis_tready</obj_property>
+         <obj_property name="CustomSignalColor">#FBBF24</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_ps4_system/dut/s_axis_tlast" type="logic">
+         <obj_property name="ElementShortName">s_axis_tlast</obj_property>
+         <obj_property name="ObjectShortName">s_axis_tlast</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_ps4_system/dut/s_axis_tdata" type="array">
+         <obj_property name="ElementShortName">s_axis_tdata[31:0]</obj_property>
+         <obj_property name="ObjectShortName">s_axis_tdata[31:0]</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_ps4_system/dut/u_serializer_bram/rx_byte_cnt" type="array">
+         <obj_property name="ElementShortName">rx_byte_cnt[9:0]</obj_property>
+         <obj_property name="ObjectShortName">rx_byte_cnt[9:0]</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_ps4_system/dut/u_serializer_bram/rx_done" type="logic">
+         <obj_property name="ElementShortName">rx_done</obj_property>
+         <obj_property name="ObjectShortName">rx_done</obj_property>
+         <obj_property name="CustomSignalColor">#22D3EE</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group13" type="group">
+      <obj_property name="label">3_BitSerial_FSM_and_PE</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject fp_name="/tb_ps4_system/dut/u_ctrl_fsm/busy" type="logic">
+         <obj_property name="ElementShortName">busy</obj_property>
+         <obj_property name="ObjectShortName">busy</obj_property>
+         <obj_property name="CustomSignalColor">#4ADE80</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_ps4_system/dut/u_ctrl_fsm/layer_sel" type="logic">
+         <obj_property name="ElementShortName">layer_sel</obj_property>
+         <obj_property name="ObjectShortName">layer_sel</obj_property>
+         <obj_property name="CustomSignalColor">#C084FC</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_ps4_system/dut/u_ctrl_fsm/tile_idx" type="array">
+         <obj_property name="ElementShortName">tile_idx[1:0]</obj_property>
+         <obj_property name="ObjectShortName">tile_idx[1:0]</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_ps4_system/dut/u_ctrl_fsm/pe_en" type="logic">
+         <obj_property name="ElementShortName">pe_en</obj_property>
+         <obj_property name="ObjectShortName">pe_en</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_ps4_system/dut/u_ctrl_fsm/plane_idx" type="array">
+         <obj_property name="ElementShortName">plane_idx[2:0]</obj_property>
+         <obj_property name="ObjectShortName">plane_idx[2:0]</obj_property>
+         <obj_property name="CustomSignalColor">#A78BFA</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_ps4_system/dut/u_ctrl_fsm/sign_plane" type="logic">
+         <obj_property name="ElementShortName">sign_plane</obj_property>
+         <obj_property name="ObjectShortName">sign_plane</obj_property>
+         <obj_property name="CustomSignalColor">#F87171</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_ps4_system/dut/u_serializer_bram/x_bit_out" type="logic">
+         <obj_property name="ElementShortName">x_bit_out</obj_property>
+         <obj_property name="ObjectShortName">x_bit_out</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_ps4_system/dut/u_serializer_bram/w_vec_out" type="array">
+         <obj_property name="ElementShortName">w_vec_out[127:0]</obj_property>
+         <obj_property name="ObjectShortName">w_vec_out[127:0]</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="group22" type="group">
+      <obj_property name="label">4_PostProc_ArgMax_Telemetry</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject fp_name="/tb_ps4_system/dut/u_ctrl_fsm/done_pulse" type="logic">
+         <obj_property name="ElementShortName">done_pulse</obj_property>
+         <obj_property name="ObjectShortName">done_pulse</obj_property>
+         <obj_property name="CustomSignalColor">#FB7185</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_ps4_system/dut/u_post_proc/pred_class" type="array">
+         <obj_property name="ElementShortName">pred_class[2:0]</obj_property>
+         <obj_property name="ObjectShortName">pred_class[2:0]</obj_property>
+         <obj_property name="CustomSignalColor">#FACC15</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_ps4_system/dut/u_ctrl_fsm/cycle_count" type="array">
+         <obj_property name="ElementShortName">cycle_count[31:0]</obj_property>
+         <obj_property name="ObjectShortName">cycle_count[31:0]</obj_property>
+         <obj_property name="CustomSignalColor">#2DD4BF</obj_property>
+         <obj_property name="UseCustomSignalColor">true</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject fp_name="/tb_ps4_system/dut/leds" type="array">
+         <obj_property name="ElementShortName">leds[7:0]</obj_property>
+         <obj_property name="ObjectShortName">leds[7:0]</obj_property>
+         <obj_property name="Radix">BINARYRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+</wave_config>
