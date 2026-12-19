@@ -272,49 +272,55 @@ def main() -> int:
         font_pt=9,
     )
 
-    # Slide 5: Early Bring-Up & Risks
+    # Slide 5: Early Bring-Up & Live Vivado Waveforms
     s5 = prs.slides.add_slide(blank)
-    _header(s5, "Early Bring-Up Status, 0-DSP48 Verification & Top Risks", "Rubric D (3 Marks): Vivado 2026.1 Synthesis/Impl + Module 1-5 Verification", 5)
+    _header(s5, "Early Bring-Up Status, 0-DSP48 Verification & Vivado Waveforms", "Rubric D (3 Marks): Vivado 2026.1 Impl (WNS +0.439ns, 0 DSP) + Live xsim Trace", 5)
     _table(
-        s5, 0.45, 1.20, 7.25, 3.25,
+        s5, 0.45, 1.15, 6.20, 3.15,
         [
             ["Bring-Up Check", "Measured Status"],
-            ["Module 1 RTL + Stall TB", "PASS (tb_mod1_serializer_bram -> reports/mod1_sim.log)"],
-            ["All 5 Modules + 2,947x2 Sim", "PASS (0 mismatches in Icarus, Verilator 5.055 & xsim)"],
-            ["Vivado DSP48E1 & Latches", f"{fu.get('DSP48',{}).get('used','pending')} / 220 DSP48 (0.00%) | 0 Latches (dsp_check.txt)"],
-            ["Vivado Timing @ 100 MHz", f"WNS = +{ft.get('wns_ns','pending')} ns (Fmax = {ft.get('fmax_mhz','pending')} MHz)"],
-            ["Vivado Full LUT / FF / BRAM", f"{fu.get('LUT',{}).get('used','pending')} LUT (5.42%) | {fu.get('FF',{}).get('used','pending')} FF | {fu.get('BRAM36',{}).get('used','pending')}/140 BRAM"],
-            ["OOC Bit-Serial vs LUT-MAC", f"{obs.get('util',{}).get('LUT',{}).get('used','pending')} vs {oml.get('util',{}).get('LUT',{}).get('used','pending')} LUTs (2.66x smaller, 3.00x lower dyn W)"],
-            ["On-Board ZedBoard UART Run", "pending (bitstream + ELF built; awaiting hardware run)"],
+            ["Mod 1 RTL + Stall TB", "PASS (tb_mod1_serializer_bram -> mod1_sim.log)"],
+            ["All 5 Mods + 2,947x2", "PASS (0 err: Icarus, Verilator 5.055 & xsim)"],
+            ["Vivado DSP48 & Latches", f"{fu.get('DSP48',{}).get('used','pending')} / 220 DSP48 (0.00%) | 0 Latches"],
+            ["Vivado Timing @ 100MHz", f"WNS = +{ft.get('wns_ns','pending')} ns (Fmax = {ft.get('fmax_mhz','pending')} MHz)"],
+            ["Full SoC LUT / FF / BRAM", f"{fu.get('LUT',{}).get('used','pending')} LUT (5.42%) | {fu.get('FF',{}).get('used','pending')} FF | {fu.get('BRAM36',{}).get('used','pending')}/140 BRAM"],
+            ["OOC Bit-Serial vs MAC", f"{obs.get('util',{}).get('LUT',{}).get('used','pending')} vs {oml.get('util',{}).get('LUT',{}).get('used','pending')} LUTs (2.66x smaller, 3.0x dyn W)"],
+            ["Board ARM-vs-PL UART", "pending (bitstream + ELF ready; awaiting board)"],
         ],
-        font_pt=9.5,
+        font_pt=8.8,
     )
     _card(
-        s5, 7.95, 1.20, 4.95, 3.25,
-        "Top Technical Risks & Mitigations",
+        s5, 0.45, 4.46, 6.20, 2.50,
+        "Risks Mitigated & Artifacts Ready for Judges",
         [
-            "DSP Inference -> Zero '*' + (* use_dsp='no' *) + Tcl abort gate (mitigated: 0 DSP).",
-            "4-bit Accuracy -> QAT STE + per-layer shifts (mitigated: 95.22%).",
-            "AXIS Backpressure -> Byte counter + TREADY stall TBs (mitigated: 0 err).",
-            "100 MHz Timing -> 2-stage post-proc pipeline (mitigated: +0.439 ns).",
-            "ARM DMA Cache -> 64B align + Xil_DCacheFlushRange (verify on board).",
+            "DSP=0 & Timing: No '*', (* use_dsp='no' *), 2-stage post-proc, Tcl gate.",
+            "4b Acc & AXIS Stall: QAT STE (95.22%), TREADY backpressure TB verified.",
+            f"Project: ps4_zedboard.xpr (Yosys: {yos.get('ps4_bitserial_top',{}).get('LUT','pending')} LUTs, 0 DSP48E1).",
+            "Outputs: ps4_system_wrapper.{bit,xsa}, ps4_demo_app.elf (627 KB).",
         ],
         accent=EMERALD,
     )
+
+    xsim_img = DOCS / "waveforms" / "vivado_xsim_zoom_transition.png"
+    if xsim_img.exists():
+        s5.shapes.add_picture(str(xsim_img), Inches(6.85), Inches(1.15), width=Inches(6.02))
     _card(
-        s5, 0.45, 4.68, 12.45, 2.25,
-        "Artifacts Ready for Live Review 1 Inspection",
+        s5, 6.85, 4.92, 6.02, 2.04,
+        "Live Vivado 2026.1 xsim Waveform (3,740–3,950 us)",
         [
-            f"Vivado Project: vivado/project/ps4_zedboard/ps4_zedboard.xpr (Yosys cross-check: {yos.get('ps4_bitserial_top',{}).get('LUT','pending')} LUTs, 0 DSP48E1).",
-            "Generated Hardware & Software: reports/ps4_system_wrapper.bit, reports/ps4_system_wrapper.xsa, sw/build/ps4_demo_app.elf (Vitis 2026.1).",
-            "Next Hardware Step: Program ZedBoard, run UART demo (python sw/uart_capture.py --port COM<X>), and replace 'pending' ARM speedup slots.",
+            "Left (active_mode=1, 8-bit): FC1 tile_idx 2..3 (~45 us/tile, 18,544 cyc).",
+            "Right (active_mode=0, 4-bit): tile_idx 0..3 halves (~22.5 us/tile, 9,312 cyc).",
+            "AXI-Stream load burst (s_axis_tvalid/tready + rx_done) & write_bitstream OK.",
         ],
         accent=BLUE,
     )
 
     out_pptx = OUT_DIR / "review1.pptx"
     prs.save(str(out_pptx))
-    print(f"Generated Review 1 deck: {out_pptx}")
+    dl_dir = ROOT / "REVIEW 1 PPT"
+    dl_dir.mkdir(parents=True, exist_ok=True)
+    (dl_dir / "Review1_PS4_BitSerial.pptx").write_bytes(out_pptx.read_bytes())
+    print(f"Generated Review 1 deck: {out_pptx} (and synced to REVIEW 1 PPT/)")
     return 0
 
 
