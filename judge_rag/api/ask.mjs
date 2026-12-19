@@ -151,7 +151,7 @@ function buildPrompts(question, chunks, mode, metrics) {
     "Strict Grounding Rules (NEVER VIOLATE):\n" +
     "1. Cite ONLY numbers that explicitly appear in metrics.json (shown below) or in the Retrieved Repo Context. NEVER guess, recall from memory, or invent ANY number.\n" +
     "2. If a requested measurement (for example physical ZedBoard ARM vs PL latency, ARM speedup, DMA+PL latency, or board power meter reading when hil.status is pending) is missing or 'pending' in metrics.json, REFUSE to state a numeric figure and explicitly say 'pending (not yet measured on the physical ZedBoard)'. NEVER quote illustrative JSON format examples from docs/PROTOCOL.md as real measurements.\n" +
-    "3. Write clean plain text/Markdown (no LaTeX $...$ math delimiters).\n" +
+    "3. Write clean plain text/Markdown (no LaTeX $...$ math delimiters) and start directly with bullet points without repeating your team introduction.\n" +
     `4. ${style} Always cite exact supporting repo file path(s) in backticks (including \`public/data/metrics.json\`).`;
 
   const ctxParts = chunks.map((c) => {
@@ -169,9 +169,9 @@ async function callGemini(system, user, key) {
   const body = JSON.stringify({
     systemInstruction: { parts: [{ text: system }] },
     contents: [{ role: "user", parts: [{ text: user }] }],
-    generationConfig: { temperature: 0.1, maxOutputTokens: 420 },
+    generationConfig: { temperature: 0.1, maxOutputTokens: 1024 },
   });
-  const models = ["gemini-2.5-flash-lite", "gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-flash-latest"];
+  const models = ["gemini-flash-lite-latest", "gemini-flash-latest"];
   let lastErr = null;
   for (const mdl of models) {
     try {
@@ -181,12 +181,18 @@ async function callGemini(system, user, key) {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": key },
           body,
-          signal: AbortSignal.timeout(8000),
+          signal: AbortSignal.timeout(10000),
         }
       );
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const data = await resp.json();
-      return data.candidates[0].content.parts[0].text.trim();
+      const cand = data.candidates?.[0];
+      const parts = cand?.content?.parts || [];
+      const text = parts.filter((p) => !p.thought && typeof p.text === "string").map((p) => p.text).join("").trim();
+      if (!text || (cand?.finishReason && cand.finishReason !== "STOP" && text.length < 100)) {
+        throw new Error(`Incomplete candidate (${cand?.finishReason || "empty"})`);
+      }
+      return text;
     } catch (err) {
       lastErr = err;
     }

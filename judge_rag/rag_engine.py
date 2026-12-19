@@ -213,7 +213,7 @@ class JudgeRAG:
             "Rules:\n"
             "1. Cite ONLY numbers present in public/data/metrics.json or the Retrieved Context below. Never invent unmeasured values.\n"
             "2. If any metric (e.g. physical ZedBoard ARM latency, ARM speedup, DMA+PL latency, or board power meter reading when hil.status is pending) is 'pending' in metrics.json, REFUSE to state a numeric figure and explicitly report it as 'pending (not yet measured on the physical ZedBoard)'. NEVER quote illustrative JSON format examples from docs/PROTOCOL.md as real measurements.\n"
-            "3. Write clean plain text/Markdown (no LaTeX $...$ math delimiters).\n"
+            "3. Write clean plain text/Markdown (no LaTeX $...$ math delimiters) and start directly with bullets without repeating your team introduction.\n"
             f"4. {style} Always cite exact supporting repo file paths (including `public/data/metrics.json`)."
         )
         ctx_parts = []
@@ -255,14 +255,14 @@ class JudgeRAG:
             data = json.loads(resp.read().decode("utf-8"))
         return data["choices"][0]["message"]["content"].strip()
 
-    def _call_gemini(self, system: str, user: str, key: str, timeout: float = 8.0) -> str:
+    def _call_gemini(self, system: str, user: str, key: str, timeout: float = 10.0) -> str:
         payload = json.dumps({
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": user}]}],
-            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 420},
+            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1024},
         }).encode("utf-8")
         hdrs = {"Content-Type": "application/json", "x-goog-api-key": key}
-        models = ("gemini-2.5-flash-lite", "gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-flash-latest")
+        models = ("gemini-flash-lite-latest", "gemini-flash-latest")
         last_err: Exception | None = None
         for mdl in models:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{mdl}:generateContent"
@@ -270,7 +270,12 @@ class JudgeRAG:
                 req = urllib.request.Request(url, data=payload, headers=hdrs, method="POST")
                 with urllib.request.urlopen(req, timeout=timeout) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
-                return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+                cand = (data.get("candidates") or [{}])[0]
+                parts = cand.get("content", {}).get("parts") or []
+                txt = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+                if not txt or (cand.get("finishReason") not in (None, "STOP") and len(txt) < 100):
+                    raise RuntimeError(f"Incomplete candidate: {cand.get('finishReason')}")
+                return txt
             except Exception as exc:  # noqa: BLE001
                 last_err = exc
         raise RuntimeError(f"Gemini call failed: {last_err}")
