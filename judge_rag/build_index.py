@@ -17,7 +17,20 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_INDEX = Path(__file__).resolve().parent / "kb_index.json"
 
 TARGET_FILES = [
-    # Review 1 & Team Docs
+    # Core Plain-English & Engineering Documentation
+    ("docs/00_START_HERE.md", "Start Here: One-Page Plain-English Overview"),
+    ("docs/01_GLOSSARY_FULL_FORMS.md", "Complete Technical Glossary & Full Forms"),
+    ("docs/02_PROBLEM_STATEMENT_CHECKLIST.md", "PDF PS 4 Rules & Review 1/2/3 Compliance Checklist"),
+    ("docs/03_ARCHITECTURE.md", "5-Module Architecture, Bit-Widths & Cycle Formula"),
+    ("docs/04_HOW_IT_WORKS_SIMPLE.md", "Plain-English Shift-and-Add & 3x11=33 Walkthrough"),
+    ("docs/05_PS_PL_PARTITION.md", "ARM PS vs FPGA PL Partition Table"),
+    ("docs/06_TEAM_PLAN.md", "Team Ownership & Milestone Timeline"),
+    ("docs/07_VERIFICATION.md", "Simulation Verification & Testbenches"),
+    ("docs/08_RESULTS_AND_BENCHMARKS.md", "Auto-Generated Benchmark Results from reports/"),
+    ("docs/09_JUDGE_QA.md", "20 Judge Questions & Cited Answers"),
+    ("docs/10_HARDWARE_BRINGUP.md", "ZedBoard Hardware Bring-Up & 6-Activity Switch Guide"),
+    ("docs/CYCLE_COUNT.md", "Cycle Count Reconciliation & Post-Impl Simulation Note"),
+    ("docs/PROTOCOL.md", "ZedBoard UART 115200 8N1 @JSON Protocol & Register Map"),
     ("REVIEW 1 PPT/Review1_Checklist_Summary.md", "Review 1 Rubric Checklist"),
     ("REVIEW 1 PPT/Review1_Pitch_and_QA.md", "Review 1 60s Pitch & 8 Judge Q&As"),
     ("docs/ARCHITECTURE.md", "5-Module PL Architecture, Bit-Widths & AXI4-Lite Register Map"),
@@ -30,6 +43,11 @@ TARGET_FILES = [
     # Golden Model & Quantitative Results
     ("golden/results.json", "Golden Model Results, Shifts, 26-bit Acc Proof & Cycle Formula"),
     ("tb/vectors/README.md", "Testbench Vectors Format & Bit Widths"),
+    ("reports/FINAL_REPORT.md", "Final Compliance & Automated Gate Verification Report"),
+    ("reports/summary.json", "Hard Gates & Vivado Implementation Summary JSON"),
+    ("reports/sim/summary.json", "All Unit + System Simulation Summary JSON"),
+    ("reports/mac_vs_bitserial.json", "Out-of-Context 16-PE Bit-Serial vs Parallel MAC JSON"),
+    ("reports/hil.json", "Hardware-in-the-Loop (HIL) Verification Summary JSON"),
     ("reports/BENCHMARKS.md", "Measured Benchmarks (Vivado, Yosys, OOC MAC, 4b vs 8b)"),
     ("reports/dsp_check.txt", "Vivado & Yosys 0-DSP48 & 0-Latch Proof"),
     ("reports/vivado_metrics.json", "Vivado Post-Impl & OOC PE vs MAC Metrics JSON"),
@@ -49,7 +67,12 @@ TARGET_FILES = [
     # Testbenches & PS C Firmware
     ("tb/tb_mod1_serializer_bram.v", "Module 1 Self-Checking Testbench"),
     ("tb/tb_ps4_system.v", "Full-System Self-Checking Testbench"),
-    ("sw/main.c", "Bare-Metal ARM Cortex-A9 DMA/AXI4-Lite Driver, C Baseline & UART Demo"),
+    ("sw/ps4_sw.h", "Shared ZedBoard Base Addresses & Register Definitions"),
+    ("sw/main.c", "Bare-Metal ARM Cortex-A9 Main Orchestration & Switch Loop"),
+    ("sw/dma.c", "AXI-DMA MM2S Driver & D-Cache Flush"),
+    ("sw/regs.c", "AXI4-Lite & AXI-GPIO Register Accessors"),
+    ("sw/arm_baseline.c", "Plain ARM Cortex-A9 C Baseline & Global Timer Fix"),
+    ("sw/uart_json.c", "ZedBoard UART 115200 8N1 @JSON Command Parser"),
     ("sw/uart_capture.py", "UART Live Capture & ARM Speedup Parser"),
     ("sw/deploy_zedboard.py", "ZedBoard JTAG XSDB + SD BOOT.BIN Deployment Script"),
     ("app/server.py", "PS 4 Edge AI Studio End-to-End Web App & Verilator/C/UART Server"),

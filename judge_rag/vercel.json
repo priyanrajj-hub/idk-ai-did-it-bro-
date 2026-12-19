@@ -3,7 +3,7 @@
   "outputDirectory": "public",
   "functions": {
     "api/*.mjs": {
-      "includeFiles": "{kb_index.json,data/**,lib/**}",
+      "includeFiles": "{kb_index.json,data/**,lib/**,public/data/**}",
       "maxDuration": 30
     }
   }

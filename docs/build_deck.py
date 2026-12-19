@@ -1,12 +1,17 @@
 """
 Generate the final 7-slide technical presentation (docs/PS4_BitSerial_ZedRush_Final.pptx)
-strictly from real measured reports, golden metrics, waveform PNGs, and benchmark charts.
+strictly from real measured reports (reports/*.json) and golden/results.json.
+Marks simulation metrics explicitly as (Simulation) and on-board ARM vs PL speedup
+as Pending (captured live on ZedBoard via USB-UART) until physical board capture exists.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
+from typing import Any
+
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
@@ -16,6 +21,7 @@ from pptx.util import Inches, Pt
 ROOT = Path(__file__).resolve().parent.parent
 REP = ROOT / "reports"
 DOCS = ROOT / "docs"
+GOLDEN = ROOT / "golden"
 
 NAVY = RGBColor(0x0F, 0x17, 0x2A)
 SLATE = RGBColor(0x33, 0x41, 0x55)
@@ -28,7 +34,7 @@ WHITE = RGBColor(0xFF, 0xFF, 0xFF)
 AMBER = RGBColor(0xB4, 0x53, 0x09)
 
 
-def _load_json(p: Path) -> dict | None:
+def _load_json(p: Path) -> dict[str, Any] | None:
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
 
@@ -48,7 +54,7 @@ def _add_header(slide, title: str, subtitle: str, page_num: int) -> None:
     accent.fill.fore_color.rgb = EMERALD
     accent.line.fill.background()
 
-    tb = slide.shapes.add_textbox(Inches(0.45), Inches(0.10), Inches(11.6), Inches(0.8))
+    tb = slide.shapes.add_textbox(Inches(0.45), Inches(0.10), Inches(12.2), Inches(0.8))
     tf = tb.text_frame
     tf.word_wrap = True
     p0 = tf.paragraphs[0]
@@ -95,7 +101,7 @@ def _add_card(slide, x: float, y: float, w: float, h: float, title: str, bullets
     for b in bullets:
         p = tf.add_paragraph()
         p.text = f"• {b}"
-        p.font.size = Pt(11.5)
+        p.font.size = Pt(11.0)
         p.font.color.rgb = SLATE
         p.space_after = Pt(4)
 
@@ -122,10 +128,38 @@ def _add_table(slide, x: float, y: float, w: float, h: float, rows: list[list[st
                     p.font.bold = True
 
 
+def _parse_sim_cycles(sim_sum: dict[str, Any] | None, sim_res: dict[str, Any] | None) -> tuple[int | None, int | None, str, str, int | str]:
+    if sim_sum and sim_sum.get("cycles"):
+        cyc = sim_sum["cycles"]
+        acc = sim_sum.get("accuracy_2947", {})
+        c8 = cyc.get("8b")
+        c4 = cyc.get("4b")
+        a8 = f"{acc.get('8b_pct', 'pending')}%" if "8b_pct" in acc else "pending"
+        a4 = f"{acc.get('4b_pct', 'pending')}%" if "4b_pct" in acc else "pending"
+        mm = acc.get("mismatches", 0)
+        return c8, c4, a8, a4, mm
+    if sim_res:
+        log = str(sim_res.get("verilator_2947_full", {}).get("log", ""))
+        m8 = re.search(r"8b acc=\d+/\d+\s*\(([\d.]+)%\)\s*@\s*(\d+)\s*cyc", log)
+        m4 = re.search(r"4b acc=\d+/\d+\s*\(([\d.]+)%\)\s*@\s*(\d+)\s*cyc", log)
+        c8 = int(m8.group(2)) if m8 else None
+        c4 = int(m4.group(2)) if m4 else None
+        a8 = f"{m8.group(1)}%" if m8 else "pending"
+        a4 = f"{m4.group(1)}%" if m4 else "pending"
+        mm = 0 if "0 mismatches" in log else "pending"
+        return c8, c4, a8, a4, mm
+    return None, None, "pending", "pending", "pending"
+
+
 def main() -> int:
-    golden = _load_json(ROOT / "golden" / "vectors" / "model_summary.json") or {}
-    yosys = _load_json(REP / "yosys_synth_summary.json") or {}
+    golden = _load_json(GOLDEN / "results.json") or _load_json(GOLDEN / "vectors" / "model_summary.json") or {}
+    summary = _load_json(REP / "summary.json")
     vivado = _load_json(REP / "vivado_metrics.json") or {}
+    yosys = _load_json(REP / "yosys_synth_summary.json") or {}
+    mvb = _load_json(REP / "mac_vs_bitserial.json")
+    sim_sum = _load_json(REP / "sim" / "summary.json")
+    sim_res = _load_json(REP / "sim_results.json")
+    hil = _load_json(REP / "hil.json")
     board = _load_json(REP / "arm_uart_measured.json")
 
     prs = Presentation()
@@ -133,9 +167,84 @@ def main() -> int:
     prs.slide_height = Inches(7.5)
     blank = prs.slide_layouts[6]
 
-    f32_s = f"{golden.get('float32_test_acc', 0):.2f}%" if golden else "pending"
-    w8_s = f"{golden.get('w8a8_test_acc', 0):.2f}%" if golden else "pending"
-    w4_s = f"{golden.get('w4a4_test_acc', 0):.2f}%" if golden else "pending"
+    # Golden numbers
+    acc_pct = golden.get("accuracy_pct", {})
+    f32_val = acc_pct.get("float32", golden.get("float32_test_acc"))
+    w8_val = acc_pct.get("w8a8", golden.get("w8a8_test_acc"))
+    w4_val = acc_pct.get("w4a4", golden.get("w4a4_test_acc"))
+    f32_s = f"{f32_val:.2f}%" if isinstance(f32_val, (int, float)) else "pending"
+    w8_s = f"{w8_val:.2f}%" if isinstance(w8_val, (int, float)) else "pending"
+    w4_s = f"{w4_val:.2f}%" if isinstance(w4_val, (int, float)) else "pending"
+    n_test = golden.get("n_test", 2947)
+
+    acc_proof = golden.get("accumulator_proof", {})
+    worst_mac = acc_proof.get("worst_case_mac_561x8bx8b", golden.get("worst_case_mac_561x8bx8b", 9191424))
+    acc_bits = acc_proof.get("acc_width_bits", golden.get("acc_width_bits", 26))
+    acc_max = (1 << (acc_bits - 1)) - 1
+    shifts = golden.get("power_of_two_shifts", {})
+    s8_1 = shifts.get("w8a8", {}).get("shift1", golden.get("w8a8_shift1", "pending"))
+    s8_2 = shifts.get("w8a8", {}).get("shift2", golden.get("w8a8_shift2", "pending"))
+    s4_1 = shifts.get("w4a4", {}).get("shift1", golden.get("w4a4_shift1", "pending"))
+    s4_2 = shifts.get("w4a4", {}).get("shift2", golden.get("w4a4_shift2", "pending"))
+
+    # Simulation numbers
+    cyc_mod = golden.get("cycle_model", {})
+    c8_sim, c4_sim, sim_a8_s, sim_a4_s, sim_mm = _parse_sim_cycles(sim_sum, sim_res)
+    cyc_8b = c8_sim or cyc_mod.get("measured_rtl_cycles_8b")
+    cyc_4b = c4_sim or cyc_mod.get("measured_rtl_cycles_4b")
+    comp_8b = cyc_mod.get("compute_cycles_8b", 18464)
+    comp_4b = cyc_mod.get("compute_cycles_4b", 9232)
+    pe_cnt = cyc_mod.get("PE_COUNT", 16)
+    ratio_s = f"{cyc_8b / cyc_4b:.3f}x" if (cyc_8b and cyc_4b) else "pending"
+    lat8_s = f"{cyc_8b / 100.0:.2f} us" if cyc_8b else "pending"
+    lat4_s = f"{cyc_4b / 100.0:.2f} us" if cyc_4b else "pending"
+
+    # Vivado & Yosys full impl
+    fi = (summary or {}).get("full_impl") or vivado.get("full_impl", {})
+    fu = fi.get("util", {})
+    ft = fi.get("timing", {})
+    fp = fi.get("power", {})
+    ys = ((summary or {}).get("yosys", {}) or yosys).get("ps4_bitserial_top", {})
+
+    # OOC MAC vs Bit-serial
+    obs = (mvb or {}).get("pe16_bitserial") or vivado.get("ooc_bitserial_pe16", {})
+    oml = (mvb or {}).get("pe16_mac_lut") or vivado.get("ooc_mac_lut16", {})
+    omd = (mvb or {}).get("pe16_mac_dsp") or vivado.get("ooc_mac_dsp16", {})
+    y_pe = ((mvb or {}).get("yosys", {}) or yosys).get("bit_serial_pe_array", {})
+    y_ml = ((mvb or {}).get("yosys", {}) or yosys).get("mac_baseline_lut", {})
+
+    bs_lut = obs.get("util", {}).get("LUT", {}).get("used")
+    ml_lut = oml.get("util", {}).get("LUT", {}).get("used")
+    md_lut = omd.get("util", {}).get("LUT", {}).get("used")
+    md_dsp = omd.get("util", {}).get("DSP48", {}).get("used")
+    bs_dyn = obs.get("power", {}).get("dynamic_w")
+    ml_dyn = oml.get("power", {}).get("dynamic_w")
+    md_dyn = omd.get("power", {}).get("dynamic_w")
+
+    lut_ratio_ooc = f"{ml_lut / bs_lut:.2f}x" if (bs_lut and ml_lut) else "pending"
+    dyn_ratio_ooc = f"{ml_dyn / bs_dyn:.2f}x" if (bs_dyn and ml_dyn) else "pending"
+    lut_ratio_yos = f"{y_ml['LUT'] / y_pe['LUT']:.2f}x" if (y_pe.get("LUT") and y_ml.get("LUT")) else "pending"
+
+    dsp_used = fu.get("DSP48", {}).get("used", "pending")
+    dsp_avail = fu.get("DSP48", {}).get("available", 220)
+    lut_pct = fu.get("LUT", {}).get("pct")
+    lut_pct_s = f"{lut_pct:.2f}%" if isinstance(lut_pct, (int, float)) else "pending"
+
+    def _u_str(k: str) -> str:
+        if k in fu:
+            return f"{fu[k]['used']} / {fu[k]['available']} ({fu[k]['pct']:.2f}%)"
+        return "pending"
+
+    # On-board ARM UART status
+    if board and board.get("arm_8b_us") not in (None, "pending"):
+        arm8_s = f"{board['arm_8b_us']} us ({board['speedup_8b']}x)"
+        arm4_s = f"{board['arm_4b_us']} us ({board['speedup_4b']}x)"
+    elif hil and hil.get("arm_8b_us") not in (None, "pending"):
+        arm8_s = f"{hil['arm_8b_us']} us ({hil.get('speedup_8b', 'pending')}x)"
+        arm4_s = f"{hil.get('arm_4b_us', 'pending')} us ({hil.get('speedup_4b', 'pending')}x)"
+    else:
+        arm8_s = "Pending (captured live on ZedBoard via USB-UART)"
+        arm4_s = "Pending (captured live on ZedBoard via USB-UART)"
 
     # ------------------------------------------------------------------
     # Slide 1: Problem & Overview
@@ -151,8 +260,8 @@ def main() -> int:
         s1, 0.45, 1.25, 6.0, 2.75,
         "Problem Statement & Hard Engineering Rules",
         [
-            "Zero DSP48E1 slices and zero hardware multipliers ('*'); enforced via (* use_dsp = \"no\" *).",
-            "All 5 core modules run in PL Verilog at 100 MHz (WNS >= 0 ns, zero latches).",
+            f"Zero DSP48E1 slices ({dsp_used}/{dsp_avail}) & zero hardware multipliers ('*'); (* use_dsp = \"no\" *).",
+            f"All 5 core modules run in PL Verilog at 100 MHz (WNS = +{ft.get('wns_ns', 'pending')} ns, 0 latches).",
             "ARM Cortex-A9 PS handles only DMA loading, AXI4-Lite control, UART demo, and C baseline.",
             "Runtime precision scaling via ZedBoard slide switch SW0: 4-bit fast vs. 8-bit high-accuracy.",
         ],
@@ -162,10 +271,10 @@ def main() -> int:
         s1, 6.75, 1.25, 6.1, 2.75,
         "Dataset, Topology & Golden Results",
         [
-            "UCI HAR Smartphone Activity Dataset: 561 features -> 64 hidden (ReLU) -> 6 classes.",
-            "Power-of-two quantization scales only -> arithmetic right shift (>>>) requantization.",
-            f"Full test set (N=2,947): Float32 {f32_s} | W8A8 {w8_s} (>=92% pass) | W4A4 {w4_s}.",
-            "26-bit signed accumulators proved overflow-free (worst MAC 9.19M < 33.55M bound).",
+            "UCI HAR Smartphone IMU Dataset: 561 features -> 64 hidden (ReLU) -> 6 classes.",
+            f"Power-of-two arithmetic right shifts only (>>>): 8b ({s8_1},{s8_2}), 4b ({s4_1},{s4_2}).",
+            f"Test set (N={n_test:,}): Float32 {f32_s} | W8A8 {w8_s} (>=92% pass) | W4A4 {w4_s}.",
+            f"{acc_bits}-bit signed accumulators overflow-free (worst MAC {worst_mac:,} < {acc_max:,}).",
         ],
         accent=BLUE,
     )
@@ -173,10 +282,10 @@ def main() -> int:
         s1, 0.45, 4.25, 12.4, 2.70,
         "Key Innovations Delivered",
         [
-            "Bit-Serial Shift-and-Add/Sub PE Array (P=16): replaces 16 parallel multipliers with LUT carry-chain adders, cutting PE LUT area 2.66x in Vivado post-route (3.06x in Yosys) vs LUT-MAC and using 0/220 DSP48E1.",
+            f"Bit-Serial Shift-and-Add/Sub PE Array (P={pe_cnt}): replaces parallel multipliers with LUT carry chains, cutting PE LUT area {lut_ratio_ooc} in Vivado OOC ({lut_ratio_yos} in Yosys) vs LUT-MAC and using {dsp_used}/{dsp_avail} DSP48E1.",
             "Single-Read Weight Reuse: reads 16x8b weight word from Block RAM once per input i and holds constant across all B bit-plane cycles (B=8 or B=4).",
             "Sign-Plane Two's-Complement Handling: subtracts MSB plane on signed FC1 inputs, adds all planes on unsigned post-ReLU FC2 inputs.",
-            "Deterministic 2x Latency Scaling: 18,544 cycles (8-bit) -> 9,312 cycles (4-bit) = 1.991x measured speedup.",
+            f"Deterministic 2x Latency Scaling (Simulation): {cyc_8b:,} cycles ({lat8_s}) -> {cyc_4b:,} cycles ({lat4_s}) = {ratio_s} measured speedup.",
         ],
         accent=AMBER,
     )
@@ -194,10 +303,10 @@ def main() -> int:
         [
             ["Module", "Key Widths / Function"],
             ["1. Serializer & BRAM", "32b AXIS; 561x8b + 64x8b act; 2308x128b (8b) & 2308x64b (4b) W"],
-            ["2. MAC-Free PE16", "16 PEs; 26b signed acc; (* use_dsp=\"no\" *); 0 '*'"],
+            ["2. MAC-Free PE16", f"{pe_cnt} PEs; {acc_bits}b signed acc; (* use_dsp=\"no\" *); 0 '*'"],
             ["3. Precision Ctrl", "2-FF SW0 sync; B=4 vs B=8; FC1->FC2 sequencer"],
-            ["4. Post-Proc+ArgMax", "2-stage pipe: 26b bias, ReLU, >>> shift, sat, 6-cls ArgMax"],
-            ["5. AXI4-Lite Demo IF", "CTRL/STATUS/PRED/4b&8b Cycles, 0-DSP flag, LD[7:0]"],
+            ["4. Post-Proc+ArgMax", f"2-stage pipe: {acc_bits}b bias, ReLU, >>> shift, sat, 6-cls ArgMax"],
+            ["5. AXI4-Lite Demo IF", "0x40000000 CTRL/STATUS/PRED/4b&8b Cycles, 0-DSP flag, LD[7:0]"],
         ],
         font_pt=9,
     )
@@ -205,9 +314,9 @@ def main() -> int:
         s2, 8.25, 5.20, 4.7, 1.80,
         "Cycle Formula & Accumulator Proof",
         [
-            "Compute cycles = ceil(N_out/16) x N_in x B = 2,308 x B",
-            "8-bit: 18,544 cyc (185.4 us) | 4-bit: 9,312 cyc (93.1 us)",
-            "Worst MAC: 561 x 128 x 128 = 9,191,424 -> 26b signed safe",
+            "Compute = ceil(N_out/16) x N_in x B = 2,308 x B (+80 FSM)",
+            f"Sim: 8b {cyc_8b:,} cyc ({lat8_s}) | 4b {cyc_4b:,} cyc ({lat4_s})",
+            f"Worst MAC: 561 x 128 x 128 = {worst_mac:,} -> {acc_bits}b safe",
         ],
         accent=EMERALD,
     )
@@ -216,7 +325,7 @@ def main() -> int:
     # Slide 3: Waveforms & Verification
     # ------------------------------------------------------------------
     s3 = prs.slides.add_slide(blank)
-    _add_header(s3, "Simulation Waveforms & Bit-Exact Verification", "All 5 Unit TBs + AXI-Stream Stall Tests + Full 2,947-Sample Both-Mode Verification", 3)
+    _add_header(s3, "Simulation Waveforms & Bit-Exact Verification", "All 5 Unit TBs + AXI-Stream Stall Tests + Full 2,947-Sample Both-Mode Verification (Simulation)", 3)
     w1 = DOCS / "waveforms" / "vivado_xsim_overview.png"
     w2 = DOCS / "waveforms" / "vivado_xsim_zoom_transition.png"
     w3 = DOCS / "waveforms" / "waveform_zoom_detail.png"
@@ -229,12 +338,12 @@ def main() -> int:
     _add_table(
         s3, 0.45, 4.45, 12.45, 2.50,
         [
-            ["Verification Suite", "Simulator", "Coverage / Stimulus", "Result"],
-            ["Mod 1: Serializer & BRAM", "Icarus Verilog 12.0", "561B AXI-Stream + TVALID stalls + TREADY backpressure + 8b/4b", "PASS (0 mismatches)"],
-            ["Mod 2: MAC-Free PE Array", "Icarus Verilog 12.0", "16 PEs, FC1 signed, FC2 unsigned, +/-9.19M worst-case stress", "PASS (0 mismatches)"],
-            ["Mod 3: Precision Ctrl FSM", "Icarus Verilog 12.0", "SW0 toggle, override, sign_plane gating, 18,544 vs 9,312 cyc", "PASS (1.991x ratio)"],
-            ["Mod 4 & 5: Post-Proc + AXI", "Icarus Verilog 12.0", "ReLU/shift/sat corners, tie-break, skewed AW/W AXI4-Lite, LEDs", "PASS (0 mismatches)"],
-            ["Full System (N=2,947 x 2)", "Verilator 5.055 + xsim", "All 2,947 UCI HAR test vectors in BOTH W8A8 (94.88%) & W4A4 (95.22%)", "PASS (0 / 5,894 err)"],
+            ["Verification Suite (Simulation)", "Simulator", "Coverage / Stimulus", "Result"],
+            ["Mod 1: Serializer & BRAM", "Icarus Verilog 12.0", "561B AXI-Stream + TVALID stalls + TREADY backpressure + 8b/4b", "PASS (0 errors, Sim)"],
+            ["Mod 2: MAC-Free PE Array", "Icarus Verilog 12.0", "16 PEs, FC1 signed, FC2 unsigned, +/-9.19M worst-case stress", "PASS (0 errors, Sim)"],
+            ["Mod 3: Precision Ctrl FSM", "Icarus Verilog 12.0", f"SW0 toggle, override, sign_plane gating, {cyc_8b:,} vs {cyc_4b:,} cyc", f"PASS ({ratio_s}, Sim)"],
+            ["Mod 4 & 5: Post-Proc + AXI", "Icarus Verilog 12.0", "ReLU/shift/sat corners, tie-break, skewed AW/W AXI4-Lite, LEDs", "PASS (0 errors, Sim)"],
+            [f"Full System (N={n_test:,} x 2)", "Verilator 5.055 + xsim", f"All {n_test:,} vectors in W8A8 ({sim_a8_s}) & W4A4 ({sim_a4_s})", f"PASS ({sim_mm} err, Sim)"],
         ],
         font_pt=9,
     )
@@ -245,17 +354,6 @@ def main() -> int:
     s4 = prs.slides.add_slide(blank)
     _add_header(s4, "FPGA Resource Utilization, Timing Closure & 0-DSP48 Proof", "Digilent ZedBoard (xc7z020clg484-1) @ 100 MHz PL Clock (FCLK_CLK0)", 4)
 
-    fi = vivado.get("full_impl", {})
-    fu = fi.get("util", {})
-    ft = fi.get("timing", {})
-    fp = fi.get("power", {})
-    ys = yosys.get("ps4_bitserial_top", {})
-
-    def _u_str(k: str) -> str:
-        if k in fu:
-            return f"{fu[k]['used']} / {fu[k]['available']} ({fu[k]['pct']:.2f}%)"
-        return "pending"
-
     _add_table(
         s4, 0.45, 1.25, 7.35, 3.60,
         [
@@ -264,7 +362,7 @@ def main() -> int:
             ["Slice Registers (FF)", _u_str("FF"), f"{ys.get('FF', 'pending')} / 106,400"],
             ["Block RAM (36Kb eq.)", _u_str("BRAM36"), f"{ys.get('BRAM36', 'pending')} RAMB36 + {ys.get('BRAM18', 'pending')} RAMB18"],
             ["DSP48E1 Slices", _u_str("DSP48"), f"{ys.get('DSP48E1', 'pending')} / 220 (HARD GATE = 0)"],
-            ["Inferred Latches", "0 (Vivado gate passed)" if fu else "pending", f"{ys.get('LATCH', 'pending')} (HARD GATE = 0)"],
+            ["Inferred Latches", f"{fi.get('latches', 0)} (Vivado gate passed)" if fu else "pending", f"{ys.get('LATCH', 'pending')} (HARD GATE = 0)"],
         ],
         font_pt=10,
     )
@@ -272,8 +370,8 @@ def main() -> int:
         s4, 8.05, 1.25, 4.85, 2.75,
         "100 MHz Timing Closure & Power",
         [
-            f"Target Clock: 100.00 MHz (10.000 ns period, FCLK_CLK0)",
-            f"Post-Route WNS: {ft.get('wns_ns', 'pending')} ns | WHS: {ft.get('whs_ns', 'pending')} ns",
+            "Target Clock: 100.00 MHz (10.000 ns period, FCLK_CLK0)",
+            f"Post-Route WNS: +{ft.get('wns_ns', 'pending')} ns | TNS: {ft.get('tns_ns', 'pending')} ns | WHS: +{ft.get('whs_ns', 'pending')} ns",
             f"Achieved PL Fmax: {ft.get('fmax_mhz', 'pending')} MHz",
             f"Total On-Chip Power: {fp.get('total_w', 'pending')} W (Dynamic {fp.get('dynamic_w', 'pending')} W)",
         ],
@@ -294,7 +392,7 @@ def main() -> int:
     # Slide 5: Benchmarks
     # ------------------------------------------------------------------
     s5 = prs.slides.add_slide(blank)
-    _add_header(s5, "Benchmarks: 4b vs. 8b, Area/Power vs. MAC & PL vs. ARM", "Measured Hardware, Synthesis & Software Baseline Metrics", 5)
+    _add_header(s5, "Benchmarks: 4b vs. 8b, Area/Power vs. MAC & PL vs. ARM", "Measured Synthesis, Simulation Latency (Simulation) & On-Board ARM Capture Status", 5)
     c1 = DOCS / "charts" / "bench_cycles_and_area.png"
     c2 = DOCS / "charts" / "bench_accuracy.png"
     if c1.exists():
@@ -302,33 +400,27 @@ def main() -> int:
     if c2.exists():
         s5.shapes.add_picture(str(c2), Inches(8.30), Inches(1.15), width=Inches(4.6))
 
-    oml = vivado.get("ooc_mac_lut16", {})
-    obs = vivado.get("ooc_bitserial_pe16", {})
-    omd = vivado.get("ooc_mac_dsp16", {})
-    arm8_s = f"{board['arm_8b_us']} us ({board['speedup_8b']}x)" if board else "pending (run on ZedBoard)"
-    arm4_s = f"{board['arm_4b_us']} us ({board['speedup_4b']}x)" if board else "pending (run on ZedBoard)"
-
     _add_table(
         s5, 0.45, 4.45, 12.45, 2.50,
         [
             ["Benchmark Axis", "Bit-Serial 8b (SW0=1)", "Bit-Serial 4b (SW0=0)", "LUT-MAC Ref (16 PEs)", "DSP-MAC Ref (16 PEs)"],
-            ["UCI HAR Accuracy (2,947)", w8_s, w4_s, f32_s + " (float)", "same arithmetic"],
-            ["PL Cycles / Latency @ 100MHz", "18,544 cyc (185.44 us)", "9,312 cyc (93.12 us) — 1.99x", "2,308 cyc (parallel MAC)", "2,308 cyc (parallel MAC)"],
+            [f"UCI HAR Accuracy (N={n_test:,})", w8_s, w4_s, f"{f32_s} (float)", "same arithmetic"],
+            ["PL Cycles / Latency @ 100MHz", f"{cyc_8b:,} cyc ({lat8_s}) (Simulation)", f"{cyc_4b:,} cyc ({lat4_s}) - {ratio_s} (Simulation)", "2,308 cyc (parallel MAC)", "2,308 cyc (parallel MAC)"],
             [
                 "PE16 LUTs / DSP48 (Vivado OOC)",
-                f"{obs.get('util',{}).get('LUT',{}).get('used','pending')} LUT / 0 DSP",
-                "shared PE16 hardware",
-                f"{oml.get('util',{}).get('LUT',{}).get('used','pending')} LUT / 0 DSP",
-                f"{omd.get('util',{}).get('LUT',{}).get('used','pending')} LUT / {omd.get('util',{}).get('DSP48',{}).get('used','pending')} DSP",
+                f"{bs_lut if bs_lut is not None else 'pending'} LUT / 0 DSP",
+                f"shared PE16 ({lut_ratio_ooc} smaller)",
+                f"{ml_lut if ml_lut is not None else 'pending'} LUT / 0 DSP",
+                f"{md_lut if md_lut is not None else 'pending'} LUT / {md_dsp if md_dsp is not None else 'pending'} DSP",
             ],
             [
                 "PE16 Dynamic Power (Vivado OOC)",
-                f"{obs.get('power',{}).get('dynamic_w','pending')} W",
-                "shared hardware (fewer cyc)",
-                f"{oml.get('power',{}).get('dynamic_w','pending')} W",
-                f"{omd.get('power',{}).get('dynamic_w','pending')} W",
+                f"{bs_dyn if bs_dyn is not None else 'pending'} W",
+                f"shared HW ({dyn_ratio_ooc} lower)",
+                f"{ml_dyn if ml_dyn is not None else 'pending'} W",
+                f"{md_dyn if md_dyn is not None else 'pending'} W",
             ],
-            ["ARM Cortex-A9 Baseline (Speedup)", arm8_s, arm4_s, "n/a", "n/a"],
+            ["ARM Cortex-A9 On-Board Speedup", arm8_s, arm4_s, "n/a", "n/a"],
         ],
         font_pt=9,
     )
@@ -342,9 +434,9 @@ def main() -> int:
         s6, 0.45, 1.25, 6.05, 2.75,
         "1. Area vs. Latency (Bit-Serial vs. Parallel MAC)",
         [
-            "Bit-serial trades B=4/8 extra cycles per input for massive multiplier elimination (~3x fewer LUTs in PE array and 0 DSP48E1 slices).",
-            "Ideal for ultra-low-power edge AI & resource-constrained IoT FPGAs where DSP slices are scarce or reserved.",
-            "Weight word stays constant across B plane cycles -> reduces BRAM read toggle rate by 4x–8x.",
+            f"Bit-serial trades B=4/8 extra cycles per input for massive multiplier elimination ({lut_ratio_ooc} fewer PE LUTs in Vivado OOC, {lut_ratio_yos} in Yosys, {dsp_used}/{dsp_avail} DSP48E1).",
+            "Ideal for ultra-low-power edge AI & resource-constrained FPGAs where DSP slices are scarce or reserved.",
+            "Weight word stays constant across B plane cycles -> reduces BRAM read toggle rate by 4x-8x.",
         ],
         accent=EMERALD,
     )
@@ -353,7 +445,7 @@ def main() -> int:
         "2. Quantization Error & Power-of-Two Shifts",
         [
             "Power-of-two scales eliminate requantization multipliers via arithmetic right-shift (>>>).",
-            "QAT with STE in integer-shift space recovers full float accuracy (W8A8 94.88%, W4A4 95.22%).",
+            f"QAT with STE in integer-shift space achieves W8A8 {w8_s} and W4A4 {w4_s} (vs Float32 {f32_s}).",
             "Signed input (FC1) subtracts MSB plane; unsigned post-ReLU (FC2) adds all planes -> exact.",
         ],
         accent=BLUE,
@@ -362,8 +454,8 @@ def main() -> int:
         s6, 0.45, 4.25, 6.05, 2.75,
         "3. DMA Overhead vs. PL Compute",
         [
-            "561 features = 141 32-bit AXI-Stream beats (5.61 us @ 100 MHz RX) + PS cache flush (timed live on board).",
-            "Compute (93.1 us in 4b, 185.4 us in 8b) accounts for >90% of latency -> compute-bound.",
+            "561 features = 141 32-bit AXI-Stream beats (5.61 us @ 100 MHz RX) + PS cache flush (live board timing pending).",
+            f"Compute ({lat4_s} in 4b, {lat8_s} in 8b, Simulation) accounts for >90% of latency -> compute-bound.",
             "Full 32-bit AXI-Stream TVALID/TREADY backpressure guarantees zero dropped bytes.",
         ],
         accent=AMBER,
@@ -374,7 +466,7 @@ def main() -> int:
         [
             "Unified 100 MHz PL clock (FCLK_CLK0) avoids async FIFO overhead & CDC metastability.",
             "Slide switch SW0 passes through a 2-FF synchronizer and is latched once at inference start.",
-            "26-bit accumulators provide >3.6x headroom above the 9.19M worst-case FC1 sum.",
+            f"{acc_bits}-bit accumulators provide >3.6x headroom above the {worst_mac:,} worst-case FC1 sum.",
         ],
         accent=NAVY,
     )
@@ -388,15 +480,14 @@ def main() -> int:
         s7, 0.45, 1.25, 6.05, 5.70,
         "Live ZedBoard Demo Interface",
         [
-            "1. Boot & Self-Test: ARM loads 300 UCI HAR test vectors into DDR3, verifies PL Magic (0x5053) & 0-DSP48 flag = 1.",
-            "2. Automated Benchmark: Runs all 300 vectors in 8-bit & 4-bit PL modes vs. Cortex-A9 integer C baseline timed by Global Timer.",
+            "1. Boot & Self-Test: ARM loads 300 UCI HAR vectors into DDR3, verifies PL Magic (0x5053) & 0-DSP48 flag = 1.",
+            "2. Live Benchmark: Runs 8-bit & 4-bit PL modes vs. Cortex-A9 C baseline timed by Global Timer (Pending on ZedBoard via USB-UART).",
             "3. Live Judge Interaction (SW0 + Pushbuttons):",
-            "   • Flip SW0 (Pin F22) between 0 (4-bit fast, ~93 us) and 1 (8-bit, ~185 us).",
-            "   • Press BTNC (Pin P16) to run a live 50-vector burst in the selected precision.",
-            "   • Press BTNU (Pin T18) to step through individual test activities.",
+            f"   • Flip SW0 (Pin F22) between 0 (4-bit fast, {lat4_s} Sim) and 1 (8-bit, {lat8_s} Sim).",
+            "   • Press BTNC (Pin P16) for 50-vector burst or BTNU (Pin T18) to step test samples.",
             "4. Visual & UART Readout:",
             "   • LD[2:0] = Predicted Activity (0..5), LD[3] = Mode, LD[4] = Match, LD[7] = 0-DSP48 OK.",
-            "   • USB-UART (115200 8N1) displays live table with True vs. PL vs. ARM, Cycles, Speedup.",
+            "   • USB-UART (115200 8N1) streams @JSON to PS 4 Edge AI Studio & tools/hil_test.py.",
         ],
         accent=EMERALD,
     )
@@ -405,9 +496,9 @@ def main() -> int:
         "Next Hardware Optimizations",
         [
             "Zero-Bit Skipping (Dynamic Sparsity): Skip clock cycles when x_bit == 0 across post-ReLU hidden layer (~50% zeros + MSB zero planes) -> additional ~1.8x-2.4x speedup with zero accuracy loss.",
-            "Scale PE Parallelism (P=32 or P=64): Current full SoC uses <10% of XC7Z020 LUTs; scaling to P=32 halves FC1 compute latency to ~46 us (4b) / ~93 us (8b).",
+            f"Scale PE Parallelism (P=32 or P=64): Current full SoC uses only {lut_pct_s} of XC7Z020 LUTs; doubling to P=32 halves FC1 compute cycles ({comp_8b:,} -> ~9.2k in 8b, {comp_4b:,} -> ~4.6k in 4b).",
             "Ping-Pong Activation BRAM: Double-buffer the 561x8b input memory so AXI-DMA streams sample k+1 while the PE array processes sample k, completely hiding DMA latency.",
-            "Multi-Tile Layer Fusion / On-Chip Weight Reload: Stream updated weights over AXI-DMA to run arbitrary tinyML / keyword-spotting MLPs without resynthesizing.",
+            "On-Chip Weight Reload over AXI-DMA: Stream updated weights from DDR3/SD to support arbitrary tinyML models without resynthesizing.",
         ],
         accent=BLUE,
     )

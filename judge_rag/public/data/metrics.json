@@ -1,0 +1,1425 @@
+{
+  "generated_at": "2026-12-19T14:03:16Z",
+  "sources": {
+    "golden": {
+      "path": "golden/results.json",
+      "exists": true,
+      "mtime": "2026-12-19T14:01:02Z",
+      "measured_on": "2026-12-19"
+    },
+    "vectors": {
+      "path": "golden/vectors/test_{y_true,pred_8b,pred_4b}_all.mem",
+      "exists": true,
+      "mtime": "2026-12-19T08:30:36Z",
+      "measured_on": "2026-12-19"
+    },
+    "implementation": {
+      "path": "reports/summary.json",
+      "exists": true,
+      "mtime": "2026-12-19T14:03:14Z",
+      "measured_on": "2026-12-19"
+    },
+    "simulations": {
+      "path": "reports/sim/summary.json",
+      "exists": true,
+      "mtime": "2026-12-19T14:02:30Z",
+      "measured_on": "2026-12-19"
+    },
+    "mac_vs_bitserial": {
+      "path": "reports/mac_vs_bitserial.json",
+      "exists": true,
+      "mtime": "2026-12-19T14:03:14Z",
+      "measured_on": "2026-12-19"
+    },
+    "hil": {
+      "path": "reports/hil.json",
+      "exists": true,
+      "mtime": "2026-12-19T14:03:16Z",
+      "measured_on": "2026-12-19"
+    },
+    "imu_128x6_validation": {
+      "path": "judge_rag/data/imu_calibrator.json.gz",
+      "exists": true,
+      "mtime": "2026-12-19T09:05:58Z",
+      "measured_on": "2026-12-19",
+      "against": "golden/data/UCI HAR Dataset/test/X_test.txt"
+    },
+    "glossary": {
+      "path": "docs/01_GLOSSARY_FULL_FORMS.md",
+      "exists": true,
+      "mtime": "2026-12-19T12:04:07Z",
+      "measured_on": "2026-12-19",
+      "entry_count": 60
+    }
+  },
+  "project": {
+    "title": "PS 4 Edge AI Studio",
+    "subtitle": "MAC-Free Bit-Serial Neural Computation Engine",
+    "board": "Digilent ZedBoard (Zynq-7000 XC7Z020-CLG484-1)",
+    "part": "xc7z020clg484-1",
+    "clock_mhz": 100.0,
+    "dataset": "UCI Human Activity Recognition (UCI HAR)",
+    "topology": "561->64->6",
+    "n_features": 561,
+    "n_hidden": 64,
+    "n_classes": 6,
+    "n_train": 7352,
+    "n_test": 2947,
+    "pe_count": 16,
+    "rx_beats": 141,
+    "rx_bytes": 564,
+    "classes": [
+      "WALKING",
+      "WALKING_UPSTAIRS",
+      "WALKING_DOWNSTAIRS",
+      "SITTING",
+      "STANDING",
+      "LAYING"
+    ],
+    "class_samples": {
+      "WALKING": {
+        "class_idx": 0,
+        "default_idx": 79,
+        "indices": [
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90
+        ],
+        "count": 496
+      },
+      "WALKING_UPSTAIRS": {
+        "class_idx": 1,
+        "default_idx": 133,
+        "indices": [
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142,
+          143,
+          144
+        ],
+        "count": 471
+      },
+      "WALKING_DOWNSTAIRS": {
+        "class_idx": 2,
+        "default_idx": 109,
+        "indices": [
+          109,
+          110,
+          111,
+          112,
+          113,
+          114,
+          115,
+          116,
+          117,
+          118,
+          119,
+          120
+        ],
+        "count": 420
+      },
+      "SITTING": {
+        "class_idx": 3,
+        "default_idx": 31,
+        "indices": [
+          31,
+          33,
+          34,
+          35,
+          36,
+          37,
+          39,
+          40,
+          44,
+          45,
+          46,
+          47
+        ],
+        "count": 491
+      },
+      "STANDING": {
+        "class_idx": 4,
+        "default_idx": 0,
+        "indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "count": 532
+      },
+      "LAYING": {
+        "class_idx": 5,
+        "default_idx": 55,
+        "indices": [
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66
+        ],
+        "count": 537
+      }
+    },
+    "default_sample_idx": 115,
+    "default_trace_feature": 5,
+    "default_trace_neuron": 2,
+    "benchmark_options": [
+      100,
+      300,
+      1000,
+      2947
+    ],
+    "team": [
+      "PRIYANRAJ J (CCE25020)",
+      "MAHADEVAN MS (CCE25004)"
+    ]
+  },
+  "how_it_works": {
+    "example": {
+      "weight": 3,
+      "activation": 11,
+      "bits": 4,
+      "signed": false,
+      "binary": "1011",
+      "product": 33,
+      "title": "weight 3 x activation 11 (1011) = 33",
+      "summary": "+3, +6, skip, +24 = 33"
+    },
+    "modules": [
+      {
+        "id": "M1",
+        "name": "Bit-Plane Serializer & BRAM Controller",
+        "verilog_file": "rtl/bit_serial_serializer_bram.v",
+        "plain_role": "Receives 561 quantized 8-bit features over AXI4-Stream (141 beats = 564 bytes), stores activations and weights in Block RAM, and emits one bit-plane per clock cycle LSB-first.",
+        "inputs_outputs": "s_axis_tdata[31:0], TVALID/TREADY/TLAST -> w_vec_out[127:0], x_bit_out, plane_idx[2:0], sign_plane",
+        "resource_note": "1 weight BRAM read held fixed for B cycles (B=8 or B=4); uses Block RAM tiles instead of registers."
+      },
+      {
+        "id": "M2",
+        "name": "16-PE MAC-Free Bit-Serial Array",
+        "verilog_file": "rtl/bit_serial_pe_array.v",
+        "plain_role": "16 parallel Processing Elements compute dot products using pure shift-and-add/sub on 26-bit signed accumulators \u2014 zero * operators and zero DSP48E1 slices.",
+        "inputs_outputs": "w_vec_in[127:0], x_bit, plane_idx[2:0], sign_plane -> acc[15:0][25:0] (416-bit packed bus)",
+        "resource_note": "(* use_dsp = \"no\" *) enforced; 578 LUTs & 0 DSP48E1 in Vivado OOC (2.66x smaller and 3.00x lower dynamic power than LUT-MAC)."
+      },
+      {
+        "id": "M3",
+        "name": "Dynamic Precision Controller FSM",
+        "verilog_file": "rtl/precision_ctrl_fsm.v",
+        "plain_role": "Synchronizes slide switch SW0 through a 2-FF CDC chain (1=8-bit W8A8, 0=4-bit W4A4) and sequences RX -> FC1 -> POST1 -> FC2 -> POST2 -> DONE.",
+        "inputs_outputs": "sw0_raw, AXI override -> active_mode, num_planes (4 or 8), layer_sel, tile_idx[1:0], cycle_count[31:0]",
+        "resource_note": "Deterministic latency: 18,544 cyc (8b) vs 9,312 cyc (4b) = 1.991x (~2x) speedup."
+      },
+      {
+        "id": "M4",
+        "name": "Post-Processing & Hardware ArgMax",
+        "verilog_file": "rtl/post_proc_argmax.v",
+        "plain_role": "Adds 26-bit signed bias, applies ReLU (FC1 only), arithmetic right-shifts by power-of-two shift, saturates, and finds the winning activity class.",
+        "inputs_outputs": "416-bit acc bus, bias_bram -> h_q_out[7:0] (FC1), logits[5:0][7:0], pred_class[2:0]",
+        "resource_note": "2-stage pipelined datapath shared across 16 PEs per tile to close 100 MHz timing comfortably (WNS >= 0 ns)."
+      },
+      {
+        "id": "M5",
+        "name": "AXI4-Lite Control & LED Demo Interface",
+        "verilog_file": "rtl/axi_demo_if.v",
+        "plain_role": "Exposes control, status (magic 0x5053, 0-DSP48 flag), prediction, cycle counters, and total/correct tallies to ARM PS while driving ZedBoard LD[7:0].",
+        "inputs_outputs": "s_axi_* @ 0x40000000 -> CTRL, STATUS, PREDICTION, CYCLE_CNT, CYC_4B_LAST, CYC_8B_LAST, LEDs[7:0]",
+        "resource_note": "Tracks separate last-4b and last-8b cycle registers and hardware match/accuracy counters."
+      }
+    ]
+  },
+  "hardware": {
+    "axi_lite_base": "0x4000_0000",
+    "axi_dma_base": "0x4040_0000",
+    "axi_gpio_base": "0x4120_0000",
+    "uart_baud": 115200,
+    "uart_format": "8N1",
+    "status_magic": "0x5053",
+    "registers": [
+      {
+        "offset": "0x00",
+        "name": "CTRL",
+        "access": "R/W",
+        "desc": "[0] rerun_pulse, [1] sw_override_en, [2] sw_override_mode (1=8b,0=4b), [3] clear_cnt, [6:4] expected_lbl, [7] expected_valid"
+      },
+      {
+        "offset": "0x04",
+        "name": "STATUS",
+        "access": "RO",
+        "desc": "[0] busy, [1] done_sticky, [2] active_mode, [3] sw0_live, [4] dsp48_zero_flag=1, [7:5] pred_class, [8] match, [31:16] 0x5053"
+      },
+      {
+        "offset": "0x08",
+        "name": "PREDICTION",
+        "access": "RO",
+        "desc": "[2:0] pred_class (0..5), [6:4] expected_label, [7] match_flag, [15:8] signed max_logit, [16] active_mode"
+      },
+      {
+        "offset": "0x0C",
+        "name": "CYCLE_CNT",
+        "access": "RO",
+        "desc": "Last inference clock cycles @ 100 MHz"
+      },
+      {
+        "offset": "0x10",
+        "name": "TOTAL_CNT",
+        "access": "RO",
+        "desc": "Total inferences completed since counter clear"
+      },
+      {
+        "offset": "0x14",
+        "name": "CORRECT_CNT",
+        "access": "RO",
+        "desc": "Total predictions matching expected_label"
+      },
+      {
+        "offset": "0x18",
+        "name": "CYC_4B_LAST",
+        "access": "RO",
+        "desc": "Last 4-bit (W4A4) cycle count"
+      },
+      {
+        "offset": "0x1C",
+        "name": "CYC_8B_LAST",
+        "access": "RO",
+        "desc": "Last 8-bit (W8A8) cycle count"
+      },
+      {
+        "offset": "0x20",
+        "name": "CONFIG_META",
+        "access": "RO",
+        "desc": "[9:0] rx_byte_cnt (561), [14:10] shift1_8b, [19:15] shift2_8b, [24:20] shift1_4b, [29:25] shift2_4b"
+      }
+    ],
+    "leds": [
+      {
+        "bit": 7,
+        "name": "LD7",
+        "fn": "0DSP",
+        "desc": "Always ON (1) verifying 0 DSP48E1 slices"
+      },
+      {
+        "bit": 6,
+        "name": "LD6",
+        "fn": "DONE",
+        "desc": "Toggles / lights when inference completes"
+      },
+      {
+        "bit": 5,
+        "name": "LD5",
+        "fn": "BUSY",
+        "desc": "Active during bit-serial PL execution"
+      },
+      {
+        "bit": 4,
+        "name": "LD4",
+        "fn": "OK",
+        "desc": "1 when PL prediction matches ground truth"
+      },
+      {
+        "bit": 3,
+        "name": "LD3",
+        "fn": "M8",
+        "desc": "Active mode (1 = 8-bit W8A8, 0 = 4-bit W4A4)"
+      },
+      {
+        "bit": 2,
+        "name": "LD2",
+        "fn": "C2",
+        "desc": "Predicted class bit 2"
+      },
+      {
+        "bit": 1,
+        "name": "LD1",
+        "fn": "C1",
+        "desc": "Predicted class bit 1"
+      },
+      {
+        "bit": 0,
+        "name": "LD0",
+        "fn": "C0",
+        "desc": "Predicted class bit 0"
+      }
+    ],
+    "protocol_commands": [
+      {
+        "cmd": "PING",
+        "desc": "Check ZedBoard UART link, magic 0x5053, 0-DSP48 flag, and SW0"
+      },
+      {
+        "cmd": "STATUS",
+        "desc": "Read PL status, counters, last 4b/8b cycles, switches, and buttons"
+      },
+      {
+        "cmd": "REGS",
+        "desc": "Dump raw AXI4-Lite registers 0x00..0x20"
+      },
+      {
+        "cmd": "RUN <idx> <mode>",
+        "desc": "Run sample idx on PL + ARM baseline (mode: 1=8b, 0=4b)"
+      },
+      {
+        "cmd": "BOTH <idx>",
+        "desc": "Run side-by-side 8-bit vs 4-bit comparison on sample idx"
+      },
+      {
+        "cmd": "MODE <0|1>",
+        "desc": "Override precision mode via AXI4-Lite (0=4b, 1=8b)"
+      },
+      {
+        "cmd": "BURST <n> <mode>",
+        "desc": "Run N samples back-to-back and report PL vs ARM speedup"
+      },
+      {
+        "cmd": "SWEEP",
+        "desc": "Run full onboard demo sweep in both modes"
+      },
+      {
+        "cmd": "VEC <mode> <lbl> <561 ints>",
+        "desc": "Stream a custom 561-feature int8 vector to PL over UART -> DMA"
+      }
+    ]
+  },
+  "accuracy": {
+    "float32_pct": 94.67,
+    "w8a8_pct": 94.88,
+    "w4a4_pct": 95.22,
+    "w8a8_correct": 2796,
+    "w4a4_correct": 2806,
+    "n_test": 2947,
+    "mismatches": 0,
+    "source_file": "golden/results.json",
+    "measured_on": "2026-12-19"
+  },
+  "cycles": {
+    "formula": "ceil(N_out / P) * N_in * B",
+    "exact_rtl_formula": "(561 * B + 18) * 4 + (64 * B + 8) = 2308 * B + 80",
+    "pe_count": 16,
+    "compute_cycles_8b": 18464,
+    "compute_cycles_4b": 9232,
+    "cycles_8b": 18544,
+    "cycles_4b": 9312,
+    "us_8b": 185.44,
+    "us_4b": 93.12,
+    "speedup_8b_to_4b": 1.991,
+    "ratio_8b_over_4b": 1.9914,
+    "rx_beats": 141,
+    "source_file": "reports/sim/summary.json",
+    "measured_on": "2026-12-19"
+  },
+  "accumulator_proof": {
+    "acc_width_bits": 26,
+    "signed_range": [
+      -33554432,
+      33554431
+    ],
+    "worst_case_mac_561x8bx8b": 9191424,
+    "observed_max_abs_acc1_8b": 337081,
+    "observed_max_abs_acc2_8b": 29462,
+    "observed_max_abs_acc1_4b": 2358,
+    "observed_max_abs_acc2_4b": 95
+  },
+  "quantization": {
+    "w8a8": {
+      "x_shift_scale": 7,
+      "shift1": 11,
+      "shift2": 7
+    },
+    "w4a4": {
+      "x_shift_scale": 3,
+      "shift1": 7,
+      "shift2": 3
+    }
+  },
+  "confusion_matrices": {
+    "classes": [
+      "WALKING",
+      "WALKING_UPSTAIRS",
+      "WALKING_DOWNSTAIRS",
+      "SITTING",
+      "STANDING",
+      "LAYING"
+    ],
+    "n_test": 2947,
+    "w8a8": {
+      "matrix": [
+        [
+          491,
+          2,
+          3,
+          0,
+          0,
+          0
+        ],
+        [
+          25,
+          445,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          4,
+          26,
+          390,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          3,
+          0,
+          430,
+          58,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          14,
+          518,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          15,
+          522
+        ]
+      ],
+      "correct": 2796,
+      "total": 2947,
+      "acc_pct": 94.8761,
+      "acc_pct_2dp": 94.88,
+      "per_class": [
+        {
+          "class_idx": 0,
+          "label": "WALKING",
+          "support": 496,
+          "correct": 491,
+          "recall_pct": 98.99,
+          "precision_pct": 94.42
+        },
+        {
+          "class_idx": 1,
+          "label": "WALKING_UPSTAIRS",
+          "support": 471,
+          "correct": 445,
+          "recall_pct": 94.48,
+          "precision_pct": 93.49
+        },
+        {
+          "class_idx": 2,
+          "label": "WALKING_DOWNSTAIRS",
+          "support": 420,
+          "correct": 390,
+          "recall_pct": 92.86,
+          "precision_pct": 98.98
+        },
+        {
+          "class_idx": 3,
+          "label": "SITTING",
+          "support": 491,
+          "correct": 430,
+          "recall_pct": 87.58,
+          "precision_pct": 96.85
+        },
+        {
+          "class_idx": 4,
+          "label": "STANDING",
+          "support": 532,
+          "correct": 518,
+          "recall_pct": 97.37,
+          "precision_pct": 87.65
+        },
+        {
+          "class_idx": 5,
+          "label": "LAYING",
+          "support": 537,
+          "correct": 522,
+          "recall_pct": 97.21,
+          "precision_pct": 100.0
+        }
+      ]
+    },
+    "w4a4": {
+      "matrix": [
+        [
+          496,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          25,
+          444,
+          1,
+          0,
+          1,
+          0
+        ],
+        [
+          8,
+          15,
+          397,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          2,
+          0,
+          423,
+          66,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          12,
+          519,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          10,
+          527
+        ]
+      ],
+      "correct": 2806,
+      "total": 2947,
+      "acc_pct": 95.2155,
+      "acc_pct_2dp": 95.22,
+      "per_class": [
+        {
+          "class_idx": 0,
+          "label": "WALKING",
+          "support": 496,
+          "correct": 496,
+          "recall_pct": 100.0,
+          "precision_pct": 93.58
+        },
+        {
+          "class_idx": 1,
+          "label": "WALKING_UPSTAIRS",
+          "support": 471,
+          "correct": 444,
+          "recall_pct": 94.27,
+          "precision_pct": 96.31
+        },
+        {
+          "class_idx": 2,
+          "label": "WALKING_DOWNSTAIRS",
+          "support": 420,
+          "correct": 397,
+          "recall_pct": 94.52,
+          "precision_pct": 99.75
+        },
+        {
+          "class_idx": 3,
+          "label": "SITTING",
+          "support": 491,
+          "correct": 423,
+          "recall_pct": 86.15,
+          "precision_pct": 97.24
+        },
+        {
+          "class_idx": 4,
+          "label": "STANDING",
+          "support": 532,
+          "correct": 519,
+          "recall_pct": 97.56,
+          "precision_pct": 87.08
+        },
+        {
+          "class_idx": 5,
+          "label": "LAYING",
+          "support": 537,
+          "correct": 527,
+          "recall_pct": 98.14,
+          "precision_pct": 100.0
+        }
+      ]
+    }
+  },
+  "implementation": {
+    "part": "xc7z020clg484-1",
+    "clock_mhz": 100.0,
+    "bitstream_exists": true,
+    "bitstream_bytes": 4045773,
+    "xsa_exists": true,
+    "elf_exists": true,
+    "boot_bin_exists": true,
+    "full_impl": {
+      "util": {
+        "LUT": {
+          "used": 2883,
+          "available": 53200,
+          "pct": 5.42
+        },
+        "FF": {
+          "used": 2708,
+          "available": 106400,
+          "pct": 2.55
+        },
+        "BRAM36": {
+          "used": 24,
+          "available": 140,
+          "pct": 17.14
+        },
+        "DSP48": {
+          "used": 0,
+          "available": 220,
+          "pct": 0.0
+        }
+      },
+      "timing": {
+        "wns_ns": 0.439,
+        "tns_ns": 0.0,
+        "whs_ns": 0.037,
+        "fmax_mhz": 104.59
+      },
+      "power": {
+        "total_w": 1.766,
+        "dynamic_w": 1.619,
+        "static_w": 0.148,
+        "ps7_w": 1.539
+      },
+      "latches": 0,
+      "critical_warnings": 0
+    },
+    "yosys": {
+      "ps4_bitserial_top": {
+        "LUT": 2005,
+        "FF": 812,
+        "BRAM36": 9,
+        "BRAM18": 10,
+        "DSP48E1": 0,
+        "LATCH": 0
+      },
+      "bit_serial_pe_array": {
+        "LUT": 866,
+        "FF": 416,
+        "BRAM36": 0,
+        "BRAM18": 0,
+        "DSP48E1": 0,
+        "LATCH": 0
+      },
+      "mac_baseline_lut": {
+        "LUT": 2653,
+        "FF": 416,
+        "BRAM36": 0,
+        "BRAM18": 0,
+        "DSP48E1": 0,
+        "LATCH": 0
+      },
+      "mac_baseline_dsp": {
+        "LUT": 2,
+        "FF": 0,
+        "BRAM36": 0,
+        "BRAM18": 0,
+        "DSP48E1": 16,
+        "LATCH": 0
+      }
+    },
+    "gates": {
+      "dsp_zero": true,
+      "timing_closed": true,
+      "tns_zero": true,
+      "zero_latches": true,
+      "bitstream_present": true
+    },
+    "source_file": "reports/summary.json",
+    "measured_on": "2026-12-19"
+  },
+  "mac_vs_bitserial": {
+    "pe16_bitserial": {
+      "util": {
+        "LUT": {
+          "used": 578,
+          "available": 53200,
+          "pct": 1.09
+        },
+        "FF": {
+          "used": 416,
+          "available": 106400,
+          "pct": 0.39
+        },
+        "BRAM36": {
+          "used": 0,
+          "available": 140,
+          "pct": 0.0
+        },
+        "DSP48": {
+          "used": 0,
+          "available": 220,
+          "pct": 0.0
+        }
+      },
+      "timing": {
+        "wns_ns": 6.664,
+        "tns_ns": 0.0,
+        "whs_ns": 0.193,
+        "fmax_mhz": 299.76
+      },
+      "power": {
+        "total_w": 0.109,
+        "dynamic_w": 0.007,
+        "static_w": 0.103
+      }
+    },
+    "pe16_mac_lut": {
+      "util": {
+        "LUT": {
+          "used": 1537,
+          "available": 53200,
+          "pct": 2.89
+        },
+        "FF": {
+          "used": 416,
+          "available": 106400,
+          "pct": 0.39
+        },
+        "BRAM36": {
+          "used": 0,
+          "available": 140,
+          "pct": 0.0
+        },
+        "DSP48": {
+          "used": 0,
+          "available": 220,
+          "pct": 0.0
+        }
+      },
+      "timing": {
+        "wns_ns": 7.274,
+        "tns_ns": 0.0,
+        "whs_ns": 0.235,
+        "fmax_mhz": 366.84
+      },
+      "power": {
+        "total_w": 0.123,
+        "dynamic_w": 0.021,
+        "static_w": 0.103
+      }
+    },
+    "pe16_mac_dsp": {
+      "util": {
+        "LUT": {
+          "used": 37,
+          "available": 53200,
+          "pct": 0.07
+        },
+        "FF": {
+          "used": 0,
+          "available": 106400,
+          "pct": 0.0
+        },
+        "BRAM36": {
+          "used": 0,
+          "available": 140,
+          "pct": 0.0
+        },
+        "DSP48": {
+          "used": 16,
+          "available": 220,
+          "pct": 7.27
+        }
+      },
+      "timing": {},
+      "power": {
+        "total_w": 0.121,
+        "dynamic_w": 0.018,
+        "static_w": 0.103
+      }
+    },
+    "yosys": {
+      "ps4_bitserial_top": {
+        "LUT": 2005,
+        "FF": 812,
+        "BRAM36": 9,
+        "BRAM18": 10,
+        "DSP48E1": 0,
+        "LATCH": 0
+      },
+      "bit_serial_pe_array": {
+        "LUT": 866,
+        "FF": 416,
+        "BRAM36": 0,
+        "BRAM18": 0,
+        "DSP48E1": 0,
+        "LATCH": 0
+      },
+      "mac_baseline_lut": {
+        "LUT": 2653,
+        "FF": 416,
+        "BRAM36": 0,
+        "BRAM18": 0,
+        "DSP48E1": 0,
+        "LATCH": 0
+      },
+      "mac_baseline_dsp": {
+        "LUT": 2,
+        "FF": 0,
+        "BRAM36": 0,
+        "BRAM18": 0,
+        "DSP48E1": 16,
+        "LATCH": 0
+      }
+    },
+    "ratios": {
+      "lut_mac_over_bitserial": 2.66,
+      "dyn_power_mac_lut_over_bitserial": 3.0
+    },
+    "source_file": "reports/mac_vs_bitserial.json",
+    "measured_on": "2026-12-19"
+  },
+  "simulations": {
+    "suites": [
+      {
+        "id": "mod1_serializer_bram",
+        "name": "Module 1: Serializer & BRAM",
+        "tool": "Icarus Verilog",
+        "status": "PASS",
+        "time_s": 0.42,
+        "summary": "PASS: tb_mod1_serializer_bram (AXI-Stream stalls, TREADY backpressure, 8b/4b weights & planes)",
+        "log": "VCD info: dumpfile tb/build/tb_mod1.vcd opened for output.\nPASS: tb_mod1_serializer_bram (AXI-Stream stalls, TREADY backpressure, 8b/4b weights & planes)"
+      },
+      {
+        "id": "mod2_pe_array",
+        "name": "Module 2: 16-PE Bit-Serial Array",
+        "tool": "Icarus Verilog",
+        "status": "PASS",
+        "time_s": 0.7,
+        "summary": "PASS: tb_mod2_pe_array (16 PEs, 8b/4b signed & unsigned, +/-9.19M worst-case verified)",
+        "log": "VCD info: dumpfile tb/build/tb_mod2.vcd opened for output.\nPASS: tb_mod2_pe_array (16 PEs, 8b/4b signed & unsigned, +/-9.19M worst-case verified)"
+      },
+      {
+        "id": "mod3_precision_ctrl",
+        "name": "Module 3: Precision Ctrl FSM",
+        "tool": "Icarus Verilog",
+        "status": "PASS",
+        "time_s": 0.15,
+        "summary": "PASS: tb_mod3_precision_ctrl (8b=18544 cyc, 4b=9312 cyc, speedup=1.991x)",
+        "log": "VCD info: dumpfile tb/build/tb_mod3.vcd opened for output.\nPASS: tb_mod3_precision_ctrl (8b=18544 cyc, 4b=9312 cyc, speedup=1.991x)"
+      },
+      {
+        "id": "mod4_post_proc_argmax",
+        "name": "Module 4: Post-Proc & ArgMax",
+        "tool": "Icarus Verilog",
+        "status": "PASS",
+        "time_s": 0.01,
+        "summary": "PASS: tb_mod4_post_proc_argmax (ReLU, shifts, saturation, 20 golden FC2 vectors, tie-break)",
+        "log": "VCD info: dumpfile tb/build/tb_mod4.vcd opened for output.\nPASS: tb_mod4_post_proc_argmax (ReLU, shifts, saturation, 20 golden FC2 vectors, tie-break)"
+      },
+      {
+        "id": "mod5_axi_demo_if",
+        "name": "Module 5: AXI4-Lite & LEDs",
+        "tool": "Icarus Verilog",
+        "status": "PASS",
+        "time_s": 0.0,
+        "summary": "PASS: tb_mod5_axi_demo_if (AXI4-Lite skews, 0-DSP flag, 4b/8b telemetry, LEDs)",
+        "log": "VCD info: dumpfile tb/build/tb_mod5.vcd opened for output.\nPASS: tb_mod5_axi_demo_if (AXI4-Lite skews, 0-DSP flag, 4b/8b telemetry, LEDs)"
+      },
+      {
+        "id": "sys_vcd_1",
+        "name": "System VCD Demo (N=1)",
+        "tool": "Icarus Verilog",
+        "status": "PASS",
+        "time_s": 1.76,
+        "summary": "PASS: tb_ps4_system (N=1 | 8b acc=1/1 (100.00%) @ 18544 cyc | 4b acc=1/1 (100.00%) @ 9312 cyc | speedup=1.991x)",
+        "log": "VCD info: dumpfile docs/waveforms/ps4_system_demo.vcd opened for output.\nPASS: tb_ps4_system (N=1 | 8b acc=1/1 (100.00%) @ 18544 cyc | 4b acc=1/1 (100.00%) @ 9312 cyc | speedup=1.991x)"
+      },
+      {
+        "id": "sys_iverilog_20",
+        "name": "System Regression (N=20)",
+        "tool": "Icarus Verilog",
+        "status": "PASS",
+        "time_s": 24.9,
+        "summary": "PASS: tb_ps4_system (N=20 | 8b acc=20/20 (100.00%) @ 18544 cyc | 4b acc=20/20 (100.00%) @ 9312 cyc | speedup=1.991x)",
+        "log": "PASS: tb_ps4_system (N=20 | 8b acc=20/20 (100.00%) @ 18544 cyc | 4b acc=20/20 (100.00%) @ 9312 cyc | speedup=1.991x)"
+      },
+      {
+        "id": "verilator_2947_full",
+        "name": "Full UCI HAR (N=2,947 x 2 modes)",
+        "tool": "Verilator C++",
+        "status": "PASS",
+        "time_s": 7.8,
+        "summary": "PASS: verilator_2947_full (N=2947 | 8b acc=2796/2947 (94.88%) @ 18544 cyc | 4b acc=2806/2947 (95.22%) @ 9312 cyc | speedup=1.991x | 0 mismatches)",
+        "log": "PASS: verilator_2947_full (N=2947 | 8b acc=2796/2947 (94.88%) @ 18544 cyc | 4b acc=2806/2947 (95.22%) @ 9312 cyc | speedup=1.991x | 0 mismatches)\n[verilator] mode=8b sample 1/2947\n[verilator] mode=8b sample 501/2947\n[verilator] mode=8b sample 1001/2947\n[verilator] mode=8b sample 1501/2947\n[verilator] mode=8b sample 2001/2947\n[verilator] mode=8b sample 2501/2947\n[verilator] mode=8b sample 2947/2947\n[verilator] mode=4b sample 1/2947\n[verilator] mode=4b sample 501/2947\n[verilator] mode=4b sample 1001/2947\n[verilator] mode=4b sample 1501/2947\n[verilator] mode=4b sample 2001/2947\n[verilator] mode=4b sample 2501/2947\n[verilator] mode=4b sample 2947/2947"
+      },
+      {
+        "id": "xsim_20",
+        "name": "Vivado xsim Verification (N=20 x 2)",
+        "tool": "Vivado xsim",
+        "status": "PASS",
+        "time_s": 35.69,
+        "summary": "PASS: tb_ps4_system (N=20 | 8b acc=20/20 (100.00%) @ 18544 cyc | 4b acc=20/20 (100.00%) @ 9312 cyc | speedup=1.991x)",
+        "log": "PASS: tb_ps4_system (N=20 | 8b acc=20/20 (100.00%) @ 18544 cyc | 4b acc=20/20 (100.00%) @ 9312 cyc | speedup=1.991x)"
+      }
+    ],
+    "cycles": {
+      "8b": 18544,
+      "4b": 9312,
+      "ratio": 1.9914,
+      "rx_beats": 141,
+      "rx_inclusive_8b": 19106,
+      "rx_inclusive_4b": 9874
+    },
+    "accuracy_2947": {
+      "8b_correct": 2796,
+      "8b_total": 2947,
+      "8b_pct": 94.88,
+      "4b_correct": 2806,
+      "4b_total": 2947,
+      "4b_pct": 95.22,
+      "mismatches": 0
+    },
+    "all_passed": true,
+    "source_file": "reports/sim/summary.json",
+    "measured_on": "2026-12-19"
+  },
+  "imu_128x6_validation": {
+    "software_only_note": "Software-side demo input only \u2014 not part of the ZedBoard hardware path",
+    "n_windows": 2947,
+    "n_features": 561,
+    "mae": 0.06754,
+    "rmse": 0.136405,
+    "p95_abs_err": 0.300559,
+    "max_abs_err": 1.998798,
+    "per_window_mean_mae": 0.06754,
+    "calibrator_path": "judge_rag/data/imu_calibrator.json.gz",
+    "measured_on": "2026-12-19",
+    "source_file": "judge_rag/data/imu_calibrator.json.gz + UCI HAR X_test.txt"
+  },
+  "hil": {
+    "status": "PASS",
+    "mode": "mock",
+    "port": "mock",
+    "samples": 50,
+    "samples_tested": 50,
+    "mismatches": 0,
+    "source_file": "reports/hil.json",
+    "measured_on": "2026-12-19"
+  },
+  "arm_vs_pl": {
+    "status": "pending",
+    "note": "pending \u2014 awaiting physical ZedBoard UART capture",
+    "pl_8b_cycles": 18544,
+    "pl_8b_us": 185.44,
+    "pl_4b_cycles": 9312,
+    "pl_4b_us": 93.12,
+    "arm_8b_us": "pending",
+    "arm_4b_us": "pending",
+    "speedup_8b": "pending",
+    "speedup_4b": "pending",
+    "source_file": "pending",
+    "measured_on": "pending"
+  },
+  "glossary": [
+    {
+      "term": "MAC",
+      "full_form": "Multiply-Accumulate",
+      "meaning": "A math operation (a * b + c) that multiplies two numbers and adds the result into a running sum; our accelerator avoids hardware multipliers completely.",
+      "category": "AI & Quantization"
+    },
+    {
+      "term": "FPGA",
+      "full_form": "Field-Programmable Gate Array",
+      "meaning": "A chip made of reconfigurable logic blocks and wires that we program to act as custom digital hardware.",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "PS",
+      "full_form": "Processing System",
+      "meaning": "The dual-core ARM processor, memory controller, and standard peripherals inside the Xilinx Zynq-7000 chip.",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "PL",
+      "full_form": "Programmable Logic",
+      "meaning": "The FPGA fabric side of the Zynq-7000 chip where our 5 custom Verilog hardware modules run at 100 MHz.",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "ARM",
+      "full_form": "Advanced RISC Machine (ARM Cortex-A9)",
+      "meaning": "The general-purpose CPU (Central Processing Unit) inside the Zynq PS that boots firmware, manages DMA, and runs the unaccelerated C baseline.",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "SoC",
+      "full_form": "System on Chip",
+      "meaning": "A single chip (xc7z020clg484-1) that combines the ARM PS and FPGA PL together.",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "DSP48E1",
+      "full_form": "Digital Signal Processing 48-Bit Slice (7-Series)",
+      "meaning": "Dedicated hard multiplier-accumulator blocks on the FPGA; PS 4 strictly enforces 0 / 220 DSP48E1 slices used.",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "LUT",
+      "full_form": "Look-Up Table",
+      "meaning": "A tiny programmable memory cell inside the FPGA used to implement combinational logic, adders, and multiplexers (53,200 available on ZedBoard).",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "FF",
+      "full_form": "Flip-Flop",
+      "meaning": "A 1-bit clocked memory register inside the FPGA that holds state from one clock edge to the next (106,400 available on ZedBoard).",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "BRAM",
+      "full_form": "Block Random-Access Memory",
+      "meaning": "Dedicated fast on-chip SRAM (Static RAM) tiles inside the PL (140 x 36 Kb tiles available on ZedBoard) used here to store weights, biases, and activations.",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "RTL",
+      "full_form": "Register-Transfer Level",
+      "meaning": "A hardware design style describing data flow between registers and combinational logic on every clock cycle.",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "HDL",
+      "full_form": "Hardware Description Language",
+      "meaning": "A text language (such as Verilog) used to describe digital circuits rather than sequential CPU programs.",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "Verilog",
+      "full_form": "Verilog Hardware Description Language",
+      "meaning": "The standard HDL (IEEE 1364) used to write all 5 core modules in rtl/.",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "FSM",
+      "full_form": "Finite State Machine",
+      "meaning": "A control circuit that steps through named states (IDLE -> PREFETCH -> COMPUTE -> POST -> DONE) on clock edges.",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "PE",
+      "full_form": "Processing Element",
+      "meaning": "One small compute lane in our hardware array; we run 16 parallel PEs (P = 16), each with a 26-bit shift-and-add accumulator.",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "AXI",
+      "full_form": "Advanced eXtensible Interface",
+      "meaning": "ARM's standard on-chip bus family connecting the PS and PL blocks cleanly.",
+      "category": "Bus & Interfaces"
+    },
+    {
+      "term": "AXI4-Stream",
+      "full_form": "Advanced eXtensible Interface 4 Stream",
+      "meaning": "A high-speed, address-free streaming bus used by AXI-DMA to send 32-bit feature packets into Module 1.",
+      "category": "Bus & Interfaces"
+    },
+    {
+      "term": "AXI4-Lite",
+      "full_form": "Advanced eXtensible Interface 4 Lite",
+      "meaning": "A simple 32-bit register read/write bus used by the ARM PS to configure control flags and read predictions/cycle counts from Module 5 (0x40000000).",
+      "category": "Bus & Interfaces"
+    },
+    {
+      "term": "DMA",
+      "full_form": "Direct Memory Access",
+      "meaning": "A hardware data mover (axi_dma_0 at 0x40400000) that streams feature vectors from DDR3 memory to the PL without CPU copying byte-by-byte.",
+      "category": "Bus & Interfaces"
+    },
+    {
+      "term": "TVALID",
+      "full_form": "Transfer Valid (AXI4-Stream)",
+      "meaning": "Handshake signal driven by the sender (AXI-DMA) saying valid data is currently on TDATA.",
+      "category": "Bus & Interfaces"
+    },
+    {
+      "term": "TREADY",
+      "full_form": "Transfer Ready (AXI4-Stream)",
+      "meaning": "Handshake signal driven by the receiver (Module 1) saying it can accept data on this clock edge (drops low for backpressure stalls).",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "TLAST",
+      "full_form": "Transfer Last (AXI4-Stream)",
+      "meaning": "Signal pulsed on the final 32-bit word (beat 141 of 141) to mark the end of a 561-byte input frame.",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "TVALID/TREADY/TLAST",
+      "full_form": "AXI4-Stream Handshake Trio",
+      "meaning": "The three control wires (TVALID, TREADY, TLAST) that move frames safely without dropping bytes even when stalled.",
+      "category": "Bus & Interfaces"
+    },
+    {
+      "term": "MLP",
+      "full_form": "Multi-Layer Perceptron",
+      "meaning": "A feedforward neural network with fully connected layers (561 -> 64 -> 6 in our design).",
+      "category": "AI & Quantization"
+    },
+    {
+      "term": "ReLU",
+      "full_form": "Rectified Linear Unit",
+      "meaning": "An activation function (max(0, x)) that turns negative neuron sums into 0 and leaves positive values unchanged.",
+      "category": "AI & Quantization"
+    },
+    {
+      "term": "ArgMax",
+      "full_form": "Argument of the Maximum",
+      "meaning": "Finds the index (0..5) of the largest output score (logit) to pick the winning activity class.",
+      "category": "AI & Quantization"
+    },
+    {
+      "term": "QAT",
+      "full_form": "Quantization-Aware Training",
+      "meaning": "Training a neural network while simulating low-bit integer rounding (STE [Straight-Through Estimator]) so small 4-bit or 8-bit weights stay accurate.",
+      "category": "AI & Quantization"
+    },
+    {
+      "term": "W8A8",
+      "full_form": "8-Bit Weights and 8-Bit Activations",
+      "meaning": "High-accuracy hardware mode (SW0 = 1) using 8-bit signed weights/inputs (B = 8 bit-planes, 18,544 cycles).",
+      "category": "AI & Quantization"
+    },
+    {
+      "term": "W4A4",
+      "full_form": "4-Bit Weights and 4-Bit Activations",
+      "meaning": "Fast low-latency hardware mode (SW0 = 0) using 4-bit signed weights/inputs (B = 4 bit-planes, 9,312 cycles).",
+      "category": "AI & Quantization"
+    },
+    {
+      "term": "W8A8/W4A4",
+      "full_form": "8-bit & 4-bit Precision Modes",
+      "meaning": "The two runtime precision modes selectable live on ZedBoard slide switch SW0.",
+      "category": "AI & Quantization"
+    },
+    {
+      "term": "LSB",
+      "full_form": "Least Significant Bit",
+      "meaning": "The rightmost bit (bit 0, worth 2^0 = 1) of a binary number; our serializer emits bits LSB-first.",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "MSB",
+      "full_form": "Most Significant Bit",
+      "meaning": "The leftmost bit (bit B-1, worth -2^(B-1) in two's complement) carrying the negative sign weight.",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "LSB/MSB",
+      "full_form": "Least / Most Significant Bit",
+      "meaning": "The lowest-weight bit (b = 0) and highest-weight sign bit (b = B - 1) of a binary activation word.",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "UCI HAR",
+      "full_form": "University of California Irvine Human Activity Recognition",
+      "meaning": "Standard benchmark dataset (7,352 train, 2,947 test) of 561 smartphone motion features across 6 human activities.",
+      "category": "AI & Quantization"
+    },
+    {
+      "term": "IMU",
+      "full_form": "Inertial Measurement Unit",
+      "meaning": "Motion sensor (accelerometer + gyroscope) that measures linear acceleration and angular velocity.",
+      "category": "AI & Quantization"
+    },
+    {
+      "term": "WNS",
+      "full_form": "Worst Negative Slack",
+      "meaning": "Timing safety margin in nanoseconds (ns) for the slowest setup path; WNS >= 0 ns means the circuit passes at 100 MHz (+0.439 ns achieved).",
+      "category": "Verification & Tools"
+    },
+    {
+      "term": "TNS",
+      "full_form": "Total Negative Slack",
+      "meaning": "Sum of timing violations across all failing paths; 0.000 ns means zero paths violate timing.",
+      "category": "Verification & Tools"
+    },
+    {
+      "term": "WHS",
+      "full_form": "Worst Hold Slack",
+      "meaning": "Timing safety margin for hold checks (+0.037 ns achieved, meaning no hold violations).",
+      "category": "Verification & Tools"
+    },
+    {
+      "term": "Fmax",
+      "full_form": "Maximum Clock Frequency",
+      "meaning": "Fastest clock rate the implemented PL circuit can safely run at (104.59 MHz, above our 100.00 MHz target).",
+      "category": "Verification & Tools"
+    },
+    {
+      "term": "UART",
+      "full_form": "Universal Asynchronous Receiver-Transmitter",
+      "meaning": "Serial port over USB (J14, 115200 8N1) used by the ARM PS to print results and accept @JSON commands from a laptop.",
+      "category": "Bus & Interfaces"
+    },
+    {
+      "term": "JTAG",
+      "full_form": "Joint Test Action Group",
+      "meaning": "Debug and programming interface (J17 port on ZedBoard) used by xsdb / Vivado Hardware Manager to load .bit and .elf files.",
+      "category": "Bus & Interfaces"
+    },
+    {
+      "term": "XDC",
+      "full_form": "Xilinx Design Constraints",
+      "meaning": "Constraint file (vivado/xdc/zedboard_ps4.xdc) mapping FPGA pins (SW0, LD[7:0], BTN) and timing exceptions.",
+      "category": "Verification & Tools"
+    },
+    {
+      "term": "Tcl",
+      "full_form": "Tool Command Language",
+      "meaning": "Scripting language used to automate Vivado IP packaging, block design creation, synthesis, implementation, and checks (vivado/tcl/*.tcl).",
+      "category": "Verification & Tools"
+    },
+    {
+      "term": ".mem",
+      "full_form": "Hexadecimal Memory Initialization File",
+      "meaning": "Plain hex text file loaded via $readmemh in Verilog simulation and Vivado synthesis to initialize BRAM weights and biases.",
+      "category": "Verification & Tools"
+    },
+    {
+      "term": ".coe",
+      "full_form": "Xilinx Coefficient File",
+      "meaning": "Vivado IP memory initialization file format generated alongside .mem files in golden/vectors/.",
+      "category": "Verification & Tools"
+    },
+    {
+      "term": ".mem/.coe",
+      "full_form": "BRAM Initialization Formats",
+      "meaning": "Text formats (golden/vectors/*.mem, *.coe) that pre-load neural weights, biases, and shift amounts into FPGA memory.",
+      "category": "Verification & Tools"
+    },
+    {
+      "term": "bitstream",
+      "full_form": "FPGA Configuration Binary (.bit)",
+      "meaning": "Compiled hardware image (reports/ps4_system_wrapper.bit) programmed onto the Zynq PL fabric.",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "testbench",
+      "full_form": "Self-Checking Simulation Harness",
+      "meaning": "Non-synthesizable Verilog or C++ program (tb/tb_*.v, tb/verilator_main.cpp) that feeds inputs to hardware and checks outputs automatically.",
+      "category": "Verification & Tools"
+    },
+    {
+      "term": "golden model",
+      "full_form": "Reference Software Model",
+      "meaning": "Trusted Python fixed-point implementation (golden/bitserial_ref.py) defining the exact expected integer result for every sample.",
+      "category": "Verification & Tools"
+    },
+    {
+      "term": "bit-exact",
+      "full_form": "Bit-for-Bit Identical Output",
+      "meaning": "Hardware and software produce the exact same integer activations, logits, and predicted class (0 mismatches across 2,947 x 2 samples).",
+      "category": "Verification & Tools"
+    },
+    {
+      "term": "accumulator",
+      "full_form": "Running Sum Register",
+      "meaning": "Signed 26-bit register inside each PE that holds the partial dot-product sum across all 561 or 64 inputs without overflow.",
+      "category": "Hardware / FPGA"
+    },
+    {
+      "term": "bit-plane",
+      "full_form": "Single-Bit Slice Across Weights/Inputs",
+      "meaning": "Taking bit b (0..B-1) of an input activation and adding weight << b only when that bit equals 1.",
+      "category": "AI & Quantization"
+    },
+    {
+      "term": "sign plane",
+      "full_form": "Most Significant Signed Bit-Plane",
+      "meaning": "The final bit-plane (b = B - 1) of a signed two's-complement input (FC1), where the PE subtracts weight << (B - 1) instead of adding.",
+      "category": "AI & Quantization"
+    },
+    {
+      "term": "edge AI",
+      "full_form": "Edge Artificial Intelligence",
+      "meaning": "Running machine-learning inference directly on a small local device (like a wearable or FPGA) rather than sending data to cloud servers.",
+      "category": "AI & Quantization"
+    },
+    {
+      "term": "HIL",
+      "full_form": "Hardware-in-the-Loop",
+      "meaning": "Testing live hardware (or a protocol-exact mock via tools/hil_test.py) connected over serial/JTAG against known test vectors.",
+      "category": "Bus & Interfaces"
+    },
+    {
+      "term": "OOC",
+      "full_form": "Out-of-Context Synthesis",
+      "meaning": "Synthesizing and routing one sub-module alone in Vivado (compare_mac_vivado.tcl) to compare fair PE LUTs and dynamic power vs MAC baselines.",
+      "category": "Verification & Tools"
+    },
+    {
+      "term": "STE",
+      "full_form": "Straight-Through Estimator",
+      "meaning": "A QAT training trick that rounds values in the forward pass while letting smooth gradients pass backward during training.",
+      "category": "AI & Quantization"
+    },
+    {
+      "term": "CDC",
+      "full_form": "Clock Domain Crossing",
+      "meaning": "Moving a signal safely across clock/asynchronous boundaries; SW0 uses a 2-flip-flop (2-FF) synchronizer to avoid metastability.",
+      "category": "Bus & Interfaces"
+    },
+    {
+      "term": "VCD",
+      "full_form": "Value Change Dump",
+      "meaning": "Standard waveform log (docs/waveforms/ps4_system_demo.vcd) recording signal transitions over simulation time.",
+      "category": "Verification & Tools"
+    },
+    {
+      "term": "ELF / BOOT.BIN / XSA",
+      "full_form": "Vitis Software & Boot Images",
+      "meaning": "ps4_demo_app.elf (ARM program), BOOT.BIN (SD-card image combining FSBL [First Stage Boot Loader], .bit, and .elf), and ps4_system_wrapper.xsa (Vivado hardware handoff).",
+      "category": "Hardware / FPGA"
+    }
+  ]
+}

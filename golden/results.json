@@ -39,6 +39,8 @@
     "compute_cycles_4b": 9232,
     "measured_rtl_cycles_8b": 18544,
     "measured_rtl_cycles_4b": 9312,
+    "rx_inclusive_cycles_8b": 19106,
+    "rx_inclusive_cycles_4b": 9874,
     "ratio_8b_over_4b": 1.9914
   }
 }

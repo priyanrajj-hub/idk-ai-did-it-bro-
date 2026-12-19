@@ -631,6 +631,28 @@ def make_handler(state: StudioState):
                 self._send_bytes(target.read_bytes(), ctype)
                 return
 
+            if path.startswith("/assets/"):
+                rel = path[len("/assets/"):]
+                a_dir = (ROOT / "judge_rag" / "public" / "assets").resolve()
+                target = (a_dir / rel).resolve()
+                if not str(target).startswith(str(a_dir)) or not target.is_file():
+                    self._send_bytes(b"Not Found", "text/plain", 404)
+                    return
+                ext = target.suffix.lower()
+                ctype = {".png": "image/png", ".svg": "image/svg+xml", ".jpg": "image/jpeg"}.get(ext, "application/octet-stream")
+                self._send_bytes(target.read_bytes(), ctype)
+                return
+
+            if path.startswith("/data/"):
+                rel = path[len("/data/"):]
+                d_dir = (PUBLIC_DIR / "data").resolve()
+                target = (d_dir / rel).resolve()
+                if not str(target).startswith(str(d_dir)) or not target.is_file():
+                    self._send_bytes(b"Not Found", "text/plain", 404)
+                    return
+                self._send_bytes(target.read_bytes(), "application/json; charset=utf-8")
+                return
+
             if path.startswith("/fonts/"):
                 rel = path[len("/fonts/"):]
                 f_dir = (PUBLIC_DIR / "fonts").resolve()
@@ -690,7 +712,7 @@ def make_handler(state: StudioState):
                 except Exception as exc:
                     self._send_json({"error": str(exc)}, 400)
                 return
-            if path == "/api/rag/ask":
+            if path in ("/api/rag/ask", "/api/ask"):
                 q = str(req.get("question", "")).strip()
                 mode = str(req.get("mode", "fast"))
                 prov = str(req.get("provider", "auto"))

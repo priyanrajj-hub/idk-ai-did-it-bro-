@@ -1,0 +1,92 @@
+{
+  "generated_at": "2026-12-19 14:03:14 UTC",
+  "source_files": {
+    "vivado_metrics": "reports/vivado_metrics.json",
+    "vivado_metrics_mtime": "2026-12-19 08:30:36 UTC",
+    "yosys_summary": "reports/yosys_synth_summary.json",
+    "yosys_mtime": "2026-12-19 14:03:14 UTC"
+  },
+  "hard_gates": {
+    "dsp48_zero": true,
+    "wns_non_negative": true,
+    "tns_zero": true,
+    "zero_latches": true,
+    "critical_warnings": 0,
+    "bitstream_exists": true,
+    "xsa_exists": true
+  },
+  "bitstream_exists": true,
+  "bitstream_bytes": 4045773,
+  "full_impl": {
+    "util": {
+      "LUT": {
+        "used": 2883,
+        "available": 53200,
+        "pct": 5.42
+      },
+      "FF": {
+        "used": 2708,
+        "available": 106400,
+        "pct": 2.55
+      },
+      "BRAM36": {
+        "used": 24,
+        "available": 140,
+        "pct": 17.14
+      },
+      "DSP48": {
+        "used": 0,
+        "available": 220,
+        "pct": 0.0
+      }
+    },
+    "timing": {
+      "wns_ns": 0.439,
+      "tns_ns": 0.0,
+      "whs_ns": 0.037,
+      "fmax_mhz": 104.59
+    },
+    "power": {
+      "total_w": 1.766,
+      "dynamic_w": 1.619,
+      "static_w": 0.148,
+      "ps7_w": 1.539
+    },
+    "latches": 0,
+    "critical_warnings": 0
+  },
+  "yosys": {
+    "ps4_bitserial_top": {
+      "LUT": 2005,
+      "FF": 812,
+      "BRAM36": 9,
+      "BRAM18": 10,
+      "DSP48E1": 0,
+      "LATCH": 0
+    },
+    "bit_serial_pe_array": {
+      "LUT": 866,
+      "FF": 416,
+      "BRAM36": 0,
+      "BRAM18": 0,
+      "DSP48E1": 0,
+      "LATCH": 0
+    },
+    "mac_baseline_lut": {
+      "LUT": 2653,
+      "FF": 416,
+      "BRAM36": 0,
+      "BRAM18": 0,
+      "DSP48E1": 0,
+      "LATCH": 0
+    },
+    "mac_baseline_dsp": {
+      "LUT": 2,
+      "FF": 0,
+      "BRAM36": 0,
+      "BRAM18": 0,
+      "DSP48E1": 16,
+      "LATCH": 0
+    }
+  }
+}

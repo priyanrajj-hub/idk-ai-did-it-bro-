@@ -1,0 +1,144 @@
+{
+  "generated_at": "2026-12-19 14:03:14 UTC",
+  "source_file": "reports/vivado_metrics.json",
+  "pe_count": 16,
+  "pe16_bitserial": {
+    "util": {
+      "LUT": {
+        "used": 578,
+        "available": 53200,
+        "pct": 1.09
+      },
+      "FF": {
+        "used": 416,
+        "available": 106400,
+        "pct": 0.39
+      },
+      "BRAM36": {
+        "used": 0,
+        "available": 140,
+        "pct": 0.0
+      },
+      "DSP48": {
+        "used": 0,
+        "available": 220,
+        "pct": 0.0
+      }
+    },
+    "timing": {
+      "wns_ns": 6.664,
+      "tns_ns": 0.0,
+      "whs_ns": 0.193,
+      "fmax_mhz": 299.76
+    },
+    "power": {
+      "total_w": 0.109,
+      "dynamic_w": 0.007,
+      "static_w": 0.103
+    }
+  },
+  "pe16_mac_lut": {
+    "util": {
+      "LUT": {
+        "used": 1537,
+        "available": 53200,
+        "pct": 2.89
+      },
+      "FF": {
+        "used": 416,
+        "available": 106400,
+        "pct": 0.39
+      },
+      "BRAM36": {
+        "used": 0,
+        "available": 140,
+        "pct": 0.0
+      },
+      "DSP48": {
+        "used": 0,
+        "available": 220,
+        "pct": 0.0
+      }
+    },
+    "timing": {
+      "wns_ns": 7.274,
+      "tns_ns": 0.0,
+      "whs_ns": 0.235,
+      "fmax_mhz": 366.84
+    },
+    "power": {
+      "total_w": 0.123,
+      "dynamic_w": 0.021,
+      "static_w": 0.103
+    }
+  },
+  "pe16_mac_dsp": {
+    "util": {
+      "LUT": {
+        "used": 37,
+        "available": 53200,
+        "pct": 0.07
+      },
+      "FF": {
+        "used": 0,
+        "available": 106400,
+        "pct": 0.0
+      },
+      "BRAM36": {
+        "used": 0,
+        "available": 140,
+        "pct": 0.0
+      },
+      "DSP48": {
+        "used": 16,
+        "available": 220,
+        "pct": 7.27
+      }
+    },
+    "timing": {},
+    "power": {
+      "total_w": 0.121,
+      "dynamic_w": 0.018,
+      "static_w": 0.103
+    }
+  },
+  "yosys": {
+    "ps4_bitserial_top": {
+      "LUT": 2005,
+      "FF": 812,
+      "BRAM36": 9,
+      "BRAM18": 10,
+      "DSP48E1": 0,
+      "LATCH": 0
+    },
+    "bit_serial_pe_array": {
+      "LUT": 866,
+      "FF": 416,
+      "BRAM36": 0,
+      "BRAM18": 0,
+      "DSP48E1": 0,
+      "LATCH": 0
+    },
+    "mac_baseline_lut": {
+      "LUT": 2653,
+      "FF": 416,
+      "BRAM36": 0,
+      "BRAM18": 0,
+      "DSP48E1": 0,
+      "LATCH": 0
+    },
+    "mac_baseline_dsp": {
+      "LUT": 2,
+      "FF": 0,
+      "BRAM36": 0,
+      "BRAM18": 0,
+      "DSP48E1": 16,
+      "LATCH": 0
+    }
+  },
+  "ratios": {
+    "lut_mac_over_bitserial": 2.66,
+    "dyn_power_mac_lut_over_bitserial": 3.0,
+    "yosys_lut_mac_over_bitserial": 3.06
+  }
+}

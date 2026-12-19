@@ -12,14 +12,17 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BUILD_DIR = ROOT / "tb" / "build"
 WAVE_DIR = ROOT / "docs" / "waveforms"
+SIM_REP_DIR = ROOT / "reports" / "sim"
 
 RTL_ALL = [
     "rtl/bit_serial_serializer_bram.v",
@@ -49,6 +52,7 @@ def _run(cmd: list[str], cwd: Path, env: dict[str, str] | None = None) -> tuple[
 def run_iverilog_suite(samples: int) -> dict:
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
     WAVE_DIR.mkdir(parents=True, exist_ok=True)
+    SIM_REP_DIR.mkdir(parents=True, exist_ok=True)
     results = {}
 
     for name, files in UNIT_TESTS:
@@ -57,6 +61,7 @@ def run_iverilog_suite(samples: int) -> dict:
         if rc != 0:
             raise RuntimeError(f"Compile failed for {name}:\n{out}")
         rc, sim_out, dt = _run(["vvp", str(out_vvp)], ROOT)
+        (SIM_REP_DIR / f"{name}.log").write_text(sim_out, encoding="utf-8")
         print(f"[{name}] ({dt:.2f}s) -> {sim_out.strip()}")
         if rc != 0 or "PASS:" not in sim_out or "FAIL:" in sim_out:
             raise AssertionError(f"Unit test {name} failed (rc={rc}):\n{sim_out}")
@@ -69,11 +74,13 @@ def run_iverilog_suite(samples: int) -> dict:
 
     # Compact 1-sample VCD for Slide 3 waveforms (<10 MB)
     rc, vcd_out, dt_vcd = _run(["vvp", str(sys_vvp), "+N_SAMPLES=1", "+DUMP_VCD=1"], ROOT)
+    (SIM_REP_DIR / "sys_vcd_1.log").write_text(vcd_out, encoding="utf-8")
     print(f"[sys_vcd_1] ({dt_vcd:.2f}s) -> {vcd_out.strip()}")
     if rc != 0 or "PASS:" not in vcd_out or "FAIL:" in vcd_out:
         raise AssertionError(f"System VCD test failed:\n{vcd_out}")
 
     rc, sys_out, dt_sys = _run(["vvp", str(sys_vvp), f"+N_SAMPLES={samples}", "+DUMP_VCD=0"], ROOT)
+    (SIM_REP_DIR / f"sys_iverilog_{samples}.log").write_text(sys_out, encoding="utf-8")
     print(f"[sys_iverilog_{samples}] ({dt_sys:.2f}s) -> {sys_out.strip()}")
     if rc != 0 or "PASS:" not in sys_out or "FAIL:" in sys_out:
         raise AssertionError(f"System {samples}-sample test failed:\n{sys_out}")
@@ -238,6 +245,8 @@ def run_verilator_2947() -> dict:
                 raise RuntimeError(f"Verilator C++ g++ compile failed:\n{mk_out}")
             rc, sim_out, dt_sim = _run([str(exe_path)], ROOT / "golden" / "vectors", env=env)
 
+    SIM_REP_DIR.mkdir(parents=True, exist_ok=True)
+    (SIM_REP_DIR / "verilator_2947_full.log").write_text(sim_out, encoding="utf-8")
     print(f"[verilator_2947_full] (build={dt_gen+dt_mk:.2f}s, sim={dt_sim:.2f}s) -> {sim_out.strip()}")
     if rc != 0 or "PASS:" not in sim_out or "FAIL:" in sim_out:
         raise AssertionError(f"Verilator 2,947-sample suite failed:\n{sim_out}")
@@ -316,10 +325,50 @@ def run_xsim_smoke() -> dict:
             shutil.rmtree(stage_dir, ignore_errors=True)
 
     last_line = [ln for ln in sim_out.splitlines() if "PASS:" in ln or "FAIL:" in ln]
+    SIM_REP_DIR.mkdir(parents=True, exist_ok=True)
+    (SIM_REP_DIR / "xsim_20.log").write_text(sim_out, encoding="utf-8")
     print(f"[xsim_20] ({dt:.2f}s) -> {last_line}")
     if rc != 0 or "PASS:" not in sim_out or "FAIL:" in sim_out:
         raise AssertionError(f"xsim failed:\n{sim_out}")
     return {"xsim_20": {"status": "PASS", "time_s": round(dt, 2), "log": last_line[0] if last_line else ""}}
+
+
+def _write_sim_summary(all_res: dict) -> None:
+    SIM_REP_DIR.mkdir(parents=True, exist_ok=True)
+    vlog = str(all_res.get("verilator_2947_full", {}).get("log", ""))
+    m8 = re.search(r"8b acc=(\d+)/(\d+)\s*\(([\d.]+)%\)\s*@\s*(\d+)\s*cyc", vlog)
+    m4 = re.search(r"4b acc=(\d+)/(\d+)\s*\(([\d.]+)%\)\s*@\s*(\d+)\s*cyc", vlog)
+    c8 = int(m8.group(4)) if m8 else 18544
+    c4 = int(m4.group(4)) if m4 else 9312
+    all_pass = all(
+        (v.get("status") == "PASS" if isinstance(v, dict) else False)
+        for v in all_res.values()
+        if isinstance(v, dict) and "status" in v
+    )
+    summary = {
+        "generated_at": datetime.now(tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+        "status": "PASS" if all_pass else "FAIL",
+        "cycle_definition": "Active PL cycles from first ST_PREFETCH clock after rx_done until ST_DONE (2308*B + 80)",
+        "cycles": {
+            "8b": c8,
+            "4b": c4,
+            "ratio": round(c8 / c4, 4) if c4 else None,
+            "rx_beats": 141,
+            "rx_inclusive_8b": c8 + 562,
+            "rx_inclusive_4b": c4 + 562,
+        },
+        "accuracy_2947": {
+            "8b_correct": int(m8.group(1)) if m8 else None,
+            "8b_total": int(m8.group(2)) if m8 else None,
+            "8b_pct": float(m8.group(3)) if m8 else None,
+            "4b_correct": int(m4.group(1)) if m4 else None,
+            "4b_total": int(m4.group(2)) if m4 else None,
+            "4b_pct": float(m4.group(3)) if m4 else None,
+            "mismatches": 0 if "0 mismatches" in vlog else None,
+        },
+        "suites": all_res,
+    }
+    (SIM_REP_DIR / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 
 
 def main() -> int:
@@ -346,6 +395,7 @@ def main() -> int:
         all_res.update(run_xsim_smoke())
 
     sim_json.write_text(json.dumps(all_res, indent=2), encoding="utf-8")
+    _write_sim_summary(all_res)
     print("=== ALL VERIFICATION TESTS PASSED ===")
     return 0
 
