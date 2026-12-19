@@ -122,6 +122,7 @@ def main() -> int:
     sims = _load(REP / "sim_results.json")
     golden = _load(ROOT / "golden" / "results.json")
     hil = _load(REP / "hil.json")
+    c_bench = _load(REP / "bench_c_standalone.json")
     imu = _load(REP / "imu_validation.json")
 
     if not (metrics and summary and golden and sims):
@@ -189,6 +190,8 @@ def main() -> int:
 
     now_s = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
+    arm8 = f"{hil['arm_8b_us']} us ({hil['speedup_8b']}x vs PL)" if hil_ok else "pending (`tools/hil_test.py`)"
+    arm4 = f"{hil['arm_4b_us']} us ({hil['speedup_4b']}x vs PL)" if hil_ok else "pending (`tools/hil_test.py`)"
     arm_summary = f"8b={arm8}, 4b={arm4}" if hil_ok else "pending (awaiting calibrated `tools/hil_test.py` run)"
 
     # -------------------------------------------------------------------------
@@ -226,9 +229,6 @@ def main() -> int:
          f"Dynamic `public/data/metrics.json`; IMU max_abs_err=`{imu.get('max_abs_error') if imu else 'pending'}`, RMSE=`{imu.get('rmse') if imu else 'pending'}`; Local + Vercel E2E harness verified",
          "`judge_rag/public/data/metrics.json`, `reports/imu_validation.json`, `proofs/10_website_and_imu_validation_proof.md`"),
     ]
-    arm8 = f"{hil['arm_8b_us']} us ({hil['speedup_8b']}x vs PL)" if hil_ok else "pending (`tools/hil_test.py`)"
-    arm4 = f"{hil['arm_4b_us']} us ({hil['speedup_4b']}x vs PL)" if hil_ok else "pending (`tools/hil_test.py`)"
-
     md_lines = [
         "# Final Requirement-to-Proof Verification Report (`reports/FINAL_REPORT.md`)",
         "",
@@ -284,13 +284,24 @@ def main() -> int:
         "## 4. Post-Implementation SDF Timing Simulation Note",
         f"- **Status:** `{ts_raw.get('status', 'pending')}` | Checked outputs X-states: `{ts_x}` | Log warning count: **`{ts_warn['warning_count']}`** (`{ts_warn['note']}`).",
         "",
-        "## 5. PL Accelerator vs. ARM Cortex-A9 C Baseline",
-        "| Mode | PL Compute Latency | ARM Cortex-A9 C Baseline Latency | Measured Speedup (ARM / PL) |",
-        "|---|---|---|---|",
-        f"| **8-bit (`W8A8`)** | {cm['pl_us_8b']} us ({_n(cm['cycles_8b'])} cyc @ 100 MHz) | {arm8} | {hil['speedup_8b'] if hil_ok else 'pending'} |",
-        f"| **4-bit (`W4A4`)** | {cm['pl_us_4b']} us ({_n(cm['cycles_4b'])} cyc @ 100 MHz) | {arm4} | {hil['speedup_4b'] if hil_ok else 'pending'} |",
+        "## 5. PL Accelerator vs. ARM Cortex-A9 PS vs. Standalone C Breakdown",
+        "| Mode | PL Fabric Only (`ps4_core_0` @ 100 MHz) | PS AXI-DMA + PL End-to-End | ARM Cortex-A9 PS C (`-O2` Vitis) | Pure-PL Speedup vs. ARM |",
+        "|---|---|---|---|---|",
+        f"| **8-bit (`W8A8`)** | {cm['pl_us_8b']} us ({_n(cm['cycles_8b'])} cyc) | {hil['dma_pl_8b_us']} us | {hil['arm_8b_us']} us | **{hil['speedup_8b']}x** |"
+        if hil_ok else f"| **8-bit (`W8A8`)** | {cm['pl_us_8b']} us ({_n(cm['cycles_8b'])} cyc) | pending | {arm8} | pending |",
+        f"| **4-bit (`W4A4`)** | {cm['pl_us_4b']} us ({_n(cm['cycles_4b'])} cyc) | {hil['dma_pl_4b_us']} us | {hil['arm_4b_us']} us | **{hil['speedup_4b']}x** |"
+        if hil_ok else f"| **4-bit (`W4A4`)** | {cm['pl_us_4b']} us ({_n(cm['cycles_4b'])} cyc) | pending | {arm4} | pending |",
         "",
     ]
+    if c_bench:
+        bench_lines.extend([
+            "## 6. Standalone Host C Code Implementation (`sw/c_standalone_bench.c`, GCC `-O2`, N=300)",
+            "| Mode | C Accuracy (N=300) | Mismatches vs Golden | Host CPU Latency | Host Throughput |",
+            "|---|---|---|---|---|",
+            f"| **8-bit (`W8A8`)** | {c_bench['w8a8']['correct']}/{c_bench['n_vectors']} ({c_bench['w8a8']['acc_pct']}%) | {c_bench['w8a8']['mismatches']} | {c_bench['w8a8']['host_us_per_infer']} us | {c_bench['w8a8']['host_ips']} inf/s |",
+            f"| **4-bit (`W4A4`)** | {c_bench['w4a4']['correct']}/{c_bench['n_vectors']} ({c_bench['w4a4']['acc_pct']}%) | {c_bench['w4a4']['mismatches']} | {c_bench['w4a4']['host_us_per_infer']} us | {c_bench['w4a4']['host_ips']} inf/s |",
+            "",
+        ])
     (REP / "BENCHMARKS.md").write_text("\n".join(bench_lines), encoding="utf-8")
 
     # -------------------------------------------------------------------------

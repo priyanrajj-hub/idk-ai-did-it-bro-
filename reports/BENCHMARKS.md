@@ -1,6 +1,6 @@
 # PS 4 Benchmarks — Observed Results
 
-_Generated on `2026-12-19 21:57:15` by `tools/gen_final_report.py` from live JSON/log artifacts._
+_Generated on `2026-12-20 03:38:26` by `tools/gen_final_report.py` from live JSON/log artifacts._
 
 ## 1. Resource Utilization & 100 MHz Timing Closure (xc7z020clg484-1)
 | Metric | Vivado 2026.1 Post-Impl (Full SoC w/ PS7+DMA+GPIO+IP) | Yosys `Yosys 0.71+140` `synth_xilinx` (Standalone `ps4_bitserial_top`) |
@@ -32,8 +32,14 @@ _Generated on `2026-12-19 21:57:15` by `tools/gen_final_report.py` from live JSO
 ## 4. Post-Implementation SDF Timing Simulation Note
 - **Status:** `PASS` | Checked outputs X-states: `0` | Log warning count: **`97`** (`97 $hold warnings (OOC RAMB18E1 act_hid_mem_reg)`).
 
-## 5. PL Accelerator vs. ARM Cortex-A9 C Baseline
-| Mode | PL Compute Latency | ARM Cortex-A9 C Baseline Latency | Measured Speedup (ARM / PL) |
-|---|---|---|---|
-| **8-bit (`W8A8`)** | 191.06 us (19,106 cyc @ 100 MHz) | pending (`tools/hil_test.py`) | pending |
-| **4-bit (`W4A4`)** | 98.74 us (9,874 cyc @ 100 MHz) | pending (`tools/hil_test.py`) | pending |
+## 5. PL Accelerator vs. ARM Cortex-A9 PS vs. Standalone C Breakdown
+| Mode | PL Fabric Only (`ps4_core_0` @ 100 MHz) | PS AXI-DMA + PL End-to-End | ARM Cortex-A9 PS C (`-O2` Vitis) | Pure-PL Speedup vs. ARM |
+|---|---|---|---|---|
+| **8-bit (`W8A8`)** | 191.06 us (19,106 cyc) | 196.6 us | 232.7 us | **1.22x** |
+| **4-bit (`W4A4`)** | 98.74 us (9,874 cyc) | 104.3 us | 233.0 us | **2.36x** |
+
+## 6. Standalone Host C Code Implementation (`sw/c_standalone_bench.c`, GCC `-O2`, N=300)
+| Mode | C Accuracy (N=300) | Mismatches vs Golden | Host CPU Latency | Host Throughput |
+|---|---|---|---|---|
+| **8-bit (`W8A8`)** | 295/300 (98.33%) | 0 | 12.9502 us | 77218.9 inf/s |
+| **4-bit (`W4A4`)** | 293/300 (97.67%) | 0 | 10.1975 us | 98063.1 inf/s |

@@ -215,13 +215,18 @@ try {
   })).json();
   assert.ok(rag.answer.includes("metrics.json") && rag.citations.length > 0, rag.answer);
 
-  // (c) Verify ask.mjs offline refusal on unmeasured on-board ARM speedup (never invents 684.2 / 3.5x)
+  // (c) Verify ask.mjs returns real HIL speedups when reports/hil.json is live (or pending when absent) and NEVER leaks PROTOCOL.md 684.2 / 3.5x
   const ragArm = await (await fetch(`${base}/api/ask`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ question: "What is the measured on-board ARM speedup?", mode: "fast", provider: "offline" }),
   })).json();
-  assert.ok(/pending/i.test(ragArm.answer), `Expected pending notice in ask.mjs reply: ${ragArm.answer}`);
+  if (metricsJson.hil?.available && String(metricsJson.hil?.status || "").toUpperCase() === "PASS") {
+    assert.ok(ragArm.answer.includes(String(metricsJson.hil.speedup_8b)), `Missing live speedup_8b in ask.mjs reply: ${ragArm.answer}`);
+    assert.ok(ragArm.answer.includes(String(metricsJson.hil.speedup_4b)), `Missing live speedup_4b in ask.mjs reply: ${ragArm.answer}`);
+  } else {
+    assert.ok(/pending/i.test(ragArm.answer), `Expected pending notice in ask.mjs reply: ${ragArm.answer}`);
+  }
   assert.ok(!ragArm.answer.includes("684.2"), `ask.mjs leaked PROTOCOL.md example 684.2: ${ragArm.answer}`);
   assert.ok(!/3\.5\s*[x×]/i.test(ragArm.answer), `ask.mjs leaked PROTOCOL.md example 3.5x: ${ragArm.answer}`);
   assert.ok(ragArm.citations.every((c) => !c.path.startsWith("REVIEW 1 PPT/")), "Stale REVIEW 1 PPT citation leaked");

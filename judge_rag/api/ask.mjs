@@ -63,13 +63,12 @@ function asksForUnmeasuredOnboard(question) {
 }
 
 function sanitizeExcerptForPendingHil(docPath, text, hilPending) {
-  if (!hilPending) return text;
-  if (docPath !== "docs/PROTOCOL.md" && !text.includes("684.2")) return text;
+  if (docPath !== "docs/PROTOCOL.md" && !(hilPending && text.includes("684.2"))) return text;
   return text
     .split(/\r?\n/)
     .map((ln) => {
       if (/"(arm_us|dma_pl_us|speedup)"\s*:/.test(ln) || /\b684\.2\b/.test(ln) || /\b196\.4\b/.test(ln) || /"speedup"\s*:\s*3\.5/.test(ln)) {
-        return "[illustrative UART JSON format placeholder omitted — physical ZedBoard measurement pending]";
+        return "[illustrative UART JSON format placeholder omitted]";
       }
       return ln;
     })
@@ -225,6 +224,11 @@ function offlineAnswer(question, chunks, metrics) {
     const g = metrics?.gates || {};
     lines.push(
       `- **Verified Simulation / Vivado Facts Available Now** (\`public/data/metrics.json\`): 8-bit = ${c.cycles_8b ?? "pending"} cycles (${c.pl_us_8b ?? "pending"} us), 4-bit = ${c.cycles_4b ?? "pending"} cycles (${c.pl_us_4b ?? "pending"} us), 8b-to-4b ratio = ${c.speedup_8b_to_4b ?? "pending"}x; DSP48E1 = ${g.dsp48_used ?? "pending"}/220, WNS = ${g.wns_ns ?? "pending"} ns, Fmax = ${g.fmax_mhz ?? "pending"} MHz.`
+    );
+  } else if (!hilPending && wantsOnboard && metrics?.hil) {
+    const h = metrics.hil;
+    lines.push(
+      `- **Measured On-Board ZedBoard PS vs PL Telemetry** (\`public/data/metrics.json\` / \`reports/hil.json\`, port \`${h.port}\`, ${h.n_samples_verified} vectors, ${h.mismatches} mismatches): 8-bit PL=${h.pl_8b_us} us, DMA+PL=${h.dma_pl_8b_us} us, ARM C=${h.arm_8b_us} us (**${h.speedup_8b}x**); 4-bit PL=${h.pl_4b_us} us, DMA+PL=${h.dma_pl_4b_us} us, ARM C=${h.arm_4b_us} us (**${h.speedup_4b}x**), 0-DSP48 verified.`
     );
   }
 

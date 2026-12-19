@@ -30,6 +30,7 @@ TARGET_FILES = [
     ("docs/AUDIT.md", "Phase A Adversarial Audit & Unified Cycle Reconciliation"),
     ("docs/PROTOCOL.md", "ZedBoard UART J14 115200 8N1 JSON Protocol Spec (Format Example Only)"),
     ("docs/HARDWARE_BRINGUP.md", "ZedBoard Step-by-Step Board Bring-Up & Troubleshooting"),
+    ("docs/VITIS_PS_PL_C_BENCHMARKS.md", "Standalone PS, PL & C Implementation Benchmarks (Vitis 2026.1 Guide)"),
     ("reports/FINAL_REPORT.md", "Master Requirement-to-Proof Verification Report"),
     ("reports/BENCHMARKS.md", "Measured Benchmarks (Vivado, Yosys, OOC MAC, 4b vs 8b)"),
     ("reports/summary.json", "Vivado Post-Impl Hard Gates, OOC Comparison & Timing Sim Summary"),

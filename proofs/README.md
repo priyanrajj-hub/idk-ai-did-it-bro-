@@ -1,6 +1,6 @@
 # Separate Proof Repository Index (`proofs/`)
 
-Generated automatically on `2026-12-19 21:57:15` from measured artifacts (`tools/gen_final_report.py`). Every hackathon rule, PS 4 outcome, and Review 2/3 rubric item has its own standalone proof file:
+Generated automatically on `2026-12-20 03:38:26` from measured artifacts (`tools/gen_final_report.py`). Every hackathon rule, PS 4 outcome, and Review 2/3 rubric item has its own standalone proof file:
 
 | Proof File | Covers | Machine Data | Status |
 |---|---|---|---|
@@ -8,11 +8,11 @@ Generated automatically on `2026-12-19 21:57:15` from measured artifacts (`tools
 | [02_rule_ps_pl_5_modules.md](02_rule_ps_pl_5_modules.md) | Hard Rule 2: PS vs PL boundary & 5 mandatory PL modules | — | **DONE** |
 | [03_rule_self_checking_verification.md](03_rule_self_checking_verification.md) | Hard Rule 3: 5/5 module TBs + Verilator `2947x2` RTL parity + stalls | `data/03_sim_results_table.csv` | **DONE** |
 | [04_rule_100mhz_timing_no_latches.md](04_rule_100mhz_timing_no_latches.md) | Hard Rule 4: 100 MHz `WNS >= 0`, `TNS = 0`, `WHS >= 0`, `0` latches, SDF note (`97` `$hold`) | — | **DONE (with note)** |
-| [05_rule_benchmarks_and_power.md](05_rule_benchmarks_and_power.md) | Hard Rule 5: Utilization %, Fmax, PL vs ARM, OOC LUT/power vs MAC | `data/05_benchmarks_summary.json` | **DONE / HIL: PENDING-ON-BOARD** |
+| [05_rule_benchmarks_and_power.md](05_rule_benchmarks_and_power.md) | Hard Rule 5: Utilization %, Fmax, PL vs ARM, OOC LUT/power vs MAC | `data/05_benchmarks_summary.json` | **DONE / HIL: DONE** |
 | [06_ps4_4bit_vs_8bit_speedup_and_accuracy.md](06_ps4_4bit_vs_8bit_speedup_and_accuracy.md) | PS 4 Expected Outcome: `SW0` 4b vs 8b cycles (`19,106` vs `9,874`) & accuracy | — | **DONE** |
 | [07_ps4_golden_and_26b_acc_proof.md](07_ps4_golden_and_26b_acc_proof.md) | Power-of-two QAT (`W8A8`/`W4A4`) + 26-bit overflow proof | — | **DONE** |
 | [08_review2_rubric_proof.md](08_review2_rubric_proof.md) | Review 2 (25 marks) complete criterion mapping | — | **DONE** |
-| [09_review3_rubric_and_hil_status.md](09_review3_rubric_and_hil_status.md) | Review 3 (60 marks) mapping, artifact status, HIL run status | — | **PENDING-ON-BOARD** |
+| [09_review3_rubric_and_hil_status.md](09_review3_rubric_and_hil_status.md) | Review 3 (60 marks) mapping, artifact status, HIL run status | — | **DONE** |
 | [10_website_and_imu_validation_proof.md](10_website_and_imu_validation_proof.md) | Single-source `metrics.json`, `/api/infer` `2947` test, WebSerial, IMU extractor error | — | **DONE** |
 
 ## Visual Proof Snapshots
@@ -31,4 +31,3 @@ Generated automatically on `2026-12-19 21:57:15` from measured artifacts (`tools
 | **Live WebSerial (`COM14`)** | ![WebSerial Live COM14](../docs/board_evidence/10_webserial_live_connected_com14.jpg) | Deployed Vercel UI streaming live registers & predictions over `COM14` |
 | **Vercel Hologram & Staircase** | ![Vercel Connected Staircase Hologram](../docs/board_evidence/13_vercel_live_zedboard_connected_hologram.png) | Emerald ZedBoard Silicon Lock + `Walking Upstairs` staircase Hologram |
 | **Confidence Math & Terminal** | ![Confidence Math and Terminal](../docs/board_evidence/14_vercel_live_confidence_math_terminal.png) | Temperature + Laplace no-`100%` calibration breakdown & `ttyPS0` terminal |
-

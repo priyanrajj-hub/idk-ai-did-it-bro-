@@ -1,0 +1,21 @@
+{
+  "bench": "c_standalone",
+  "n_vectors": 300,
+  "reps": 50,
+  "w8a8": {
+    "correct": 295,
+    "acc_pct": 98.33,
+    "golden_match": 300,
+    "mismatches": 0,
+    "host_us_per_infer": 12.9502,
+    "host_ips": 77218.9
+  },
+  "w4a4": {
+    "correct": 293,
+    "acc_pct": 97.67,
+    "golden_match": 300,
+    "mismatches": 0,
+    "host_us_per_infer": 10.1975,
+    "host_ips": 98063.1
+  }
+}

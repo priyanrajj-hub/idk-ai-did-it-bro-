@@ -1,0 +1,485 @@
+{
+  "available": true,
+  "mock": false,
+  "status": "PASS",
+  "measured_at": "2026-12-20 02:18:01",
+  "port": "COM14",
+  "n_samples_verified": 50,
+  "mismatches": 0,
+  "dsp48_used": 0,
+  "cycles_8b": 19106,
+  "cycles_4b": 9874,
+  "pl_8b_us": 191.0,
+  "pl_4b_us": 98.7,
+  "dma_pl_8b_us": 196.6,
+  "dma_pl_4b_us": 104.3,
+  "arm_8b_us": 232.7,
+  "arm_4b_us": 233.0,
+  "speedup_8b": 1.22,
+  "speedup_4b": 2.36,
+  "regs_snapshot": {
+    "0x00": "0x000000C0",
+    "0x04": "0x50530192",
+    "0x08": "0x000007C4",
+    "0x0C": 9874,
+    "0x10": 367,
+    "0x14": 354,
+    "0x18": 9874,
+    "0x1C": 19106,
+    "0x20": "0x0673AC00"
+  },
+  "sw0_toggle_check": "pending",
+  "samples": [
+    {
+      "idx": 0,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 1,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 2,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 3,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 4,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 5,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 6,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 7,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 8,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 9,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 10,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 11,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 12,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 13,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 14,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 15,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 16,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 17,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 18,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 19,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 20,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 21,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 22,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 23,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 24,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 25,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 26,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 27,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 28,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 29,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 30,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 31,
+      "truth": 3,
+      "pred8": 3,
+      "pred4": 3,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 32,
+      "truth": 3,
+      "pred8": 3,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 33,
+      "truth": 3,
+      "pred8": 3,
+      "pred4": 3,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 34,
+      "truth": 3,
+      "pred8": 3,
+      "pred4": 3,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 35,
+      "truth": 3,
+      "pred8": 3,
+      "pred4": 3,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 36,
+      "truth": 3,
+      "pred8": 3,
+      "pred4": 3,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 37,
+      "truth": 3,
+      "pred8": 3,
+      "pred4": 3,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 38,
+      "truth": 3,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 39,
+      "truth": 3,
+      "pred8": 3,
+      "pred4": 3,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 40,
+      "truth": 3,
+      "pred8": 3,
+      "pred4": 3,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 41,
+      "truth": 3,
+      "pred8": 4,
+      "pred4": 3,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 42,
+      "truth": 3,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 43,
+      "truth": 3,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 44,
+      "truth": 3,
+      "pred8": 3,
+      "pred4": 3,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 45,
+      "truth": 3,
+      "pred8": 3,
+      "pred4": 3,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 46,
+      "truth": 3,
+      "pred8": 3,
+      "pred4": 3,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 47,
+      "truth": 3,
+      "pred8": 3,
+      "pred4": 3,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 48,
+      "truth": 3,
+      "pred8": 3,
+      "pred4": 3,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 49,
+      "truth": 3,
+      "pred8": 3,
+      "pred4": 3,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    }
+  ],
+  "tag": "measured on 2026-12-20 02:18 from reports/hil.json (COM14)"
+}

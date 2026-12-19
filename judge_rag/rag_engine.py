@@ -83,14 +83,12 @@ def _asks_for_unmeasured_onboard(question: str) -> bool:
 
 
 def _sanitize_excerpt_for_pending_hil(doc_path: str, text: str, hil_pending: bool) -> str:
-    if not hil_pending:
-        return text
-    if doc_path != "docs/PROTOCOL.md" and "684.2" not in text:
+    if doc_path != "docs/PROTOCOL.md" and not (hil_pending and "684.2" in text):
         return text
     out: list[str] = []
     for ln in text.splitlines():
         if re.search(r'"(arm_us|dma_pl_us|speedup)"\s*:', ln) or "684.2" in ln or "196.4" in ln:
-            out.append("[illustrative UART JSON format placeholder omitted — physical ZedBoard measurement pending]")
+            out.append("[illustrative UART JSON format placeholder omitted]")
         else:
             out.append(ln)
     return "\n".join(out)
@@ -295,6 +293,14 @@ class JudgeRAG:
                     f"8b-to-4b ratio = {c.get('speedup_8b_to_4b', 'pending')}x; "
                     f"DSP48E1 = {g.get('dsp48_used', 'pending')}/220, WNS = {g.get('wns_ns', 'pending')} ns, Fmax = {g.get('fmax_mhz', 'pending')} MHz."
                 )
+        elif not hil_pending and wants_onboard and metrics and isinstance(metrics.get("hil"), dict):
+            h = metrics["hil"]
+            bullets.append(
+                f"- **Measured On-Board ZedBoard PS vs PL Telemetry** (`public/data/metrics.json` / `reports/hil.json`, "
+                f"port `{h.get('port', 'COM')}`, {h.get('n_samples_verified', 0)} vectors, {h.get('mismatches', 0)} mismatches): "
+                f"8-bit PL={h.get('pl_8b_us')} us, DMA+PL={h.get('dma_pl_8b_us')} us, ARM C={h.get('arm_8b_us')} us (**{h.get('speedup_8b')}x**); "
+                f"4-bit PL={h.get('pl_4b_us')} us, DMA+PL={h.get('dma_pl_4b_us')} us, ARM C={h.get('arm_4b_us')} us (**{h.get('speedup_4b')}x**)."
+            )
         for c in chunks[:3]:
             clean = _sanitize_excerpt_for_pending_hil(c["path"], c["text"], hil_pending)
             lines = [ln.strip() for ln in clean.splitlines() if ln.strip() and not ln.strip().startswith("#")]

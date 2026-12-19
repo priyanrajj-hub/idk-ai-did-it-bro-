@@ -6,4 +6,4 @@
   - `sw/build/ps4_demo_app.elf`: **`BUILT`**
   - `sw/build/BOOT.BIN`: **`BUILT`**
   - `docs/PS4_BitSerial_ZedRush_Final.pptx`: **`BUILT`**
-- **Physical Board HIL Status:** **PENDING-ON-BOARD** — follow `docs/HARDWARE_BRINGUP.md` then run `python3 tools/hil_test.py --port /dev/ttyACM0` (or `COMx` on Windows).
+- **Physical Board HIL Status:** **DONE** — follow `docs/HARDWARE_BRINGUP.md` then run `python3 tools/hil_test.py --port /dev/ttyACM0` (or `COMx` on Windows).

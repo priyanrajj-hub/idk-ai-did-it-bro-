@@ -42,6 +42,8 @@ def _allowed_number_tokens() -> set[str]:
         "golden/results.json",
         "reports/imu_validation.json",
         "reports/sim_results.json",
+        "reports/hil.json",
+        "reports/bench_c_standalone.json",
     ):
         fp = ROOT / rel
         if fp.is_file():
