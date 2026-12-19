@@ -127,33 +127,24 @@ try {
 
     await page.setViewportSize({ width: 1400, height: 900 });
     await page.goto(`${base}/`, { waitUntil: "networkidle" });
-    await page.waitForSelector("#flowStrip");
-    await page.click('[data-tab="live"]');
     await page.waitForSelector("#trueLbl");
+    await page.click('[data-tab="batch"]');
+    await page.waitForSelector("#cm8Wrap table");
     await page.click("#btnReal30");
     await page.waitForSelector("#importRowBody tr");
     const impTxt1 = await page.textContent("#importKpis");
     assert.ok(impTxt1.includes("100.00%"), impTxt1);
     await page.click("#btnRaw12");
-    await page.waitForTimeout(350);
+    await page.waitForFunction(() => document.getElementById("importProgress").textContent.includes("Completed 12"));
     const impTxt2 = await page.textContent("#importKpis");
     assert.ok(impTxt2.includes("83.33%"), impTxt2);
-    await page.click('[data-tab="swhw"]');
-    await page.waitForTimeout(200);
-    await page.click('[data-tab="bench"]');
     await page.selectOption("#benchN", "2947");
-    await page.click("#tab-bench button.primary");
-    await page.waitForSelector("#cm8Wrap table");
+    await page.click('#tab-batch button[onclick="runBenchmarkUI()"]');
+    await page.waitForFunction(() => document.getElementById("benchSummary").textContent.includes("94.88%"));
     const benchTxt = await page.textContent("#benchSummary");
     assert.ok(benchTxt.includes("94.88%") && benchTxt.includes("95.22%"), benchTxt);
-
-    await page.click('[data-tab="rag"]');
-    await page.fill("#q", "What runs on ARM PS vs PL?");
-    await page.selectOption("#prov", "offline");
-    await page.click("#tab-rag button.primary");
-    await page.waitForTimeout(400);
-    const ansTxt = await page.textContent("#ans");
-    assert.ok(ansTxt.length > 20);
+    await page.click('[data-tab="hw"]');
+    await page.waitForTimeout(200);
 
     const brokenImgs = await page.evaluate(() =>
       [...document.images].filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.src)
@@ -161,7 +152,7 @@ try {
     assert.deepEqual(errs, [], `Console/page errors: ${errs.join("; ")}`);
     assert.deepEqual(brokenImgs, [], `Broken images: ${brokenImgs.join(", ")}`);
     await browser.close();
-    uiResult = { errs: 0, brokenImgs: 0, tested_tabs: 5 };
+    uiResult = { errs: 0, brokenImgs: 0, tested_tabs: 3 };
   } catch (e) {
     if (!String(e).includes("Cannot find package")) throw e;
   }

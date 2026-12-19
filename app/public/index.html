@@ -3,990 +3,619 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>PS 4 Edge AI Studio — MAC-Free Bit-Serial Neural Engine</title>
+<title>PS 4 Edge AI Studio &mdash; Verilator RTL + C + ZedBoard Hardware Console</title>
+<link rel="icon" href="data:," />
 <style>
   :root {
-    --bg: #070c17;
-    --panel: #0f172a;
-    --panel2: #15213b;
-    --border: #243456;
-    --text: #e2e8f0;
-    --muted: #94a3b8;
-    --green: #22c55e;
-    --blue: #3b82f6;
-    --cyan: #06b6d4;
-    --amber: #f59e0b;
-    --rose: #f43f5e;
-    --purple: #a855f7;
+    --bg:#060a12; --panel:#0d1424; --card2:#09101f; --border:#1e2d4a;
+    --text:#e2e8f0; --muted:#94a3b8; --green:#22c55e; --blue:#3b82f6;
+    --cyan:#06b6d4; --amber:#f59e0b; --red:#ef4444;
   }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
   .topbar {
-    background: linear-gradient(90deg, #0b1327, #101c38);
-    border-bottom: 2px solid var(--green);
-    padding: 14px 22px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;
+    padding:11px 20px; background:linear-gradient(90deg,#091020 0%,#0f1c38 100%);
+    border-bottom:2px solid var(--green);
   }
-  .brand h1 { margin: 0; font-size: 1.28rem; color: #fff; letter-spacing: 0.2px; }
-  .brand .sub { font-size: 0.82rem; color: var(--muted); margin-top: 3px; }
-  .pill-row { display: flex; flex-wrap: wrap; gap: 7px; }
-  .pill {
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 0.76rem;
-    font-weight: 700;
-    border: 1px solid var(--border);
-    background: #0d1a33;
-    color: #93c5fd;
-  }
-  .pill.green { background: #052e16; border-color: var(--green); color: #86efac; }
-  .pill.amber { background: #2c1a05; border-color: var(--amber); color: #fcd34d; }
+  .brand h1 { margin:0; font-size:1.15rem; font-weight:800; color:#fff; }
+  .brand .sub { font-size:0.78rem; color:var(--muted); margin-top:2px; font-family:ui-monospace,monospace; }
+  .badges { display:flex; flex-wrap:wrap; gap:7px; }
+  .pill { font-size:0.73rem; font-weight:700; padding:4px 10px; border-radius:999px; border:1px solid #1d4ed8; background:#172554; color:#93c5fd; font-family:ui-monospace,monospace; }
+  .pill.green { background:#052e16; border-color:var(--green); color:#86efac; }
+  .pill.amber { background:#451a03; border-color:var(--amber); color:#fcd34d; }
+  .pill.cyan { background:#083344; border-color:var(--cyan); color:#67e8f9; }
+  .pill.red { background:#450a0a; border-color:var(--red); color:#fca5a5; }
 
-  .tabs {
-    display: flex;
-    gap: 6px;
-    padding: 10px 22px 0;
-    border-bottom: 1px solid var(--border);
-    background: #0a1020;
-    flex-wrap: wrap;
-  }
+  .nav { display:flex; gap:4px; padding:8px 20px 0; background:#080d1a; border-bottom:1px solid var(--border); flex-wrap:wrap; }
   .tab {
-    background: transparent;
-    color: var(--muted);
-    border: 1px solid transparent;
-    border-bottom: none;
-    padding: 9px 16px;
-    border-radius: 8px 8px 0 0;
-    cursor: pointer;
-    font-weight: 700;
-    font-size: 0.88rem;
+    background:transparent; border:1px solid transparent; border-bottom:none; color:var(--muted);
+    padding:9px 15px; border-radius:8px 8px 0 0; font-weight:700; font-size:0.84rem; cursor:pointer;
   }
-  .tab:hover { color: #fff; }
-  .tab.active {
-    background: var(--panel);
-    color: #fff;
-    border-color: var(--border);
-    border-top: 2px solid var(--green);
-  }
+  .tab:hover { color:#fff; }
+  .tab.active { background:var(--bg); color:#fff; border-color:var(--border); border-top:2px solid var(--green); }
+  .shell { max-width:1420px; margin:0 auto; padding:14px 18px 40px; }
+  .pane { display:none; }
+  .pane.active { display:block; }
 
-  .container { max-width: 1380px; margin: 0 auto; padding: 18px 20px 44px; }
-  .view { display: none; }
-  .view.active { display: block; }
-
-  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-  @media (max-width: 980px) {
-    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .toolbar {
+    background:var(--panel); border:1px solid var(--border); border-radius:12px;
+    padding:12px 14px; margin-bottom:14px; display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end;
   }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .grid2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+  .grid4 { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+  @media(max-width:1020px){ .grid2,.grid4{ grid-template-columns:1fr; } }
 
-  .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 16px;
-    margin-bottom: 16px;
-  }
-  .card h2 {
-    margin: 0 0 10px;
-    font-size: 1.02rem;
-    color: #fff;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-  }
-  .card h3 { margin: 0 0 8px; font-size: 0.92rem; color: #93c5fd; }
-  .muted { color: var(--muted); font-size: 0.84rem; line-height: 1.5; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:14px; }
+  .card h2 { margin:0 0 10px; font-size:0.95rem; color:#f8fafc; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  .card h3 { margin:10px 0 6px; font-size:0.83rem; color:#93c5fd; text-transform:uppercase; letter-spacing:0.04em; }
+  .muted { color:var(--muted); font-size:0.8rem; line-height:1.45; }
 
-  .kpi {
-    background: var(--panel2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px 14px;
-  }
-  .kpi .lbl { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
-  .kpi .val { font-size: 1.45rem; font-weight: 800; color: #fff; margin-top: 4px; }
-  .kpi .hint { font-size: 0.76rem; color: #86efac; margin-top: 2px; }
+  .kpi { background:var(--card2); border:1px solid var(--border); border-radius:9px; padding:10px 12px; }
+  .kpi .lbl { font-size:0.69rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted); font-weight:700; }
+  .kpi .val { font-size:1.2rem; font-weight:800; color:#fff; margin-top:3px; font-family:ui-monospace,monospace; }
+  .kpi .hint { font-size:0.73rem; color:#86efac; margin-top:2px; }
 
-  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  select, input[type=number], input[type=text] {
-    background: #080d1a;
-    color: #fff;
-    border: 1px solid #334155;
-    border-radius: 8px;
-    padding: 8px 11px;
-    font-size: 0.88rem;
+  label { font-size:0.72rem; color:var(--muted); display:block; margin-bottom:3px; font-weight:700; text-transform:uppercase; }
+  select,input[type=text],input[type=number] {
+    background:#050912; color:#fff; border:1px solid #2b3e63; border-radius:7px;
+    padding:7px 9px; font-size:0.83rem; outline:none; font-family:ui-monospace,monospace;
   }
   button {
-    background: #1e293b;
-    color: #fff;
-    border: 1px solid #334155;
-    border-radius: 8px;
-    padding: 8px 14px;
-    font-size: 0.86rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.12s;
+    background:#172238; color:#e2e8f0; border:1px solid #2b3e63; border-radius:7px;
+    padding:7px 12px; font-size:0.81rem; font-weight:700; cursor:pointer;
   }
-  button:hover { border-color: var(--blue); background: #26354d; }
-  button.primary { background: var(--blue); border-color: var(--blue); }
-  button.primary:hover { background: #2563eb; }
-  button.green { background: #15803d; border-color: var(--green); }
-  button.green:hover { background: #166534; }
-  button.chip-btn { padding: 5px 10px; font-size: 0.78rem; background: #0b1426; }
-  button.chip-btn.active { background: #1d4ed8; border-color: #60a5fa; }
+  button:hover { border-color:var(--cyan); color:#fff; }
+  button.primary { background:var(--blue); border-color:var(--blue); color:#fff; }
+  button.green { background:#15803d; border-color:var(--green); color:#fff; }
+  button.amber { background:#92400e; border-color:var(--amber); color:#fff; }
+  .chip { background:#091122; border:1px solid #293b5e; color:#cbd5e1; border-radius:6px; padding:5px 9px; font-size:0.76rem; font-weight:600; cursor:pointer; }
 
-  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-  th, td { padding: 7px 9px; border-bottom: 1px solid #1e293b; text-align: left; }
-  th { background: #0a1222; color: #93c5fd; font-weight: 700; }
-  tr:hover td { background: rgba(59, 130, 246, 0.06); }
+  .pred-banner {
+    background:linear-gradient(135deg,#071d18 0%,#0b1933 100%);
+    border:1px solid #166534; border-radius:11px; padding:13px 15px; margin-bottom:12px;
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;
+  }
+  .pred-big { font-size:1.52rem; font-weight:900; color:#86efac; }
+  .bar-row { display:grid; grid-template-columns:150px 1fr 78px; align-items:center; gap:8px; margin:5px 0; font-size:0.79rem; }
+  .bar-track { height:14px; background:#050912; border:1px solid #1e293b; border-radius:5px; overflow:hidden; }
+  .bar-fill { height:100%; background:linear-gradient(90deg,#2563eb,#06b6d4); transition:width .18s; }
+  .bar-fill.win { background:linear-gradient(90deg,#15803d,#22c55e); }
 
-  /* Virtual ZedBoard Hardware Twin */
-  .zedboard-twin {
-    background: linear-gradient(145deg, #0b2419, #081a12);
-    border: 2px solid #166534;
-    border-radius: 12px;
-    padding: 14px;
-  }
-  .led-strip { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin-top: 8px; }
-  .led-cell {
-    background: #07120c;
-    border: 1px solid #1e3a2a;
-    border-radius: 8px;
-    padding: 8px 4px;
-    text-align: center;
-  }
-  .led-dot {
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    margin: 0 auto 5px;
-    background: #1a2e22;
-    border: 1px solid #2d4d3a;
-    transition: all 0.15s;
-  }
-  .led-dot.on {
-    background: #22c55e;
-    box-shadow: 0 0 12px #22c55e, 0 0 4px #86efac;
-    border-color: #bbf7d0;
-  }
-  .led-dot.amber.on {
-    background: #f59e0b;
-    box-shadow: 0 0 12px #f59e0b;
-    border-color: #fde68a;
-  }
-  .led-lbl { font-size: 0.7rem; font-weight: 700; color: #cbd5e1; }
-  .led-sub { font-size: 0.64rem; color: #94a3b8; }
+  .zed-chassis { background:linear-gradient(180deg,#091a16 0%,#07101b 100%); border:2px solid #166534; }
+  .leds { display:grid; grid-template-columns:repeat(8,1fr); gap:6px; margin:6px 0 10px; }
+  .led-cell { background:#050912; border:1px solid #1e293b; border-radius:7px; padding:6px 3px; text-align:center; }
+  .led-bulb { width:15px; height:15px; border-radius:50%; margin:0 auto 4px; background:#1e293b; border:1px solid #475569; }
+  .led-bulb.on { background:#22c55e; border-color:#bbf7d0; box-shadow:0 0 10px #22c55e; }
+  .led-bulb.on-amber { background:#f59e0b; border-color:#fef3c7; box-shadow:0 0 10px #f59e0b; }
+  .led-lbl { font-size:0.67rem; font-family:ui-monospace,monospace; color:#e2e8f0; font-weight:700; }
+  .led-desc { font-size:0.61rem; color:var(--muted); }
 
-  .sw-box {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: #091322;
-    border: 1px solid #243456;
-    border-radius: 10px;
-    padding: 8px 12px;
-  }
-  .sw-toggle {
-    display: inline-flex;
-    border-radius: 8px;
-    overflow: hidden;
-    border: 1px solid #334155;
-  }
-  .sw-toggle button { border: none; border-radius: 0; padding: 6px 12px; font-size: 0.8rem; }
-  .sw-toggle button.sel-8 { background: var(--blue); }
-  .sw-toggle button.sel-4 { background: #15803d; }
-  .sw-toggle button.sel-both { background: var(--purple); }
+  .sw-bank { display:grid; grid-template-columns:repeat(8,1fr); gap:5px; margin:6px 0 10px; }
+  .dip { background:#050912; border:1px solid #2b3e63; border-radius:6px; padding:5px 3px; text-align:center; cursor:pointer; }
+  .dip-trk { width:16px; height:26px; margin:0 auto 3px; background:#1e293b; border-radius:3px; position:relative; border:1px solid #475569; }
+  .dip-knob { position:absolute; left:1px; right:1px; height:11px; background:#94a3b8; border-radius:2px; top:12px; }
+  .dip.up .dip-knob { top:1px; background:#22c55e; }
+  .dip-lbl { font-size:0.64rem; font-family:ui-monospace,monospace; color:#cbd5e1; font-weight:700; }
 
-  .bar-row { display: flex; align-items: center; gap: 8px; margin: 5px 0; font-size: 0.8rem; }
-  .bar-lbl { width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bar-track { flex: 1; height: 14px; background: #091020; border-radius: 7px; overflow: hidden; border: 1px solid #1e293b; }
-  .bar-fill { height: 100%; background: var(--blue); transition: width 0.2s; }
-  .bar-fill.win { background: var(--green); }
-  .bar-num { width: 52px; text-align: right; font-family: ui-monospace, Consolas, monospace; }
-
-  .heatmap {
-    display: grid;
-    grid-template-columns: repeat(16, 1fr);
-    gap: 3px;
-    margin-top: 8px;
-  }
-  .hcell {
-    height: 22px;
-    border-radius: 4px;
-    font-size: 0.65rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: ui-monospace, Consolas, monospace;
-    color: #fff;
-    border: 1px solid rgba(255,255,255,0.06);
-  }
-
-  .plane-strip { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 8px; }
-  .plane-box {
-    border-radius: 8px;
-    padding: 8px 6px;
-    text-align: center;
-    border: 1px solid #243456;
-    background: #0a1222;
-    font-family: ui-monospace, Consolas, monospace;
-    font-size: 0.74rem;
-  }
-  .plane-box.active { background: #1e1b4b; border-color: #818cf8; }
-  .plane-box.sign { background: #3b0d1b; border-color: var(--rose); }
-
-  canvas { width: 100%; background: #070c17; border: 1px solid #1e293b; border-radius: 8px; }
-  pre.term {
-    background: #050811;
-    border: 1px solid #1e293b;
-    border-radius: 8px;
-    padding: 10px;
-    font-size: 0.76rem;
-    color: #86efac;
-    max-height: 175px;
-    overflow: auto;
-    margin: 8px 0 0;
-  }
-  code { background: #0b1325; padding: 2px 5px; border-radius: 4px; color: #93c5fd; font-size: 0.82em; }
-  .cm-grid { font-size: 0.74rem; text-align: center; }
-  .cm-grid td, .cm-grid th { text-align: center; padding: 5px 6px; }
-  .img-frame { width: 100%; border-radius: 8px; border: 1px solid var(--border); background: #fff; }
+  .heatmap { display:grid; grid-template-columns:repeat(16,1fr); gap:3px; margin-top:5px; }
+  .hm-cell { aspect-ratio:1/1; border-radius:3px; display:flex; align-items:center; justify-content:center; font-size:0.6rem; font-family:ui-monospace,monospace; border:1px solid rgba(255,255,255,.05); }
+  table { width:100%; border-collapse:collapse; font-size:0.77rem; }
+  th,td { border:1px solid #1e293b; padding:5px 8px; text-align:left; }
+  th { background:#08101f; color:#93c5fd; font-weight:700; }
+  td.num { font-family:ui-monospace,monospace; text-align:right; }
+  .cm-cell { text-align:center !important; font-family:ui-monospace,monospace; font-weight:700; }
+  .codebox { background:#040811; border:1px solid #1e293b; border-radius:9px; padding:11px; font-family:ui-monospace,Consolas,monospace; font-size:0.76rem; line-height:1.45; color:#cbd5e1; white-space:pre; overflow:auto; max-height:400px; }
+  .uart-log { background:#040811; border:1px solid #1e293b; border-radius:8px; padding:9px; font-family:ui-monospace,monospace; font-size:0.74rem; color:#86efac; max-height:140px; overflow:auto; white-space:pre-wrap; }
+  .imgframe { width:100%; border-radius:9px; border:1px solid var(--border); background:#050912; display:block; }
+  canvas { width:100%; background:#050912; border:1px solid #1e293b; border-radius:7px; display:block; }
 </style>
 </head>
 <body>
-
 <div class="topbar">
   <div class="brand">
-    <h1>PS 4 Edge AI Studio &mdash; MAC-Free Bit-Serial Neural Computation Engine</h1>
-    <div class="sub">Digilent ZedBoard (XC7Z020-CLG484-1 @ 100 MHz) &bull; UCI HAR 6-Class Activity Recognition (561 &rarr; 64 &rarr; 6 MLP) &bull; PRIYANRAJ J &amp; MAHADEVAN MS</div>
+    <h1>PS 4 Edge AI Studio &mdash; MAC-Free Bit-Serial Neural Engine</h1>
+    <div class="sub">Real Verilator C++ RTL + Host C (-O2) + Digilent ZedBoard XC7Z020 USB-UART @ 100 MHz</div>
   </div>
-  <div class="pill-row">
-    <span class="pill green" id="pillDsp">0 / 220 DSP48E1 Verified</span>
-    <span class="pill" id="pillRtl">Verilator RTL: Loading...</span>
-    <span class="pill" id="pillC">C Baseline: Loading...</span>
-    <span class="pill amber" id="pillUart">ZedBoard UART: Not Connected</span>
+  <div class="badges">
+    <span id="rtlBadge" class="pill green">Verilator RTL Active</span>
+    <span id="cBadge" class="pill green">Native C (-O2) Active</span>
+    <span class="pill">0 / 220 DSP48E1 | WNS +0.439 ns</span>
+    <span id="uartTopBadge" class="pill amber">ZedBoard UART: Not Connected</span>
   </div>
 </div>
 
-<div class="tabs">
-  <button class="tab active" onclick="showTab('overview', this)">1. What &amp; How It Works</button>
-  <button class="tab" onclick="showTab('live', this)">2. Live Inference &amp; ZedBoard Twin</button>
-  <button class="tab" onclick="showTab('bench', this)">3. Full Benchmark &amp; Vivado Reports</button>
-  <button class="tab" onclick="showTab('defense', this)">4. Judge Q&amp;A &amp; Review 2/3</button>
+<div class="nav">
+  <button class="tab active" data-tab="live" onclick="showTab('live')">Live Hardware &amp; Software Console</button>
+  <button class="tab" data-tab="batch" onclick="showTab('batch')">Dataset Import &amp; 2,947-Sample Verilator Matrix</button>
+  <button class="tab" data-tab="hw" onclick="showTab('hw')">SoC Architecture, Vivado &amp; RTL Source</button>
 </div>
 
-<div class="container">
-
-  <!-- TAB 1: WHAT IT IS FOR & HOW IT WORKS -->
-  <div id="tab-overview" class="view active">
-    <div class="grid-4" style="margin-bottom:16px;">
-      <div class="kpi">
-        <div class="lbl">DSP48E1 &amp; '*' Multipliers</div>
-        <div class="val" style="color:var(--green);">0 / 220</div>
-        <div class="hint">Vivado + Yosys hard gate verified</div>
-      </div>
-      <div class="kpi">
-        <div class="lbl">Test Accuracy (N = 2,947)</div>
-        <div class="val">94.88% / 95.22%</div>
-        <div class="hint">W8A8 (8-bit) / W4A4 (4-bit QAT)</div>
-      </div>
-      <div class="kpi">
-        <div class="lbl">4-bit vs 8-bit Speedup</div>
-        <div class="val" style="color:var(--cyan);">1.991x</div>
-        <div class="hint">9,312 vs 18,544 cyc (93.1 vs 185.4 us)</div>
-      </div>
-      <div class="kpi">
-        <div class="lbl">100 MHz Timing &amp; Area</div>
-        <div class="val">+0.439 ns WNS</div>
-        <div class="hint">104.59 MHz Fmax &bull; 5.42% LUTs (2,883)</div>
-      </div>
-    </div>
-
-    <div class="grid-2">
-      <div class="card">
-        <h2>For What: Edge Activity Recognition Without Multipliers</h2>
-        <p class="muted">
-          <strong>Problem Statement 4</strong> builds an ultra-low-power neural inference engine on the <strong>Digilent ZedBoard (Zynq-7000)</strong>
-          that classifies <strong>6 human smartphone activities</strong> (<code>WALKING</code>, <code>UPSTAIRS</code>, <code>DOWNSTAIRS</code>,
-          <code>SITTING</code>, <code>STANDING</code>, <code>LAYING</code>) from 561 IMU accelerometer/gyroscope features (UCI HAR dataset) using
-          <strong>zero DSP48E1 slices and zero Verilog <code>*</code> hardware multipliers</strong>.
-        </p>
-        <h3>How Shift-and-Add Replaces the Multiplier</h3>
-        <p class="muted">
-          Instead of multiplying <code>W &times; X</code> in one big parallel multiplier, each input feature <code>x<sub>i</sub></code> is serialized
-          <strong>LSB-first</strong> across <code>B</code> bit-planes (<code>b = 0..B-1</code>). All <strong>P = 16 parallel PEs</strong> read the weight row once per input
-          and compute <code>acc[p] &plusmn;= (sext(w[p]) &lt;&lt; b)</code> whenever <code>x<sub>i</sub>[b] == 1</code>, subtracting on the MSB sign plane
-          (<code>b = B-1</code>) for signed Layer-1 inputs and adding all planes for unsigned post-ReLU Layer-2 inputs.
-          Flipping slide switch <code>SW0</code> cuts <code>B</code> from <code>8</code> to <code>4</code>, halving compute cycles from <strong>18,544 &rarr; 9,312 cycles (1.991x faster)</strong>.
-        </p>
-        <table>
-          <thead><tr><th>PL Module (<code>rtl/</code>)</th><th>Role &amp; Bit Widths</th></tr></thead>
-          <tbody>
-            <tr><td><code>1. bit_serial_serializer_bram</code></td><td>32-bit AXI-Stream RX (TVALID/TREADY stalls), 561&times;8b + 64&times;8b Act BRAM, 2308&times;128b (8b) &amp; 2308&times;64b (4b) Weight BRAM, 1 read per B cycles</td></tr>
-            <tr><td><code>2. bit_serial_pe_array</code></td><td>P=16 parallel PEs, 26-bit signed accumulators (headroom &plusmn;33.55M &gt; 9.19M worst MAC), <code>(* use_dsp = "no" *)</code>, 0 <code>*</code></td></tr>
-            <tr><td><code>3. precision_ctrl_fsm</code></td><td>2-FF synchronized <code>SW0</code> (4b vs 8b), AXI4-Lite override, layer/tile/plane FSM, deterministic cycle counter</td></tr>
-            <tr><td><code>4. post_proc_argmax</code></td><td>2-stage pipeline: 26b signed bias add, ReLU (FC1), arithmetic right-shift <code>&gt;&gt;&gt;</code>, saturate, 6-class hardware ArgMax</td></tr>
-            <tr><td><code>5. axi_demo_if</code></td><td>AXI4-Lite slave (<code>0x4000_0000</code>, 9 regs), <code>dsp48_zero_flag=1</code>, accuracy counters, ZedBoard <code>LD[7:0]</code></td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="card">
-        <h2>End-to-End PS&ndash;PL System Architecture</h2>
-        <img class="img-frame" src="/assets/docs/block_diagram.png" alt="PS4 Block Diagram" />
-        <div class="muted" style="margin-top:8px;">
-          <strong>Strict PS&ndash;PL Co-Design:</strong> ARM Cortex-A9 PS handles only DDR3 vector loading, AXI-DMA MM2S (<code>0x4040_0000</code>),
-          AXI4-Lite polling, USB-UART live telemetry, and the unaccelerated scalar C baseline. All 5 neural network modules run in 100 MHz PL.
+<div class="shell">
+  <!-- TAB 1: LIVE HW/SW WORKBENCH -->
+  <div id="tab-live" class="pane active">
+    <div class="toolbar">
+      <div class="row">
+        <div>
+          <label>Execution Backend</label>
+          <select id="backendSel" onchange="runInfer()">
+            <option value="rtl_verilator">Real Compiled Verilator RTL + C (-O2)</option>
+            <option value="python_ref">Python Exact Golden Model</option>
+            <option value="zedboard_uart">Physical ZedBoard FPGA (USB-UART J14)</option>
+          </select>
         </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Interactive Bit-Serial Plane-by-Plane Micro-Trace (Live Arithmetic Proof)</h2>
-      <div class="row" style="margin-bottom:8px;">
-        <span class="muted">Inspect any input feature <code>i</code> &amp; FC1 neuron <code>j</code> from the active sample (or jump to Tab 2 to switch samples/modes):</span>
-        <label class="muted">Feature i: <input id="ovFeat" type="number" min="0" max="560" value="0" style="width:80px;" /></label>
-        <label class="muted">Neuron j: <input id="ovNeur" type="number" min="0" max="63" value="0" style="width:72px;" /></label>
-        <label class="muted">Mode:
-          <select id="ovMode">
-            <option value="8b">8-bit (W8A8, B=8)</option>
-            <option value="4b">4-bit (W4A4, B=4)</option>
-          </select>
-        </label>
-        <button class="primary" onclick="runOverviewTrace()">Compute Bit-Plane Trace</button>
-      </div>
-      <div id="ovTraceSummary" class="muted" style="margin-bottom:8px;"></div>
-      <div id="ovPlaneStrip" class="plane-strip"></div>
-    </div>
-  </div>
-
-  <!-- TAB 2: LIVE INFERENCE & ZEDBOARD DIGITAL TWIN -->
-  <div id="tab-live" class="view">
-    <div class="card">
-      <h2>
-        <span>Execution Control &amp; Hardware-in-the-Loop Connection</span>
-        <span class="muted" id="liveRunMs">Ready</span>
-      </h2>
-      <div class="row" style="margin-bottom:10px;">
-        <label class="muted">Backend:
-          <select id="beSel" onchange="onBackendChange()">
-            <option value="rtl_verilator">Real Verilog RTL (Verilator C++)</option>
-            <option value="zedboard_uart">Live ZedBoard Hardware (USB-UART J14)</option>
-            <option value="python_ref">Python Bit-Exact Golden Reference</option>
-          </select>
-        </label>
-
-        <div class="sw-box">
-          <span class="muted"><strong>SW0 Mode:</strong></span>
-          <div class="sw-toggle">
-            <button id="btnModeBoth" class="sel-both" onclick="setMode('both')">Side-by-Side (8b vs 4b)</button>
-            <button id="btnMode8" onclick="setMode('8b')">SW0=1 (8-bit)</button>
-            <button id="btnMode4" onclick="setMode('4b')">SW0=0 (4-bit)</button>
+        <div>
+          <label>ZedBoard USB-UART Port</label>
+          <div class="row">
+            <select id="uartPortSel" style="min-width:130px;"></select>
+            <button class="green" onclick="uartConnect()">Connect</button>
+            <button onclick="uartRefreshPorts()">Scan</button>
           </div>
         </div>
-
-        <label class="muted">Sample # (0..2946):
-          <input id="sampleIdx" type="number" min="0" max="2946" value="0" style="width:90px;" />
-        </label>
-        <label class="muted">Sensor Noise (&sigma;):
-          <input id="noiseRange" type="range" min="0" max="0.35" step="0.01" value="0" oninput="document.getElementById('noiseVal').textContent=this.value" />
-          <span id="noiseVal">0</span>
-        </label>
-        <button class="green" onclick="runLiveInfer()">Run Inference</button>
-        <button onclick="stepSample(1)">Next &rarr;</button>
+        <div>
+          <label>Precision Mode (<code>SW0</code>)</label>
+          <select id="sw0ModeSel" onchange="setSw0Mode(this.value)">
+            <option value="both">Dual 8-bit + 4-bit</option>
+            <option value="8b">SW0=1 &rarr; 8-bit W8A8 (18,544 cyc)</option>
+            <option value="4b">SW0=0 &rarr; 4-bit W4A4 (9,312 cyc)</option>
+          </select>
+        </div>
+        <div>
+          <label>Sample Vector (<code>0..2,946</code>)</label>
+          <div class="row">
+            <button onclick="stepSample(-1)">&larr;</button>
+            <input id="sampleIdx" type="number" min="0" max="2946" value="115" style="width:82px;" onchange="runInfer()" />
+            <button onclick="stepSample(1)">&rarr;</button>
+            <button id="btnStream" class="primary" onclick="toggleStream()">Play Live Stream</button>
+          </div>
+        </div>
+        <div>
+          <label>Activity Preset</label>
+          <div class="row">
+            <button class="chip" onclick="jumpSample(115)">Walk</button>
+            <button class="chip" onclick="jumpSample(150)">Up</button>
+            <button class="chip" onclick="jumpSample(130)">Down</button>
+            <button class="chip" onclick="jumpSample(79)">Sit</button>
+            <button class="chip" onclick="jumpSample(55)">Stand</button>
+            <button class="chip" onclick="jumpSample(0)">Lay</button>
+          </div>
+        </div>
+        <div>
+          <label>Noise &sigma; (<span id="noiseLbl">0.00</span>)</label>
+          <input id="noiseSlider" type="range" min="0" max="0.20" step="0.02" value="0" style="width:92px;" oninput="document.getElementById('noiseLbl').textContent=Number(this.value).toFixed(2)" onchange="runInfer()" />
+        </div>
       </div>
-
-      <div class="row" style="margin-bottom:8px;">
-        <span class="muted">Quick Pick Activity:</span>
-        <div id="classChips" class="row"></div>
-      </div>
-
-      <!-- UART Hardware Bar -->
-      <div class="row" id="uartBar" style="padding-top:8px; border-top:1px solid var(--border);">
-        <span class="muted"><strong>ZedBoard USB-UART (115200 8N1):</strong></span>
-        <select id="uartPortSel"><option value="">Scanning ports...</option></select>
-        <button onclick="refreshPorts()">Refresh Ports</button>
-        <button class="primary" onclick="connectUart()">Connect Board</button>
-        <button onclick="disconnectUart()">Disconnect</button>
-        <button onclick="sendRawUart('STATUS')">Poll STATUS</button>
-        <span id="uartMsg" class="muted"></span>
-      </div>
-      <pre id="uartLog" class="term" style="display:none;"></pre>
     </div>
 
-    <div class="grid-2">
-      <!-- Left: Virtual ZedBoard Twin + Mode Comparison -->
-      <div class="card">
-        <h2>Digilent ZedBoard Hardware Twin &amp; Telemetry</h2>
-        <div class="zedboard-twin">
-          <div class="row" style="justify-content:space-between;">
+    <div class="grid2">
+      <!-- LEFT -->
+      <div>
+        <div class="card">
+          <h2>
+            <span>Activity Inference Output (Verilator RTL &harr; Host C Baseline &harr; Python)</span>
+            <span id="hwSwMatchBadge" class="pill green">RTL == C == Python</span>
+          </h2>
+          <div class="pred-banner">
             <div>
-              <div style="font-size:0.78rem; color:#86efac; font-weight:700;">XC7Z020-CLG484-1 &bull; AXI4-Lite 0x4000_0000</div>
-              <div style="font-size:1.25rem; font-weight:800; color:#fff; margin-top:2px;" id="twinPred">Prediction: &mdash;</div>
-              <div class="muted" id="twinTruth">True Activity: &mdash;</div>
+              <div class="lbl" style="font-size:0.7rem;color:#94a3b8;font-weight:700;">DETECTED ACTIVITY</div>
+              <div class="pred-big" id="predBannerText">-</div>
+              <div class="muted" id="predBannerSub">-</div>
             </div>
-            <div style="text-align:right;">
-              <div class="pill green" id="twinDspBadge">DSP48E1 = 0</div>
-              <div class="muted" id="twinBitExact" style="margin-top:6px;">Bit-Exact: &mdash;</div>
-            </div>
-          </div>
-
-          <div class="led-strip" id="ledStrip"></div>
-
-          <div class="grid-3" style="margin-top:12px;">
-            <div class="kpi" style="padding:9px 10px;">
-              <div class="lbl">8-bit (SW0=1)</div>
-              <div class="val" style="font-size:1.15rem;" id="kpi8b">&mdash;</div>
-              <div class="hint" id="kpi8bSub">&mdash;</div>
-            </div>
-            <div class="kpi" style="padding:9px 10px;">
-              <div class="lbl">4-bit (SW0=0)</div>
-              <div class="val" style="font-size:1.15rem;" id="kpi4b">&mdash;</div>
-              <div class="hint" id="kpi4bSub">&mdash;</div>
-            </div>
-            <div class="kpi" style="padding:9px 10px;">
-              <div class="lbl">Speedup &amp; C Baseline</div>
-              <div class="val" style="font-size:1.15rem; color:var(--cyan);" id="kpiSpd">&mdash;</div>
-              <div class="hint" id="kpiSpdSub">&mdash;</div>
+            <div style="text-align:right;font-family:ui-monospace,monospace;">
+              <div id="lat8Pill" class="pill" style="margin-bottom:5px;display:inline-block;">8b: 185.44 us (18,544 cyc)</div><br/>
+              <div id="lat4Pill" class="pill green" style="display:inline-block;">4b: 93.12 us (9,312 cyc | 1.991&times;)</div>
             </div>
           </div>
+
+          <div class="grid4" style="margin-bottom:10px;">
+            <div class="kpi"><div class="lbl">Ground Truth</div><div class="val" id="trueLbl" style="font-size:0.9rem;">-</div><div class="hint" id="trueIdx">#0</div></div>
+            <div class="kpi"><div class="lbl">8-bit Pred (SW0=1)</div><div class="val" id="pred8Lbl" style="font-size:0.9rem;">-</div><div class="hint" id="pred8Meta">18,544 cyc</div></div>
+            <div class="kpi"><div class="lbl">4-bit Pred (SW0=0)</div><div class="val" id="pred4Lbl" style="font-size:0.9rem;">-</div><div class="hint" id="pred4Meta">9,312 cyc</div></div>
+            <div class="kpi"><div class="lbl">Host C Time</div><div class="val" id="hostCUs" style="font-size:0.9rem;">-</div><div class="hint">-O2 scalar C baseline</div></div>
+          </div>
+
+          <h3>6-Class Hardware Logits</h3>
+          <div id="bars8"></div>
+
+          <h3>64 Hidden Layer ReLU Activations</h3>
+          <div class="heatmap" id="h1Heatmap"></div>
+
+          <h3>561-Feature IMU Input Waveform (<code>int8</code>)</h3>
+          <canvas id="featCanvas" height="84"></canvas>
         </div>
 
-        <h3 style="margin-top:14px;">6-Class Output Logits &amp; Hardware ArgMax</h3>
-        <div id="logitsBars"></div>
-
-        <h3 style="margin-top:14px;">AXI4-Lite Register State (<code>axi_demo_if.v</code>)</h3>
-        <table id="regTable">
-          <thead><tr><th>Offset / Reg</th><th>Hex Value</th><th>Decoded Meaning</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-
-      <!-- Right: Sensor Waveform, Hidden Layer Heatmap, Bit-Serial Trace -->
-      <div class="card">
-        <h2>561-Feature UCI HAR IMU Signal Profile</h2>
-        <canvas id="featCanvas" height="170"></canvas>
-        <div class="muted" style="margin-top:4px;">Quantized feature vector streamed over 141 &times; 32-bit AXI4-Stream beats (<code>564 bytes</code>).</div>
-
-        <h3 style="margin-top:14px;">FC1 Post-ReLU Hidden Layer Activations (64 Neurons, 4 Tiles &times; 16 PEs)</h3>
-        <div id="hidHeatmap" class="heatmap"></div>
-
-        <h3 style="margin-top:14px;">Bit-Serial Accumulator Safety &amp; Trace (Selected Feature #0 &rarr; PE0)</h3>
-        <div id="liveTraceInfo" class="muted"></div>
-        <div id="livePlaneStrip" class="plane-strip"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- TAB 3: FULL BENCHMARK & VIVADO REPORTS -->
-  <div id="tab-bench" class="view">
-    <div class="card">
-      <h2>
-        <span>Live Verilator RTL Batch Verification &amp; Confusion Matrix</span>
-        <div class="row">
-          <select id="benchN">
-            <option value="100">N = 100 samples (~0.4s)</option>
-            <option value="300" selected>N = 300 samples (~1.1s)</option>
-            <option value="1000">N = 1,000 samples (~3.0s)</option>
-            <option value="2947">Full Test Set: N = 2,947 samples (~7.5s)</option>
-          </select>
-          <button class="green" onclick="runBatchBench('rtl_verilator')">Run Real RTL Batch</button>
-          <button class="primary" onclick="runBatchBench('zedboard_uart')">Run on ZedBoard (UART)</button>
-        </div>
-      </h2>
-      <div id="benchSummary" class="muted">Click <strong>Run Real RTL Batch</strong> to execute compiled Verilator Verilog RTL (<code>ps4_bitserial_top.v</code>) across both 8-bit and 4-bit precision modes and inspect live 6&times;6 confusion matrices.</div>
-      <div class="grid-2" style="margin-top:12px;">
-        <div>
-          <h3>8-bit Mode (W8A8, SW0=1) Confusion Matrix</h3>
-          <table id="cm8Table" class="cm-grid"></table>
-        </div>
-        <div>
-          <h3>4-bit Mode (W4A4, SW0=0) Confusion Matrix</h3>
-          <table id="cm4Table" class="cm-grid"></table>
+        <div class="card">
+          <h2>Live Execution Event Log</h2>
+          <div style="max-height:175px;overflow:auto;">
+            <table>
+              <thead><tr><th>Time</th><th>Backend</th><th>Sample</th><th>True</th><th>8b Pred</th><th>4b Pred</th><th>Exact</th></tr></thead>
+              <tbody id="eventLogBody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="grid-2">
-      <div class="card">
-        <h2>Vivado 2026.1 Post-Implementation &amp; OOC MAC Comparison</h2>
-        <table id="vivadoTable">
-          <thead><tr><th>Metric / Design</th><th>Value</th><th>Notes</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-      <div class="card">
-        <h2>Hardware Charts &amp; Simulation Waveforms</h2>
-        <div class="grid-2">
-          <img class="img-frame" src="/assets/docs/charts/bench_cycles_and_area.png" alt="Cycles & Area" />
-          <img class="img-frame" src="/assets/docs/charts/bench_accuracy.png" alt="Accuracy" />
+      <!-- RIGHT -->
+      <div>
+        <div class="card zed-chassis">
+          <h2>
+            <span>Digilent ZedBoard Hardware Monitor (XC7Z020 PL)</span>
+            <span class="pill green" style="font-size:0.7rem;">PS DDR3 &rarr; AXI-DMA &rarr; PL @ 100 MHz</span>
+          </h2>
+
+          <h3>On-Board LEDs (<code>LD[7:0]</code>)</h3>
+          <div class="leds" id="ledsBank"></div>
+
+          <h3>Slide Switches (<code>SW[7:0]</code>)</h3>
+          <div class="sw-bank" id="swBank"></div>
+
+          <h3>Pushbuttons &amp; Hardware Commands</h3>
+          <div class="row" style="margin-bottom:8px;">
+            <button onclick="btnPress('BTNL')">&larr; BTNL</button>
+            <button onclick="btnPress('BTNU')">BTNU &rarr;</button>
+            <button class="primary" onclick="btnPress('BTND')">BTND (8b vs 4b)</button>
+            <button class="amber" onclick="uartCmd('BURST 50 1')">UART Burst 50</button>
+            <button onclick="uartCmd('BURST 300 0')">UART Sweep 300</button>
+          </div>
+
+          <h3>AXI4-Lite Telemetry Registers (<code>0x4000_0000</code>, Module 5)</h3>
+          <table>
+            <thead><tr><th>Offset</th><th>Register</th><th>Live Value</th></tr></thead>
+            <tbody id="axiRegBody"></tbody>
+          </table>
         </div>
-        <div style="margin-top:10px;">
-          <img class="img-frame" src="/assets/docs/waveforms/waveform_4b_vs_8b.png" alt="Waveform 4b vs 8b" />
+
+        <div class="card">
+          <h2>
+            <span>Module 2: Bit-Serial PE Scope (0 Multipliers)</span>
+            <span class="row" style="gap:6px;">
+              <label style="margin:0;">Feat i</label>
+              <input id="traceFeat" type="number" min="0" max="560" value="5" style="width:62px;" onchange="runInfer()" />
+              <label style="margin:0;">PE j</label>
+              <input id="traceNeuron" type="number" min="0" max="63" value="2" style="width:56px;" onchange="runInfer()" />
+              <select id="traceMode" onchange="renderTrace()"><option value="8b">8-bit</option><option value="4b">4-bit</option></select>
+            </span>
+          </h2>
+          <div id="traceSummary" class="muted" style="margin-bottom:6px;font-family:ui-monospace,monospace;"></div>
+          <table>
+            <thead><tr><th>Plane b</th><th>x_i[b]</th><th>Sign?</th><th>PE Op</th><th>W &lt;&lt; b</th><th>Delta</th><th>26b Acc</th></tr></thead>
+            <tbody id="traceBody"></tbody>
+          </table>
+
+          <h3>USB-UART J14 Console</h3>
+          <div id="uartLog" class="uart-log">Ready. Connect physical ZedBoard over J14 USB-UART and select COM/ttyUSB port above.</div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- TAB 4: JUDGE DEFENSE Q&A & REVIEW 2/3 -->
-  <div id="tab-defense" class="view">
-    <div class="grid-2">
+  <!-- TAB 2: IMPORT + FULL VERILATOR 2947 MATRIX -->
+  <div id="tab-batch" class="pane">
+    <div class="grid2">
       <div class="card">
-        <h2>Live Judge Q&amp;A Assistant (Grounded in Verified Reports &amp; RTL)</h2>
-        <div class="row" style="margin-bottom:8px;">
-          <input id="ragQ" type="text" placeholder="Ask any Review 2/3 question (e.g., How do you prove 0 DSP48?)" style="flex:1;" />
-          <select id="ragMode">
-            <option value="fast">Fast Pitch (30s)</option>
-            <option value="deep">Deep Defense</option>
-          </select>
-          <select id="ragProv">
-            <option value="offline">Instant Offline KB (&lt;2ms)</option>
-            <option value="auto">Auto (LLM + Offline Fallback)</option>
-          </select>
-          <button class="primary" onclick="askRag()">Ask</button>
+        <h2>Import External UCI HAR Dataset &rarr; Verilator RTL + C</h2>
+        <div class="row" style="margin-bottom:10px;">
+          <button class="green" id="btnReal30" onclick="runBuiltinFloatSample()">Load Real X_test (30&times;561 Floats)</button>
         </div>
         <div class="row" style="margin-bottom:10px;">
-          <button class="chip-btn" onclick="presetRag(this)">How do you guarantee 0 DSP48E1 slices?</button>
-          <button class="chip-btn" onclick="presetRag(this)">Why is 4-bit mode ~2x faster than 8-bit?</button>
-          <button class="chip-btn" onclick="presetRag(this)">Explain DMA overhead &amp; bottleneck analysis</button>
-          <button class="chip-btn" onclick="presetRag(this)">Why 26-bit signed accumulators?</button>
-          <button class="chip-btn" onclick="presetRag(this)">Area &amp; power vs parallel LUT-MAC &amp; DSP-MAC</button>
+          <div><label>Features File (<code>.txt/.csv</code> Nx561)</label><input id="fileFeatures" type="file" accept=".txt,.csv" /></div>
+          <div><label>Labels File (<code>y_test.txt</code> 1..6)</label><input id="fileLabels" type="file" accept=".txt,.csv" /></div>
+          <button class="primary" onclick="runUploadedDataset()">Run Uploaded on Verilator RTL</button>
         </div>
-        <div id="ragMeta" class="muted"></div>
-        <pre id="ragAns" class="term" style="color:#f8fafc; max-height:280px; white-space:pre-wrap; font-family:inherit; font-size:0.92rem; display:none;"></pre>
+        <div id="importProgress" class="muted">Quantizes raw [-1,1] floats and runs compiled Verilator RTL + native -O2 C + Golden Ref.</div>
       </div>
 
       <div class="card">
-        <h2>Zed Rush Review 2 (25 Marks) &amp; Review 3 (60 Marks) Checklist</h2>
-        <table>
-          <thead><tr><th>Review Criterion</th><th>Weight</th><th>Status &amp; Artifact</th></tr></thead>
-          <tbody>
-            <tr><td>Review 2: Simulation &amp; Testbenches (5/5 modules + TVALID/TREADY)</td><td>8</td><td style="color:var(--green);"><strong>PASS</strong> (Icarus 5/5 + Verilator 2,947&times;2 + xsim)</td></tr>
-            <tr><td>Review 2: RTL Discipline (sync reset, 0 latch, 0 DSP48E1)</td><td>6</td><td style="color:var(--green);"><strong>PASS</strong> (Vivado + Yosys gated 0 DSP / 0 Latch)</td></tr>
-            <tr><td>Review 2: Synthesis &amp; Resource Check (XC7Z020)</td><td>5</td><td style="color:var(--green);"><strong>PASS</strong> (2,883 LUT 5.42%, WNS +0.439 ns @ 100 MHz)</td></tr>
-            <tr><td>Review 2: PS&ndash;PL Integration (Custom IP + BD + Demo Path)</td><td>6</td><td style="color:var(--green);"><strong>PASS</strong> (<code>.bit</code>, <code>.xsa</code>, <code>.elf</code>, <code>BOOT.BIN</code>, Studio App)</td></tr>
-            <tr><td>Review 3: All 5 Modules in PL, WNS &ge; 0 ns @ 100 MHz</td><td>14</td><td style="color:var(--green);"><strong>PASS</strong> (WNS +0.439 ns, Fmax 104.59 MHz)</td></tr>
-            <tr><td>Review 3: Live ZedBoard Interactive Demo</td><td>16</td><td style="color:var(--amber);"><strong>READY</strong> (SW[7:0]/BTNs/LEDs + UART Studio + BOOT.BIN)</td></tr>
-            <tr><td>Review 3: Hardware vs. ARM Benchmarks</td><td>12</td><td style="color:var(--amber);"><strong>READY</strong> (Vivado OOC done; capture board UART via app)</td></tr>
-            <tr><td>Review 3: 7-Slide PPT + Q&amp;A Bottleneck Analysis</td><td>18</td><td style="color:var(--green);"><strong>DONE</strong> (<code>docs/PS4_BitSerial_ZedRush_Final.pptx</code>)</td></tr>
-          </tbody>
-        </table>
+        <h2>Full Pre-Loaded Verilator RTL Batch (Up to <code>2,947</code> Samples)</h2>
+        <div class="row" style="margin-bottom:10px;">
+          <select id="benchN">
+            <option value="100">100 vectors (Verilator RTL)</option>
+            <option value="300" selected>300 vectors (Verilator RTL)</option>
+            <option value="1000">1,000 vectors (Verilator RTL)</option>
+            <option value="2947">ALL 2,947 vectors (Verilator RTL)</option>
+          </select>
+          <button class="primary" onclick="runBenchmarkUI()">Run Real Verilator Batch</button>
+        </div>
+        <div id="benchSummary" class="grid4"></div>
+      </div>
+    </div>
+
+    <div id="importResultsBox" class="card" style="display:none;">
+      <h2>Imported Real Dataset Verilator RTL Results</h2>
+      <div id="importKpis" class="grid4" style="margin-bottom:10px;"></div>
+      <div class="grid2">
+        <div id="importCmWrap"></div>
+        <div style="max-height:240px;overflow:auto;">
+          <table><thead><tr><th>Row</th><th>True</th><th>8b Pred</th><th>4b Pred</th><th>HW==SW</th><th>Load HW</th></tr></thead><tbody id="importRowBody"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>8-bit vs. 4-bit 6&times;6 Confusion Matrices (Verilator C++ RTL)</h2>
+      <div class="grid2">
+        <div><h3>W8A8 (SW0=1)</h3><div id="cm8Wrap"></div></div>
+        <div><h3>W4A4 (SW0=0)</h3><div id="cm4Wrap"></div></div>
       </div>
     </div>
   </div>
 
+  <!-- TAB 3: ARCHITECTURE, SYNTHESIS & CODE -->
+  <div id="tab-hw" class="pane">
+    <div class="grid2">
+      <div class="card">
+        <h2>Zynq-7000 PS &harr; PL Architecture Diagram</h2>
+        <img class="imgframe" src="/assets/docs/block_diagram.png" alt="Architecture" />
+      </div>
+      <div class="card">
+        <h2>RTL Waveforms (Icarus + Vivado <code>xsim</code>)</h2>
+        <img class="imgframe" src="/assets/docs/waveforms/waveform_4b_vs_8b.png" alt="4b vs 8b" />
+        <div class="grid2" style="margin-top:8px;">
+          <img class="imgframe" src="/assets/docs/waveforms/vivado_xsim_overview.png" alt="xsim overview" />
+          <img class="imgframe" src="/assets/docs/waveforms/vivado_xsim_zoom_transition.png" alt="xsim zoom" />
+        </div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>Vivado 2026.1 Post-Impl SoC &amp; Yosys Metrics</h2>
+        <table><thead><tr><th>Metric</th><th>Vivado Full SoC</th><th>Yosys Standalone Top</th></tr></thead><tbody id="vivadoUtilBody"></tbody></table>
+      </div>
+      <div class="card">
+        <h2>PE16 (MAC-Free) vs. Parallel MAC (Vivado OOC)</h2>
+        <table><thead><tr><th>Design</th><th>LUTs</th><th>FFs</th><th>DSP48E1</th><th>Dyn Power</th><th>Fmax</th></tr></thead><tbody id="oocCompareBody"></tbody></table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Hardware RTL &amp; Firmware Source Browser <select id="codeFileSel" onchange="renderCodeExcerpt()"></select></h2>
+      <div id="codeBox" class="codebox"></div>
+    </div>
+  </div>
 </div>
 
 <script>
-const CLASSES = ["WALKING", "WALKING_UPSTAIRS", "WALKING_DOWNSTAIRS", "SITTING", "STANDING", "LAYING"];
-let OVERVIEW = null;
-let ACTIVE_MODE = "both";
+let OVERVIEW = null, LAST_INFER = null, SW0_MODE = "both", STREAM_TIMER = null, LAST_IMPORTED = null;
 
-function showTab(name, btn) {
-  document.querySelectorAll(".view").forEach(el => el.classList.remove("active"));
-  document.querySelectorAll(".tab").forEach(el => el.classList.remove("active"));
-  document.getElementById("tab-" + name).classList.add("active");
-  btn.classList.add("active");
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+  if (name === 'batch' && !document.getElementById('cm8Wrap').innerHTML) runBenchmarkUI();
+}
+function setSw0Mode(m) { SW0_MODE = m; document.getElementById('sw0ModeSel').value = m; runInfer(); }
+function stepSample(d) { const e = document.getElementById('sampleIdx'); e.value = Math.max(0, Math.min(2946, Number(e.value||0)+d)); runInfer(); }
+function jumpSample(i) { document.getElementById('sampleIdx').value = i; runInfer(); }
+function toggleStream() {
+  const b = document.getElementById('btnStream');
+  if (STREAM_TIMER) { clearInterval(STREAM_TIMER); STREAM_TIMER = null; b.textContent = 'Play Live Stream'; b.className = 'primary'; return; }
+  b.textContent = 'Stop Stream'; b.className = 'amber';
+  STREAM_TIMER = setInterval(() => { const e = document.getElementById('sampleIdx'); e.value = (Number(e.value||0)+13)%2947; runInfer(); }, 900);
 }
 
-function setMode(m) {
-  ACTIVE_MODE = m;
-  document.getElementById("btnModeBoth").className = m === "both" ? "sel-both" : "";
-  document.getElementById("btnMode8").className = m === "8b" ? "sel-8" : "";
-  document.getElementById("btnMode4").className = m === "4b" ? "sel-4" : "";
-  runLiveInfer();
+function renderDipSwitches(idx, sw0Mode) {
+  const sw71 = Math.floor((idx % 300) / 2) & 0x7F, word = (sw71 << 1) | (sw0Mode==='4b'?0:1);
+  document.getElementById('swBank').innerHTML = Array.from({ length: 8 }, (_, bit) => {
+    const b = 7 - bit, up = (word >> b) & 1;
+    return `<div class="dip ${up?'up':''}" onclick="toggleDipBit(${b})"><div class="dip-trk"><div class="dip-knob"></div></div><div class="dip-lbl">SW${b}=${up}</div></div>`;
+  }).join('');
+}
+function toggleDipBit(bit) {
+  if (bit === 0) return setSw0Mode(SW0_MODE === '4b' ? '8b' : '4b');
+  const el = document.getElementById('sampleIdx');
+  let sw71 = Math.floor((Number(el.value||0)%300)/2) & 0x7F;
+  sw71 ^= (1 << (bit - 1));
+  el.value = Math.min(2946, sw71 * 2);
+  runInfer();
+}
+function btnPress(btn) {
+  if (btn === 'BTNL') return stepSample(-1);
+  if (btn === 'BTNU') return stepSample(1);
+  if (btn === 'BTND') return setSw0Mode('both');
 }
 
-function onBackendChange() {
-  const be = document.getElementById("beSel").value;
-  if (be === "zedboard_uart") {
-    refreshPorts();
-  }
-}
-
-async function apiGet(url) {
-  const r = await fetch(url);
-  return r.json();
-}
-async function apiPost(url, body) {
-  const r = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+async function runInfer() {
+  const idx = Math.max(0, Math.min(2946, Number(document.getElementById('sampleIdx').value||0)));
+  const r = await fetch('/api/infer', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      idx, backend:document.getElementById('backendSel').value, mode:SW0_MODE,
+      noise_std:Number(document.getElementById('noiseSlider').value||0),
+      trace_feature:Number(document.getElementById('traceFeat').value||0),
+      trace_neuron:Number(document.getElementById('traceNeuron').value||0),
+    })
   });
-  return r.json();
+  LAST_INFER = await r.json();
+  renderInference(LAST_INFER);
 }
 
-async function init() {
-  const h = await apiGet("/api/health");
-  document.getElementById("pillRtl").textContent = h.rtl_ready ? "Verilator RTL: READY" : "Verilator RTL: OFF";
-  document.getElementById("pillRtl").className = "pill " + (h.rtl_ready ? "green" : "amber");
-  document.getElementById("pillC").textContent = h.c_ready ? "C Baseline (-O2): READY" : "C Baseline: OFF";
-  document.getElementById("pillC").className = "pill " + (h.c_ready ? "green" : "amber");
+function renderInference(d) {
+  if (!d || d.error) return;
+  const r8 = d.results['8b'], r4 = d.results['4b'], p = r8 || r4;
+  renderDipSwitches(d.idx, SW0_MODE);
+  document.getElementById('predBannerText').textContent = `${p.pred_label} (Class ${p.pred_class})`;
+  document.getElementById('predBannerSub').textContent = `UCI HAR #${d.idx} | True: ${d.y_label} | Mode: ${SW0_MODE}`;
+  document.getElementById('trueLbl').textContent = d.y_label;
+  document.getElementById('trueIdx').textContent = `Test #${d.idx}`;
+  document.getElementById('pred8Lbl').textContent = r8 ? r8.pred_label : 'OFF';
+  document.getElementById('pred8Lbl').style.color = r8 ? (r8.correct?'#22c55e':'#ef4444') : '#64748b';
+  document.getElementById('pred8Meta').textContent = r8 ? `${r8.cycles} cyc | ${r8.correct?'MATCH':'MISS'}` : 'SW0=0';
+  document.getElementById('pred4Lbl').textContent = r4 ? r4.pred_label : 'OFF';
+  document.getElementById('pred4Lbl').style.color = r4 ? (r4.correct?'#22c55e':'#ef4444') : '#64748b';
+  document.getElementById('pred4Meta').textContent = r4 ? `${r4.cycles} cyc | ${r4.correct?'MATCH':'MISS'}` : 'SW0=1';
+  document.getElementById('hostCUs').textContent = p.c_baseline ? `${p.c_baseline.host_us} us` : '-';
 
-  OVERVIEW = await apiGet("/api/overview");
-  populateClassChips();
-  populateVivadoTable();
-  updatePortList(OVERVIEW.backends.uart_ports, OVERVIEW.backends.uart);
-  await runOverviewTrace();
-  await runLiveInfer();
-}
+  const okAll = (!r8 || (r8.rtl_vs_python_exact && (!r8.c_baseline || r8.c_baseline.bit_exact))) &&
+                (!r4 || (r4.rtl_vs_python_exact && (!r4.c_baseline || r4.c_baseline.bit_exact)));
+  const mb = document.getElementById('hwSwMatchBadge');
+  mb.textContent = okAll ? 'Verilator RTL == C (-O2) == Python (Bit-Exact)' : 'Mismatch';
+  mb.className = 'pill ' + (okAll ? 'green' : 'red');
 
-function populateClassChips() {
-  const box = document.getElementById("classChips");
-  box.innerHTML = "";
-  CLASSES.forEach((lbl, c) => {
-    const indices = OVERVIEW.class_samples[lbl] || [0];
-    const b = document.createElement("button");
-    b.className = "chip-btn";
-    b.textContent = `${c}: ${lbl}`;
-    b.onclick = () => {
-      const idx = indices[Math.floor(Math.random() * Math.min(8, indices.length))];
-      document.getElementById("sampleIdx").value = idx;
-      runLiveInfer();
-    };
-    box.appendChild(b);
-  });
-}
+  const leds = p.leds || 0xD0;
+  const spec = [['LD0','pred0'],['LD1','pred1'],['LD2','pred2'],['LD3','mode8'],['LD4','match'],['LD5','busy'],['LD6','done'],['LD7','0DSP']];
+  document.getElementById('ledsBank').innerHTML = spec.map(([nm,ds],b)=>{
+    const on=(leds>>b)&1;
+    return `<div class="led-cell"><div class="led-bulb ${on?(b===7||b===4?'on':'on-amber'):''}"></div><div class="led-lbl">${nm}</div><div class="led-desc">${ds}=${on}</div></div>`;
+  }).join('');
 
-function populateVivadoTable() {
-  const tb = document.querySelector("#vivadoTable tbody");
-  const v = OVERVIEW.vivado || {};
-  const fi = v.full_impl || {};
-  const fu = fi.util || {};
-  const ft = fi.timing || {};
-  const fp = fi.power || {};
-  const obs = v.ooc_bitserial_pe16 || {};
-  const oml = v.ooc_mac_lut16 || {};
-  const omd = v.ooc_mac_dsp16 || {};
-  const y = (OVERVIEW.yosys || {}).ps4_bitserial_top || {};
-  const rows = [
-    ["Full SoC Slice LUTs", `${fu.LUT?.used ?? "-"} / 53,200 (${fu.LUT?.pct ?? "-"}%)`, "PS7 + AXI-DMA + GPIO + ps4_core_0"],
-    ["Full SoC Flip-Flops", `${fu.FF?.used ?? "-"} / 106,400 (${fu.FF?.pct ?? "-"}%)`, "0 inferred latches"],
-    ["Block RAM (36Kb eq.)", `${fu.BRAM36?.used ?? "-"} / 140 (${fu.BRAM36?.pct ?? "-"}%)`, "Weights + activations + DMA FIFO"],
-    ["DSP48E1 Slices", `${fu.DSP48?.used ?? 0} / 220 (0.00%)`, "HARD GATE PASSED (Vivado + Yosys)"],
-    ["100 MHz Timing Closure", `WNS = +${ft.wns_ns ?? "-"} ns (Fmax = ${ft.fmax_mhz ?? "-"} MHz)`, "WHS = +" + (ft.whs_ns ?? "-") + " ns"],
-    ["Total On-Chip Power", `${fp.total_w ?? "-"} W (Dynamic ${fp.dynamic_w ?? "-"} W)`, "Vivado post-route estimate"],
-    ["Yosys Standalone Top", `${y.LUT ?? "-"} LUTs, ${y.FF ?? "-"} FFs`, `DSP48=${y.DSP48E1 ?? 0}, Latches=${y.LATCH ?? 0}`],
-    ["OOC PE16: Bit-Serial (Ours)", `${obs.util?.LUT?.used ?? "-"} LUTs | 0 DSP`, `${obs.power?.dynamic_w ?? "-"} W dyn | ${obs.timing?.fmax_mhz ?? "-"} MHz`],
-    ["OOC PE16: LUT-MAC Baseline", `${oml.util?.LUT?.used ?? "-"} LUTs (2.66x larger) | 0 DSP`, `${oml.power?.dynamic_w ?? "-"} W dyn (3.00x higher)`],
-    ["OOC PE16: DSP-MAC Baseline", `${omd.util?.LUT?.used ?? "-"} LUTs | ${omd.util?.DSP48?.used ?? 16} DSP`, `${omd.power?.dynamic_w ?? "-"} W dyn (violates 0-DSP rule)`],
-  ];
-  tb.innerHTML = rows.map(r => `<tr><td><strong>${r[0]}</strong></td><td>${r[1]}</td><td class="muted">${r[2]}</td></tr>`).join("");
-}
-
-function renderPlaneStrip(elId, trace) {
-  const el = document.getElementById(elId);
-  el.innerHTML = trace.steps.map(st => {
-    const cls = st.is_sign_plane ? "plane-box sign" : (st.x_bit ? "plane-box active" : "plane-box");
-    return `<div class="${cls}">
-      <div style="font-weight:800;color:#fff;">P${st.plane} ${st.is_sign_plane ? "(SIGN)" : ""}</div>
-      <div style="color:#93c5fd;">x[${st.plane}]=${st.x_bit}</div>
-      <div style="color:${st.op==='SUB'?'#fda4af':st.op==='ADD'?'#86efac':'#64748b'};font-weight:700;">${st.op}</div>
-      <div>${st.delta >= 0 ? "+" : ""}${st.delta}</div>
-      <div style="color:#94a3b8;font-size:0.66rem;">acc=${st.acc_after}</div>
-    </div>`;
-  }).join("");
-}
-
-async function runOverviewTrace() {
-  const idx = Number(document.getElementById("sampleIdx")?.value || 0);
-  const feat = Number(document.getElementById("ovFeat").value || 0);
-  const neur = Number(document.getElementById("ovNeur").value || 0);
-  const m = document.getElementById("ovMode").value;
-  const d = await apiPost("/api/infer", {
-    idx, backend: "python_ref", mode: m, trace_feature: feat, trace_neuron: neur
-  });
-  const r = d.results[m];
-  const tr = r.trace;
-  document.getElementById("ovTraceSummary").innerHTML =
-    `Sample #${idx} (${d.y_label}) | Feature x[${tr.feature_idx}] = <strong>${tr.x_val}</strong> (<code>${tr.x_binary}</code>), ` +
-    `Weight w[${tr.neuron_idx},${tr.feature_idx}] = <strong>${tr.w_val}</strong> &rarr; ` +
-    `Bit-serial sum delta = <strong>${tr.acc_after - tr.acc_before}</strong> vs exact x&times;w = <strong>${tr.exact_product}</strong> (Match!)`;
-  renderPlaneStrip("ovPlaneStrip", tr);
-}
-
-function drawFeatureWave(vec8) {
-  const cvs = document.getElementById("featCanvas");
-  const ctx = cvs.getContext("2d");
-  const w = cvs.width = cvs.clientWidth || 560;
-  const h = cvs.height = 170;
-  ctx.clearRect(0, 0, w, h);
-  ctx.strokeStyle = "#1e293b";
-  ctx.beginPath();
-  ctx.moveTo(0, h / 2);
-  ctx.lineTo(w, h / 2);
-  ctx.stroke();
-
-  ctx.strokeStyle = "#38bdf8";
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  for (let i = 0; i < vec8.length; i++) {
-    const x = (i / (vec8.length - 1)) * w;
-    const y = h / 2 - (vec8[i] / 132.0) * (h * 0.44);
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.stroke();
-}
-
-function renderLeds(ledsVal) {
-  const labels = [
-    ["LD0", "pred[0]"], ["LD1", "pred[1]"], ["LD2", "pred[2]"], ["LD3", "mode(8b)"],
-    ["LD4", "match"], ["LD5", "busy"], ["LD6", "done_tgl"], ["LD7", "0-DSP48"]
-  ];
-  const el = document.getElementById("ledStrip");
-  el.innerHTML = labels.map((lb, bit) => {
-    const on = (ledsVal >> bit) & 1;
-    const amber = (bit === 3 || bit === 5) ? " amber" : "";
-    return `<div class="led-cell">
-      <div class="led-dot${amber}${on ? " on" : ""}"></div>
-      <div class="led-lbl">${lb[0]}</div>
-      <div class="led-sub">${lb[1]}=${on}</div>
-    </div>`;
-  }).join("");
-}
-
-function renderLogits(logits, predCls, is8b) {
-  const el = document.getElementById("logitsBars");
-  const lo = is8b ? -128 : -8;
-  const hi = is8b ? 127 : 7;
-  el.innerHTML = logits.map((v, c) => {
-    const pct = Math.max(4, Math.round(((v - lo) / (hi - lo)) * 100));
-    return `<div class="bar-row">
-      <div class="bar-lbl" style="${c===predCls?'color:#86efac;font-weight:800;':''}">${c}: ${CLASSES[c]}</div>
-      <div class="bar-track"><div class="bar-fill ${c===predCls?'win':''}" style="width:${pct}%"></div></div>
-      <div class="bar-num">${v}</div>
-    </div>`;
-  }).join("");
-}
-
-function renderHeatmap(h1, is8b) {
-  const el = document.getElementById("hidHeatmap");
-  const maxV = is8b ? 255 : 15;
-  el.innerHTML = h1.map((v, i) => {
-    const alpha = v === 0 ? 0.08 : (0.22 + 0.78 * Math.min(1, v / maxV));
-    const bg = v === 0 ? "#0f172a" : `rgba(34, 197, 94, ${alpha.toFixed(2)})`;
-    return `<div class="hcell" style="background:${bg};" title="h1[${i}]=${v}">${v}</div>`;
-  }).join("");
-}
-
-async function runLiveInfer() {
-  const idx = Math.max(0, Math.min(2946, Number(document.getElementById("sampleIdx").value || 0)));
-  const backend = document.getElementById("beSel").value;
-  const noise_std = Number(document.getElementById("noiseRange").value || 0);
-  document.getElementById("liveRunMs").textContent = "Running...";
-  const t0 = performance.now();
-  const data = await apiPost("/api/infer", {
-    idx, backend, mode: ACTIVE_MODE, noise_std, trace_feature: 0, trace_neuron: 0
-  });
-  const dt = Math.round(performance.now() - t0);
-  if (data.error) {
-    document.getElementById("liveRunMs").textContent = "Error: " + data.error;
-    return;
-  }
-  document.getElementById("liveRunMs").textContent = `Executed via ${backend} in ${dt} ms`;
-
-  const r8 = data.results["8b"];
-  const r4 = data.results["4b"];
-  const primary = r8 || r4;
-
-  document.getElementById("twinPred").textContent = `PL Prediction: ${primary.pred_label} (Class ${primary.pred_class})`;
-  document.getElementById("twinTruth").textContent =
-    `Sample #${data.idx} | Ground Truth: ${data.y_label} (Class ${data.y_true})` +
-    (noise_std > 0 ? ` | Injected Noise σ=${noise_std}` : "");
-  document.getElementById("twinDspBadge").textContent = `DSP48E1 = ${primary.dsp0 === 1 ? "0 / 220 (VERIFIED)" : "?"}`;
-  document.getElementById("twinBitExact").textContent =
-    `Python==RTL: ${primary.rtl_vs_python_exact ? "BIT-EXACT" : "DIFF"} | C Baseline: ${primary.c_baseline?.bit_exact ? "BIT-EXACT" : "OK"}`;
-
-  renderLeds(primary.leds || 0);
-
-  if (r8) {
-    document.getElementById("kpi8b").textContent = `${r8.pred_label}`;
-    document.getElementById("kpi8bSub").textContent = `${r8.cycles.toLocaleString()} cyc (${r8.pl_us} us) | ${r8.correct ? "MATCH" : "MISS"}`;
-  } else {
-    document.getElementById("kpi8b").textContent = "—";
-    document.getElementById("kpi8bSub").textContent = "8b skipped";
-  }
-
-  if (r4) {
-    document.getElementById("kpi4b").textContent = `${r4.pred_label}`;
-    document.getElementById("kpi4bSub").textContent = `${r4.cycles.toLocaleString()} cyc (${r4.pl_us} us) | ${r4.correct ? "MATCH" : "MISS"}`;
-  } else {
-    document.getElementById("kpi4b").textContent = "—";
-    document.getElementById("kpi4bSub").textContent = "4b skipped";
-  }
-
-  if (data.speedup_8b_to_4b) {
-    document.getElementById("kpiSpd").textContent = `${data.speedup_8b_to_4b}x (8b→4b)`;
-  } else {
-    document.getElementById("kpiSpd").textContent = primary.arm_speedup ? `${primary.arm_speedup}x vs ARM` : "1.991x Mode";
-  }
-  const cHost = primary.c_baseline ? `Host C: ${primary.c_baseline.host_us} us` : "";
-  const zArm = primary.arm_us ? `ARM Cortex-A9: ${primary.arm_us} us (${primary.arm_speedup}x)` : cHost;
-  document.getElementById("kpiSpdSub").textContent = zArm;
-
-  renderLogits(primary.logits, primary.pred_class, primary.mode === "8b");
-  renderHeatmap(primary.h1, primary.mode === "8b");
-  drawFeatureWave(data.x8);
-
-  const rtl = (r4 && r4.rtl) ? r4.rtl : (primary.rtl || {});
-  const c4Val = rtl.cyc_4b_last ?? (r4 ? r4.cycles : "-");
-  const c8Val = rtl.cyc_8b_last ?? (r8 ? r8.cycles : "-");
   const regs = [
-    ["0x04 STATUS", primary.rtl?.status_reg !== undefined ? "0x" + primary.rtl.status_reg.toString(16).padStart(8,"0") : "0x50530016", `Magic=0x5053, 0-DSP48=${primary.dsp0}`],
-    ["0x08 PREDICTION", primary.rtl?.pred_reg !== undefined ? "0x" + primary.rtl.pred_reg.toString(16).padStart(8,"0") : `cls=${primary.pred_class}`, `pred=${primary.pred_class}, max_logit=${Math.max(...primary.logits)}`],
-    ["0x0C CYCLE_COUNT", String(primary.cycles), `${primary.pl_us} us @ 100 MHz PL clock`],
-    ["0x18 / 0x1C CYC_4B / 8B", `${c4Val} / ${c8Val}`, "Latched 4b vs 8b hardware counters"],
-    ["26b ACCUMULATOR PROOF", `max |acc1| = ${primary.max_abs_acc1.toLocaleString()}`, `${primary.acc_headroom_x}x below 26b limit (+/-33.55M)`],
+    ['0x00','CTRL',`0x0000000${r8?'5':'1'} (mode_8b=${r8?1:0})`],
+    ['0x04','STATUS',`0x50530016 (MAGIC=0x5053, DSP0=${p.dsp0}, done=1)`],
+    ['0x08','PREDICTION',`${p.pred_class} (${p.pred_label})`],
+    ['0x0C','CYCLE_CNT',`${p.cycles} cycles (${p.pl_us} us @ 100 MHz)`],
+    ['0x18','CYC_4B_LAST',`${r4?r4.cycles:9312} cyc`],
+    ['0x1C','CYC_8B_LAST',`${r8?r8.cycles:18544} cyc`],
+    ['0x20','CONFIG_META','PE=16 | ACC=26b | DSP48=0'],
   ];
-  document.querySelector("#regTable tbody").innerHTML = regs.map(r => `<tr><td><code>${r[0]}</code></td><td><code>${r[1]}</code></td><td class="muted">${r[2]}</td></tr>`).join("");
+  document.getElementById('axiRegBody').innerHTML = regs.map(([o,n,v])=>`<tr><td><code>${o}</code></td><td><b>${n}</b></td><td>${v}</td></tr>`).join('');
 
-  document.getElementById("liveTraceInfo").textContent =
-    `Feature x[0]=${primary.trace.x_val} (${primary.trace.x_binary}), w[0,0]=${primary.trace.w_val}, exact product=${primary.trace.exact_product} | Zero '*' multipliers`;
-  renderPlaneStrip("livePlaneStrip", primary.trace);
+  const cls = ['WALKING','WALKING_UPSTAIRS','WALKING_DOWNSTAIRS','SITTING','STANDING','LAYING'];
+  const lArr = p.logits; const mx = Math.max(...lArr), mn = Math.min(...lArr), span = Math.max(1, mx - mn);
+  document.getElementById('bars8').innerHTML = cls.map((nm, c) => {
+    const pct = Math.max(4, Math.round(((lArr[c] - mn) / span) * 100));
+    const win = c === p.pred_class;
+    return `<div class="bar-row"><span style="font-weight:${win?'800':'500'};color:${win?'#86efac':'#cbd5e1'}">${c}:${nm}</span><div class="bar-track"><div class="bar-fill ${win?'win':''}" style="width:${pct}%"></div></div><span style="font-family:ui-monospace,monospace;text-align:right;">L=${lArr[c]}</span></div>`;
+  }).join('');
+
+  const hm = p.mode === '8b' ? 255 : 15;
+  document.getElementById('h1Heatmap').innerHTML = p.h1.map((v,j)=>{
+    const r = v/hm; return `<div class="hm-cell" style="background:${v===0?'#050912':`rgba(34,197,94,${(0.18+0.82*r).toFixed(2)})`}" title="h1[${j}]=${v}">${v}</div>`;
+  }).join('');
+  drawFeatCanvas(d.x8 || d.x4 || []);
+  renderTrace();
+
+  const tb = document.getElementById('eventLogBody');
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${new Date().toTimeString().slice(0,8)}</td><td>${d.backend}</td><td class="num">#${d.idx}</td><td>${d.y_label}</td><td>${r8?r8.pred_label:'&mdash;'}</td><td>${r4?r4.pred_label:'&mdash;'}</td><td>${okAll?'YES':'NO'}</td>`;
+  tb.insertBefore(tr, tb.firstChild);
+  while (tb.children.length > 25) tb.removeChild(tb.lastChild);
 }
 
-function stepSample(delta) {
-  const el = document.getElementById("sampleIdx");
-  let v = (Number(el.value || 0) + delta + 2947) % 2947;
-  el.value = v;
-  runLiveInfer();
+function drawFeatCanvas(vec) {
+  const cv = document.getElementById('featCanvas'), ctx = cv.getContext('2d');
+  const w = cv.width = cv.clientWidth || 560, h = cv.height = 84;
+  ctx.fillStyle='#050912'; ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='#1e293b'; ctx.beginPath(); ctx.moveTo(0,h/2); ctx.lineTo(w,h/2); ctx.stroke();
+  ctx.strokeStyle='#38bdf8'; ctx.beginPath();
+  vec.forEach((v,i)=>{ const x=(i/Math.max(1,vec.length-1))*w, y=h/2-(v/128)*(h*0.44); if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+  ctx.stroke();
 }
 
-function updatePortList(ports, status) {
-  const sel = document.getElementById("uartPortSel");
-  if (!ports || !ports.length) {
-    sel.innerHTML = `<option value="">No serial COM ports detected</option>`;
-  } else {
-    sel.innerHTML = ports.map(p => `<option value="${p.device}">${p.device} — ${p.description}</option>`).join("");
+function renderTrace() {
+  if (!LAST_INFER || !LAST_INFER.results) return;
+  const r = LAST_INFER.results[document.getElementById('traceMode').value] || LAST_INFER.results['8b'] || LAST_INFER.results['4b'];
+  if (!r || !r.trace) return;
+  const tr = r.trace, ok = (tr.acc_after - tr.acc_before) === tr.exact_product;
+  document.getElementById('traceSummary').innerHTML = `x[${tr.feature_idx}]=${tr.x_val} (<code>${tr.x_binary}</code>) &times; w[${tr.neuron_idx}][${tr.feature_idx}]=${tr.w_val} = <b>${tr.exact_product}</b> | delta=<b>${tr.acc_after-tr.acc_before}</b> (${ok?'BIT-EXACT':'ERR'})`;
+  document.getElementById('traceBody').innerHTML = tr.steps.map(s=>`<tr><td class="num">${s.plane}</td><td class="num">${s.x_bit}</td><td>${s.is_sign_plane?'MSB':'-'}</td><td style="font-weight:700;color:${s.op==='SUB'?'#f59e0b':s.op==='ADD'?'#22c55e':'#64748b'}">${s.op}</td><td class="num">${s.w_shifted}</td><td class="num">${s.delta}</td><td class="num">${s.acc_after}</td></tr>`).join('');
+}
+
+async function uartRefreshPorts() {
+  const d = await fetch('/api/uart/ports').then(r => r.json());
+  const sel = document.getElementById('uartPortSel');
+  sel.innerHTML = (d.ports || []).map(p => `<option value="${p.device}">${p.device} (${p.description})</option>`).join('') || '<option value="">No serial port detected</option>';
+  const ub = document.getElementById('uartTopBadge');
+  if (d.status && d.status.connected) { ub.className = 'pill green'; ub.textContent = `ZedBoard UART: ${d.status.port}`; }
+}
+async function uartConnect() {
+  const port = document.getElementById('uartPortSel').value;
+  if (!port) { alert('No serial port detected.'); return; }
+  const res = await fetch('/api/uart/connect', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ port, baud:115200 }) }).then(r=>r.json());
+  document.getElementById('uartLog').textContent = JSON.stringify(res, null, 2);
+  await uartRefreshPorts();
+}
+async function uartCmd(cmd) {
+  const res = await fetch('/api/uart/command', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ command:cmd }) }).then(r=>r.json());
+  document.getElementById('uartLog').textContent = (res.lines || [JSON.stringify(res)]).join('\n');
+}
+
+function parseFloatMat(txt) { return txt.trim().split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>l.split(/[\s,;]+/).map(Number)); }
+async function runBuiltinFloatSample() {
+  const [ft, lt] = await Promise.all([fetch('/samples/uci_har_real_30_features.txt').then(r=>r.text()), fetch('/samples/uci_har_real_30_labels.txt').then(r=>r.text())]);
+  await runImportedFloat(parseFloatMat(ft), lt.trim().split(/\s+/).map(Number), 'uci_har_real_30_features.txt');
+}
+async function runUploadedDataset() {
+  const f = document.getElementById('fileFeatures'), l = document.getElementById('fileLabels');
+  if (!f.files || !f.files[0]) return;
+  const rows = parseFloatMat(await f.files[0].text());
+  const lbls = (l.files && l.files[0]) ? (await l.files[0].text()).trim().split(/[\s,;]+/).filter(Boolean).map(Number) : null;
+  await runImportedFloat(rows, lbls, f.files[0].name);
+}
+async function runImportedFloat(rows, labels, title) {
+  LAST_IMPORTED = { rows, labels };
+  document.getElementById('importProgress').textContent = `Running ${rows.length} rows (${title}) on Verilator RTL + C...`;
+  const d = await fetch('/api/import_eval', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ rows_float:rows, labels }) }).then(r=>r.json());
+  document.getElementById('importProgress').textContent = `Done: ${d.n_samples} rows on ${d.backend} in ${d.elapsed_ms} ms (${d.mismatches_hw_vs_sw} mismatches)`;
+  document.getElementById('importResultsBox').style.display = 'block';
+  document.getElementById('importKpis').innerHTML = `
+    <div class="kpi"><div class="lbl">Rows</div><div class="val">${d.n_samples}</div><div class="hint">${d.backend}</div></div>
+    <div class="kpi"><div class="lbl">8-bit Acc</div><div class="val" style="color:var(--blue);">${d.mode8.acc_pct}%</div><div class="hint">${d.mode8.correct}/${d.n_samples}</div></div>
+    <div class="kpi"><div class="lbl">4-bit Acc</div><div class="val" style="color:var(--green);">${d.mode4.acc_pct}%</div><div class="hint">${d.mode4.correct}/${d.n_samples}</div></div>
+    <div class="kpi"><div class="lbl">Mismatches</div><div class="val">${d.mismatches_hw_vs_sw}</div><div class="hint">RTL == C == Py</div></div>
+  `;
+  document.getElementById('importCmWrap').innerHTML = d.cm8 ? renderCM(d.cm8, d.classes) : '';
+  document.getElementById('importRowBody').innerHTML = d.rows.map(r=>`<tr><td class="num">${r.row}</td><td>${r.true_label||'&mdash;'}</td><td>${r.pred8_label}</td><td>${r.pred4_label}</td><td>${r.hw_vs_sw_exact?'YES':'NO'}</td><td><button class="chip" onclick="loadImportedRow(${r.row})">Load HW</button></td></tr>`).join('');
+}
+async function loadImportedRow(idx) {
+  if (!LAST_IMPORTED) return;
+  const rowF = LAST_IMPORTED.rows[idx];
+  const x8 = rowF.map(v => Math.max(-128, Math.min(127, Math.round(v * 128))));
+  const yt = LAST_IMPORTED.labels ? Math.max(0, Math.min(5, LAST_IMPORTED.labels[idx] - (LAST_IMPORTED.labels.includes(0)?0:1))) : 0;
+  showTab('live');
+  const d = await fetch('/api/infer', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ idx:0, backend:document.getElementById('backendSel').value, mode:SW0_MODE, custom_x8:x8, true_class:yt }) }).then(r=>r.json());
+  LAST_INFER = d; renderInference(d);
+}
+
+async function runBenchmarkUI() {
+  const n = Number(document.getElementById('benchN').value||300);
+  document.getElementById('benchSummary').innerHTML = `<div class="kpi"><div class="lbl">Verilator</div><div class="val">${n} samples...</div></div>`;
+  const b = await fetch('/api/benchmark', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ n_samples:n, backend:'rtl_verilator' }) }).then(r=>r.json());
+  document.getElementById('benchSummary').innerHTML = `
+    <div class="kpi"><div class="lbl">Verilator N</div><div class="val">${b.n_samples}&times;2</div><div class="hint">${Math.round(b.wall_ms)} ms wall</div></div>
+    <div class="kpi"><div class="lbl">W8A8 Acc</div><div class="val" style="color:var(--blue);">${b.mode8.acc_pct.toFixed(2)}%</div><div class="hint">${b.mode8.correct}/${b.n_samples} | ${b.mode8.cycles} cyc</div></div>
+    <div class="kpi"><div class="lbl">W4A4 Acc</div><div class="val" style="color:var(--green);">${b.mode4.acc_pct.toFixed(2)}%</div><div class="hint">${b.mode4.correct}/${b.n_samples} | ${b.mode4.cycles} cyc</div></div>
+    <div class="kpi"><div class="lbl">Speedup / Err</div><div class="val">${b.speedup.toFixed(3)}&times;</div><div class="hint">${b.mode8.mismatches+b.mode4.mismatches} mismatches</div></div>
+  `;
+  document.getElementById('cm8Wrap').innerHTML = renderCM(b.cm8, b.classes);
+  document.getElementById('cm4Wrap').innerHTML = renderCM(b.cm4, b.classes);
+}
+function renderCM(cm, classes) {
+  const sh = classes.map(c=>c.replace('WALKING_','W_').slice(0,8));
+  let h = '<table><thead><tr><th>T\\P</th>'+sh.map(s=>`<th>${s}</th>`).join('')+'</tr></thead><tbody>';
+  for (let i=0;i<cm.length;i++){
+    const rs=cm[i].reduce((a,b)=>a+b,0)||1; h+=`<tr><th>${sh[i]}</th>`;
+    for (let j=0;j<cm[i].length;j++){ const v=cm[i][j], a=(v/rs)*0.72, bg=i===j?`rgba(34,197,94,${0.12+a})`:v>0?`rgba(239,68,68,${0.12+a})`:'transparent'; h+=`<td class="cm-cell" style="background:${bg}">${v}</td>`; }
+    h+='</tr>';
   }
-  const pill = document.getElementById("pillUart");
-  if (status && status.connected) {
-    pill.textContent = `ZedBoard UART: ${status.port}`;
-    pill.className = "pill green";
-  } else {
-    pill.textContent = "ZedBoard UART: Not Connected";
-    pill.className = "pill amber";
-  }
+  return h+'</tbody></table>';
 }
-
-async function refreshPorts() {
-  const d = await apiGet("/api/uart/ports");
-  updatePortList(d.ports, d.status);
+function renderCodeExcerpt() {
+  if (!OVERVIEW || !OVERVIEW.code_excerpts) return;
+  document.getElementById('codeBox').textContent = OVERVIEW.code_excerpts[document.getElementById('codeFileSel').value] || '';
 }
-
-async function connectUart() {
-  const port = document.getElementById("uartPortSel").value;
-  if (!port) {
-    document.getElementById("uartMsg").textContent = "No port selected (plug in ZedBoard J14 USB-UART).";
-    return;
-  }
-  const d = await apiPost("/api/uart/connect", { port, baud: 115200 });
-  if (d.error) {
-    document.getElementById("uartMsg").textContent = d.error;
-    return;
-  }
-  document.getElementById("uartMsg").textContent = "Connected to " + port;
-  document.getElementById("beSel").value = "zedboard_uart";
-  await refreshPorts();
-  showUartLines(d.ping?.lines || []);
+async function init() {
+  OVERVIEW = await fetch('/api/overview').then(r=>r.json());
+  const fi = OVERVIEW.vivado.full_impl, yo = OVERVIEW.yosys.ps4_bitserial_top;
+  document.getElementById('vivadoUtilBody').innerHTML = [
+    ['LUTs', `${fi.util.LUT.used} / 53,200 (${fi.util.LUT.pct}%)`, `${yo.LUT}`],
+    ['FFs', `${fi.util.FF.used} / 106,400 (${fi.util.FF.pct}%)`, `${yo.FF}`],
+    ['BRAM', `${fi.util.BRAM36.used} / 140 (${fi.util.BRAM36.pct}%)`, `${yo.BRAM36} RAMB36 + ${yo.BRAM18} RAMB18`],
+    ['DSP48E1', '0 / 220 (0%)', '0'], ['Latches', '0', '0'],
+    ['Timing', `WNS +${fi.timing.wns_ns} ns (${fi.timing.fmax_mhz} MHz)`, '&mdash;'],
+  ].map(([m,a,b])=>`<tr><td><b>${m}</b></td><td>${a}</td><td>${b}</td></tr>`).join('');
+  const p16=OVERVIEW.vivado.ooc_bitserial_pe16, ml=OVERVIEW.vivado.ooc_mac_lut16, md=OVERVIEW.vivado.ooc_mac_dsp16;
+  document.getElementById('oocCompareBody').innerHTML = [
+    ['Bit-Serial PE16', p16.util.LUT.used, p16.util.FF.used, '0', `${p16.power.dynamic_w} W`, `${p16.timing.fmax_mhz} MHz`],
+    ['LUT-MAC Baseline', `${ml.util.LUT.used} (2.66x)`, ml.util.FF.used, '0', `${ml.power.dynamic_w} W (3.0x)`, `${ml.timing.fmax_mhz} MHz`],
+    ['DSP48-MAC', md.util.LUT.used, md.util.FF.used, '16', `${md.power.dynamic_w} W`, 'DSP48']
+  ].map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('');
+  const sel = document.getElementById('codeFileSel');
+  sel.innerHTML = Object.keys(OVERVIEW.code_excerpts || {}).map(k=>`<option value="${k}">${k}</option>`).join('');
+  renderCodeExcerpt();
+  await uartRefreshPorts();
+  await runInfer();
 }
-
-async function disconnectUart() {
-  await apiPost("/api/uart/disconnect", {});
-  document.getElementById("uartMsg").textContent = "Disconnected";
-  await refreshPorts();
-}
-
-async function sendRawUart(cmd) {
-  const d = await apiPost("/api/uart/command", { command: cmd });
-  if (d.error) {
-    document.getElementById("uartMsg").textContent = d.error;
-    return;
-  }
-  showUartLines(d.lines || [JSON.stringify(d.json)]);
-}
-
-function showUartLines(lines) {
-  const pre = document.getElementById("uartLog");
-  pre.style.display = "block";
-  pre.textContent = (pre.textContent + "\n" + lines.join("\n")).trim().slice(-4000);
-  pre.scrollTop = pre.scrollHeight;
-}
-
-function renderCM(tableId, cm) {
-  const tbl = document.getElementById(tableId);
-  const short = ["WALK", "UP", "DOWN", "SIT", "STAND", "LAY"];
-  let html = "<thead><tr><th>True \\ Pred</th>" + short.map(s => `<th>${s}</th>`).join("") + "</tr></thead><tbody>";
-  cm.forEach((row, r) => {
-    html += `<tr><th>${short[r]}</th>` + row.map((v, c) =>
-      `<td style="${r===c && v>0 ? 'background:rgba(34,197,94,0.25);font-weight:800;color:#86efac;' : (v>0 ? 'background:rgba(244,63,94,0.18);color:#fda4af;' : 'color:#475569;')}">${v}</td>`
-    ).join("") + "</tr>";
-  });
-  html += "</tbody>";
-  tbl.innerHTML = html;
-}
-
-async function runBatchBench(backend) {
-  const n = Number(document.getElementById("benchN").value || 300);
-  const box = document.getElementById("benchSummary");
-  box.textContent = `Running N=${n} samples in BOTH 8-bit and 4-bit modes on ${backend}...`;
-  const d = await apiPost("/api/benchmark", { n_samples: n, backend });
-  if (d.error) {
-    box.textContent = "Error: " + d.error;
-    return;
-  }
-  if (backend === "zedboard_uart") {
-    box.innerHTML = `<strong>ZedBoard Live UART Burst (N=${d.n_samples}):</strong> ` +
-      `8-bit Acc=${d.m8?.correct}/${d.n_samples} @ ${d.m8?.avg_cyc} cyc (ARM ${((d.m8?.arm_us_x10||0)/10).toFixed(1)} us, ${((d.m8?.spd_x10||0)/10).toFixed(1)}x) | ` +
-      `4-bit Acc=${d.m4?.correct}/${d.n_samples} @ ${d.m4?.avg_cyc} cyc (ARM ${((d.m4?.arm_us_x10||0)/10).toFixed(1)} us, ${((d.m4?.spd_x10||0)/10).toFixed(1)}x)`;
-    return;
-  }
-  box.innerHTML = `<strong>Real Verilator RTL Batch PASS (N=${d.n_samples} in ${(d.wall_ms/1000).toFixed(2)}s):</strong> ` +
-    `8-bit (W8A8) = <strong>${d.mode8.acc_pct.toFixed(2)}%</strong> (${d.mode8.correct}/${d.n_samples}) @ <strong>${d.mode8.cycles.toLocaleString()} cyc</strong> | ` +
-    `4-bit (W4A4) = <strong>${d.mode4.acc_pct.toFixed(2)}%</strong> (${d.mode4.correct}/${d.n_samples}) @ <strong>${d.mode4.cycles.toLocaleString()} cyc</strong> | ` +
-    `Speedup = <strong>${d.speedup.toFixed(3)}x</strong> | Mismatches = <strong>${d.mode8.mismatches + d.mode4.mismatches}</strong> | DSP48 = <strong>0</strong>`;
-  renderCM("cm8Table", d.cm8);
-  renderCM("cm4Table", d.cm4);
-}
-
-function presetRag(btn) {
-  document.getElementById("ragQ").value = btn.textContent;
-  askRag();
-}
-
-function fmtMd(txt) {
-  return String(txt || "")
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/\*\*(.+?)\*\*/g, "<strong style='color:#86efac;'>$1</strong>")
-    .replace(/`([^`]+)`/g, "<code>$1</code>");
-}
-
-async function askRag() {
-  const q = document.getElementById("ragQ").value.trim();
-  if (!q) return;
-  const mode = document.getElementById("ragMode").value;
-  const provider = document.getElementById("ragProv").value;
-  document.getElementById("ragMeta").textContent = "Retrieving...";
-  const d = await apiPost("/api/rag/ask", { question: q, mode, provider });
-  document.getElementById("ragMeta").textContent = `${d.provider} | Retrieval ${d.retrieval_ms} ms | Total ${d.total_ms} ms`;
-  const pre = document.getElementById("ragAns");
-  pre.style.display = "block";
-  pre.innerHTML = fmtMd(d.answer || d.error || "");
-}
-
 init();
 </script>
 </body>

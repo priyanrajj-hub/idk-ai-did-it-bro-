@@ -574,6 +574,20 @@ def make_handler(state: StudioState):
                     "yosys": yosys,
                     "sims": sims,
                     "board_measured": board,
+                    "code_excerpts": {
+                        f: (ROOT / f).read_text(encoding="utf-8", errors="ignore")[:5500]
+                        for f in (
+                            "rtl/bit_serial_serializer_bram.v",
+                            "rtl/bit_serial_pe_array.v",
+                            "rtl/precision_ctrl_fsm.v",
+                            "rtl/post_proc_argmax.v",
+                            "rtl/axi_demo_if.v",
+                            "rtl/ps4_bitserial_top.v",
+                            "sw/main.c",
+                            "golden/bitserial_ref.py",
+                        )
+                        if (ROOT / f).is_file()
+                    },
                     "artifacts": {
                         "bitstream_exists": (REP_DIR / "ps4_system_wrapper.bit").is_file(),
                         "xsa_exists": (REP_DIR / "ps4_system_wrapper.xsa").is_file(),
@@ -614,6 +628,17 @@ def make_handler(state: StudioState):
                     ".svg": "image/svg+xml",
                     ".md": "text/markdown; charset=utf-8",
                 }.get(ext, "application/octet-stream")
+                self._send_bytes(target.read_bytes(), ctype)
+                return
+
+            if path.startswith("/samples/"):
+                rel = path[len("/samples/"):]
+                s_dir = (ROOT / "judge_rag" / "public" / "samples").resolve()
+                target = (s_dir / rel).resolve()
+                if not str(target).startswith(str(s_dir)) or not target.is_file():
+                    self._send_bytes(b"Not Found", "text/plain", 404)
+                    return
+                ctype = "application/json; charset=utf-8" if target.suffix == ".json" else "text/plain; charset=utf-8"
                 self._send_bytes(target.read_bytes(), ctype)
                 return
 
@@ -677,6 +702,8 @@ def make_handler(state: StudioState):
             custom_x8 = req.get("custom_x8")
 
             yt = int(state.data.y_true[idx])
+            if req.get("true_class") is not None:
+                yt = max(0, min(5, int(req.get("true_class"))))
             if custom_x8 is not None and len(custom_x8) == 561:
                 vec8 = np.clip(np.array(custom_x8, dtype=np.int16), -128, 127)
                 vec4 = np.clip(np.round(vec8.astype(np.float32) / 16.0), -8, 7).astype(np.int16)
