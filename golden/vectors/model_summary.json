@@ -1,0 +1,23 @@
+{
+  "dataset": "UCI_HAR",
+  "topology": "561->64->6",
+  "n_train": 7352,
+  "n_test": 2947,
+  "float32_test_acc": 94.6725,
+  "w8a8_test_acc": 94.8761,
+  "w4a4_test_acc": 95.2155,
+  "w8a8_val_acc": 99.7279,
+  "w4a4_val_acc": 99.3197,
+  "w8a8_x_shift_scale": 7,
+  "w8a8_shift1": 11,
+  "w8a8_shift2": 7,
+  "w4a4_x_shift_scale": 3,
+  "w4a4_shift1": 7,
+  "w4a4_shift2": 3,
+  "acc_width_bits": 26,
+  "worst_case_mac_561x8bx8b": 9191424,
+  "observed_max_abs_acc1_8b": 337081,
+  "observed_max_abs_acc2_8b": 29462,
+  "observed_max_abs_acc1_4b": 2358,
+  "observed_max_abs_acc2_4b": 95
+}

@@ -1,0 +1,58 @@
+flowchart LR
+  subgraph PS["ARM Cortex-A9 Processing System (PS)"]
+    DDR["DDR3 Memory<br/>Test Vectors + Weights"]
+    CPU["ARM Bare-Metal C<br/>Control + SW Baseline + UART (115200)"]
+    DMA["AXI-DMA IP<br/>MM2S Stream Engine"]
+    GPIO["AXI GPIO<br/>SW0..SW7 / BTNs"]
+  end
+
+  subgraph PL["Zynq-7000 Programmable Logic (PL @ 100 MHz, 0 DSP48E1)"]
+    subgraph M5["5. AXI4-Lite & Live Demo IF (axi_demo_if)"]
+      REGS["Reg File: CTRL, STATUS, PRED,<br/>CYCLES, 4B/8B CYCLES,<br/>TOTAL/CORRECT, 0-DSP48 Flag"]
+      LEDS["ZedBoard LD[7:0]"]
+    end
+
+    subgraph M3["3. Dynamic Precision Controller (precision_ctrl_fsm)"]
+      SW0["SW0 Sync<br/>0: 4b (B=4) | 1: 8b (B=8)"]
+      FSM["Layer/Tile Sequencer<br/>IDLE -> LOAD -> FC1 -> POST1 -> FC2 -> POST2 -> DONE"]
+    end
+
+    subgraph M1["1. Bit-Plane Serializer & BRAM Ctrl (bit_serial_serializer_bram)"]
+      AXIS["AXI4-Stream Slave<br/>TVALID / TREADY / TLAST"]
+      ABRAM["Act BRAM<br/>561 x 8b (Ping/Hidden 64 x 8b)"]
+      WBRAM["Weight BRAM<br/>8b: 2308x128b | 4b: 2308x64b"]
+      SER["LSB-First Bit-Plane Mux<br/>b = 0..B-1 (Holds W fixed B cyc)"]
+    end
+
+    subgraph M2["2. MAC-Free PE Array (bit_serial_pe_array)"]
+      PE["16 Parallel PEs (P=16)<br/>(* use_dsp = 'no' *), Zero *<br/>26-bit Signed Accumulators<br/>Add/Sub (W << b) on Sign Plane"]
+    end
+
+    subgraph M4["4. Post-Proc & ArgMax (post_proc_argmax)"]
+      BIAS["26b Signed Bias Add"]
+      RELU["ReLU (FC1 only)"]
+      SHIFT["Arith Right Shift (>>> s)"]
+      SAT["Saturate (8b/4b)"]
+      ARGMAX["6-Class Hardware ArgMax"]
+    end
+  end
+
+  DDR -->|HP0| DMA
+  CPU -->|GP0 AXI4-Lite| REGS
+  CPU -->|GP0 AXI4-Lite| DMA
+  DMA -->|AXI4-Stream 32b| AXIS
+  SW0 --> FSM
+  REGS --> FSM
+  FSM --> SER
+  FSM --> PE
+  FSM --> BIAS
+  ABRAM --> SER
+  WBRAM -->|16 x 8b weights| PE
+  SER -->|x_bit, plane_b, sign_en| PE
+  PE -->|16 x 26b acc| BIAS
+  BIAS --> RELU --> SHIFT --> SAT
+  SAT -->|FC1 h_q| ABRAM
+  SAT -->|FC2 logits| ARGMAX
+  ARGMAX -->|pred_class| REGS
+  FSM -->|cycles, done| REGS
+  REGS --> LEDS
