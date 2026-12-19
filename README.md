@@ -118,6 +118,26 @@ Every number below is read directly from generated verification files — zero i
 | :---: | :---: | :---: |
 | ![Walking Upstairs 8b Live Capture](docs/board_evidence/capture_04_walking_upstairs_8b_19106cyc.png) | ![Sitting 8b Live Capture](docs/board_evidence/capture_05_sitting_8b_19106cyc.png) | ![Walking 4b Live Capture](docs/board_evidence/capture_06_walking_4b_9874cyc.png) |
 
+### 6. Live Hardware Logic & Physical Switch Map (`SW[7:0]` -> All 6 Processes)
+
+Flipping any ZedBoard slide switch triggers the complete PS -> PL hardware loop with zero manual commands required:
+
+1. **PS GPIO Latch (`sw/main.c`):** Reads debounced `SW[7:0]`, selects UCI HAR vector **`idx = 2 * SW[7:1]`** + precision **`SW0`** (`0` = 4-bit, `1` = 8-bit).
+2. **AXI-DMA Burst (`0x4040_0000`):** Flushes ARM D-cache and streams all `561` signed `int8` features via `AXI4-Stream` into the PL.
+3. **5-Module PL Engine (`ps4_core_0` @ `100 MHz`, `0 DSP48E1`):** Bit-plane serializer (`M1`) -> `16` shift-and-add PEs (`M2`) -> `SW0` precision controller (`M3`) -> bias/ReLU/shift/ArgMax (`M4`).
+4. **Live Output (`M5`):** Latches class & cycle count into `AXI4-Lite` (`0x4000_0000`), illuminates **`LD[7:0]`** (`LD7=0DSP`, `LD4=OK`, `LD3=8b`, `LD2..0=class`), and emits `@JSON` telemetry to update the Hologram, Logits, LEDs, Switches, and Terminal on [ps4-judge-rag.vercel.app](https://ps4-judge-rag.vercel.app).
+
+| # | Activity (Process) | Class | Flip These Switches UP (`rest OFF`) | `SW[7:1]` (`idx = 2*n`) | `LD2 LD1 LD0` | Precision (`4b` / `8b`) |
+|---|---|---|---|---|---|---|
+| **1** | **Standing** | `4` | *(None — All OFF)* | `0` (`#000`) | `1 0 0` | Pass / Pass |
+| **2** | **Sitting** | `3` | **`SW5 + SW1`** | `17` (`#034`) | `0 1 1` | Pass / Pass |
+| **3** | **Laying** | `5` | **`SW6`** | `32` (`#064`) | `1 0 1` | Pass / Pass |
+| **4** | **Walking** | `0` | **`SW6 + SW4`** | `40` (`#080`) | `0 0 0` | Pass / Pass |
+| **5** | **Walking Downstairs** | `2` | **`SW7`** | `64` (`#128`) | `0 1 0` | Pass / Pass |
+| **6** | **Walking Upstairs** | `1` | **`SW7 + SW3`** | `68` (`#136`) | `0 0 1` | Pass / Pass |
+
+- **`SW0` Precision Toggle:** DOWN (`0`) = `4-bit W4A4` (`9,874` cyc, `98.74 us`, `LD3=0`) · UP (`1`) = `8-bit W8A8` (`19,106` cyc, `191.06 us`, `LD3=1`, `1.935x` gap). Full step-by-step details & pushbuttons: [09_ON_BOARD_ZEDBOARD_RESULTS_AND_SWITCH_GUIDE.md](09_ON_BOARD_ZEDBOARD_RESULTS_AND_SWITCH_GUIDE.md).
+
 <details>
 <summary><strong>More Board Setup Photos & WebSerial / UART Captures (`02`–`04`, `07`, `09`)</strong></summary>
 
