@@ -1,8 +1,9 @@
 # PS 4: MAC-Free Bit-Serial Neural Computation Engine (Digilent ZedBoard)
 
-Zed Rush 24-Hour FPGA Hackathon — DREAM, Amrita Vishwa Vidyapeetham (19–20 Dec 2026)  
-**Team Members:** PRIYANRAJ J (`CCE25020`), MAHADEVAN MS (`CCE25004`)  
-**Live Judge Q&A RAG (Vercel):** https://ps4-judge-rag.vercel.app
+> **LIVE VERCEL JUDGE Q&A RAG APP:** https://ps4-judge-rag.vercel.app  
+> **Vercel Dashboard:** https://vercel.com/priyanraj/ps4-judge-rag | **Code Folder:** [judge_rag/](judge_rag/)  
+> **Review 1 PPT Download:** [REVIEW 1 PPT/Review1_PS4_BitSerial.pptx](REVIEW%201%20PPT/Review1_PS4_BitSerial.pptx)  
+> **Team Members:** PRIYANRAJ J (`CCE25020`), MAHADEVAN MS (`CCE25004`) — Zed Rush (19–20 Dec 2026)
 
 ## Overview
 Area-optimized **561 -> 64 -> 6** MLP inference accelerator for UCI HAR (6 human activity classes) targeting the **Digilent ZedBoard (`xc7z020clg484-1`)** at **100 MHz PL clock** using:
