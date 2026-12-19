@@ -2,7 +2,12 @@
 
 Ultra-fast RAG assistant built over all verified PS 4 docs, Verilog RTL, Vivado/Yosys reports, golden metrics, and Review 1 slides.
 
-## Quick Start
+- **Live Vercel Production Deployment:** https://ps4-judge-rag.vercel.app
+- **Serverless API (`judge_rag/api/`):** `api/health.mjs`, `api/ask.mjs` (`Gemini Flash-Lite` + BM25 + Instant Offline KB)
+- **Static Frontend (`judge_rag/public/`):** `index.html`
+- **Local Python UI (`judge_rag/app.py`):** runs on `http://127.0.0.1:8501`
+
+## Quick Start (Local)
 1. Create local `judge_rag/.env` (gitignored — NEVER commit API keys):
    ```env
    OPENAI_API_KEY=your_openai_key

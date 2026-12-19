@@ -31,7 +31,9 @@ sw/build/
 *.bit
 *.xsa
 
-# Local secrets for Judge RAG (NEVER commit API keys)
+# Local secrets & Vercel CLI state (NEVER commit API keys or link metadata)
 .env
 *.env
 judge_rag/.env
+.vercel/
+judge_rag/.vercel/
