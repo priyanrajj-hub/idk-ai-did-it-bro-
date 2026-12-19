@@ -1,0 +1,31 @@
+# Python / ML data cache
+__pycache__/
+*.pyc
+.pytest_cache/
+golden/data/
+
+# Simulation & waveform build artifacts (keep final docs/waveforms PNG/VCD excerpts explicitly)
+tb/build/
+*.vvp
+*.vcd
+!docs/waveforms/*.vcd
+sim_build/
+obj_dir/
+
+# Vivado temporary & project run artifacts
+vivado/project/
+vivado/ip_repo/
+*.jou
+*.log
+*.str
+.Xil/
+vivado_pid*.debug
+xsim.dir/
+webtalk*
+
+# Bare-metal ELF binaries/objects
+sw/build/
+*.o
+*.elf
+*.bit
+*.xsa
