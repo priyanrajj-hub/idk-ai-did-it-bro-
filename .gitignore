@@ -41,6 +41,7 @@ BOOT.BIN
 !release/*.xsa
 !release/*.elf
 !release/BOOT.BIN
+!judge_rag/public/BOOT.BIN
 
 # Local secrets & Vercel CLI state (NEVER commit API keys or link metadata)
 .env

@@ -525,6 +525,38 @@ static void handle_burst_cmd(const char *cmd_name, int n, int mode_req) {
     ps4_write(PS4_REG_CTRL, 0x00U); /* Always hand precision control back to physical SW0 after a burst */
 }
 
+static void emit_json_both(const char *cmd_name, int idx, const SingleRunInfo *r8, const SingleRunInfo *r4) {
+    uint32_t sw_hi = Xil_In32(AXI_GPIO_BASEADDR + GPIO2_DATA_OFFSET) & 0x7FU;
+    uint32_t sw0   = (r4->status_reg >> 3) & 0x1U;
+    uint32_t r_pred = ps4_read(PS4_REG_PREDICTION);
+    uint32_t r_cfg  = ps4_read(PS4_REG_CONFIG_META);
+    const SingleRunInfo *pri = sw0 ? r8 : r4;
+    int par = (r8->pl_pred == r8->arm_pred && r4->pl_pred == r4->arm_pred) ? 1 : 0;
+    xil_printf("@JSON {\"cmd\":\"%s\",\"idx\":%d,\"mode\":%u,\"sw0\":%u,\"sw_hi\":%u,\"truth\":%u,\"y_true\":%u,"
+               "\"pred8\":%u,\"pred4\":%u,\"cycles8\":%u,\"cycles4\":%u,\"parity\":%s,"
+               "\"pl_us\":%u.%u,\"arm_us\":%u.%u,\"leds\":%u,\"dsp\":0,\"dsp0\":1,"
+               "\"logits\":[%d,%d,%d,%d,%d,%d],"
+               "\"regs\":{\"status\":\"0x%08X\",\"prediction\":\"0x%08X\",\"cycle_cnt\":%u,"
+               "\"cyc4\":%u,\"cyc8\":%u,\"config\":\"0x%08X\"},"
+               "\"m8\":{\"pred\":%u,\"arm_pred\":%u,\"cyc\":%u,\"pl_us_x10\":%u,\"arm_us_x10\":%u,\"spd_x10\":%u},"
+               "\"m4\":{\"pred\":%u,\"arm_pred\":%u,\"cyc\":%u,\"pl_us_x10\":%u,\"arm_us_x10\":%u,\"spd_x10\":%u}}\r\n",
+               cmd_name, idx, (unsigned)sw0, (unsigned)sw0, (unsigned)sw_hi,
+               (unsigned)PS4_TEST_Y_TRUE[idx], (unsigned)PS4_TEST_Y_TRUE[idx],
+               (unsigned)r8->pl_pred, (unsigned)r4->pl_pred,
+               (unsigned)r8->pl_cycles, (unsigned)r4->pl_cycles, par ? "true" : "false",
+               (unsigned)(r8->pl_us_x10 / 10U), (unsigned)(r8->pl_us_x10 % 10U),
+               (unsigned)(r8->arm_us_x10 / 10U), (unsigned)(r8->arm_us_x10 % 10U),
+               (unsigned)pri->leds,
+               (int)pri->arm_logits[0], (int)pri->arm_logits[1], (int)pri->arm_logits[2],
+               (int)pri->arm_logits[3], (int)pri->arm_logits[4], (int)pri->arm_logits[5],
+               (unsigned)pri->status_reg, (unsigned)r_pred, (unsigned)pri->pl_cycles,
+               (unsigned)r4->pl_cycles, (unsigned)r8->pl_cycles, (unsigned)r_cfg,
+               (unsigned)r8->pl_pred, (unsigned)r8->arm_pred, (unsigned)r8->pl_cycles,
+               (unsigned)r8->pl_us_x10, (unsigned)r8->arm_us_x10, (unsigned)r8->spd_x10,
+               (unsigned)r4->pl_pred, (unsigned)r4->arm_pred, (unsigned)r4->pl_cycles,
+               (unsigned)r4->pl_us_x10, (unsigned)r4->arm_us_x10, (unsigned)r4->spd_x10);
+}
+
 static void handle_uart_command(char *line) {
     line = skip_ws(line);
     trim_trailing_ws(line);
@@ -533,8 +565,9 @@ static void handle_uart_command(char *line) {
     /* PING is intentionally lightweight (single STATUS read, no GPIO/register dump) for fast link probing. */
     if (str_eq_ci(line, "PING")) {
         uint32_t st = ps4_read(PS4_REG_STATUS);
-        xil_printf("@JSON {\"cmd\":\"PING\",\"ok\":true,\"magic\":\"0x%04X\",\"dsp\":0,\"dsp0\":%u,\"sw0\":%u}\r\n",
-                   (unsigned)((st >> 16) & 0xFFFFU), (unsigned)((st >> 4) & 0x1U), (unsigned)((st >> 3) & 0x1U));
+        uint32_t sw_hi = Xil_In32(AXI_GPIO_BASEADDR + GPIO2_DATA_OFFSET) & 0x7FU;
+        xil_printf("@JSON {\"cmd\":\"PING\",\"ok\":true,\"magic\":\"0x%04X\",\"dsp\":0,\"dsp0\":%u,\"sw0\":%u,\"sw_hi\":%u}\r\n",
+                   (unsigned)((st >> 16) & 0xFFFFU), (unsigned)((st >> 4) & 0x1U), (unsigned)((st >> 3) & 0x1U), (unsigned)sw_hi);
     } else if (str_eq_ci(line, "STATUS")) {
         print_regs_json("status");
     } else if (str_eq_ci(line, "REGS")) {
@@ -589,24 +622,12 @@ static void handle_uart_command(char *line) {
         int rc8 = run_single_sample(PS4_TEST_X_8B[idx], PS4_TEST_Y_TRUE[idx], 1, 1, &r8);
         int rc4 = (rc8 == 0) ? run_single_sample(PS4_TEST_X_4B[idx], PS4_TEST_Y_TRUE[idx], 0, 1, &r4) : 0;
         if (rc8 == 0 && rc4 == 0) {
-            int par = (r8.pl_pred == r8.arm_pred && r4.pl_pred == r4.arm_pred) ? 1 : 0;
-            xil_printf("@JSON {\"cmd\":\"BOTH\",\"idx\":%d,\"truth\":%u,\"y_true\":%u,"
-                       "\"pred8\":%u,\"pred4\":%u,\"cycles8\":%u,\"cycles4\":%u,\"parity\":%s,"
-                       "\"pl_us\":%u.%u,\"arm_us\":%u.%u,\"dsp\":0,\"dsp0\":1,"
-                       "\"m8\":{\"pred\":%u,\"arm_pred\":%u,\"cyc\":%u,\"pl_us_x10\":%u,\"arm_us_x10\":%u,\"spd_x10\":%u},"
-                       "\"m4\":{\"pred\":%u,\"arm_pred\":%u,\"cyc\":%u,\"pl_us_x10\":%u,\"arm_us_x10\":%u,\"spd_x10\":%u}}\r\n",
-                       idx, (unsigned)PS4_TEST_Y_TRUE[idx], (unsigned)PS4_TEST_Y_TRUE[idx],
-                       (unsigned)r8.pl_pred, (unsigned)r4.pl_pred, (unsigned)r8.pl_cycles, (unsigned)r4.pl_cycles,
-                       par ? "true" : "false",
-                       (unsigned)(r8.pl_us_x10 / 10U), (unsigned)(r8.pl_us_x10 % 10U),
-                       (unsigned)(r8.arm_us_x10 / 10U), (unsigned)(r8.arm_us_x10 % 10U),
-                       (unsigned)r8.pl_pred, (unsigned)r8.arm_pred, (unsigned)r8.pl_cycles, (unsigned)r8.pl_us_x10, (unsigned)r8.arm_us_x10, (unsigned)r8.spd_x10,
-                       (unsigned)r4.pl_pred, (unsigned)r4.arm_pred, (unsigned)r4.pl_cycles, (unsigned)r4.pl_us_x10, (unsigned)r4.arm_us_x10, (unsigned)r4.spd_x10);
+            emit_json_both("BOTH", idx, &r8, &r4);
         } else {
             emit_json_error("BOTH", (rc8 != 0) ? rc8 : rc4, idx, "DMA/PL inference failed");
         }
         g_mode_ovr_en = 0;
-    ps4_write(PS4_REG_CTRL, 0x00U); /* Always hand precision control back to physical SW0 after a burst */
+        ps4_write(PS4_REG_CTRL, 0x00U); /* Always hand precision control back to physical SW0 after a burst */
     } else if (starts_with_ci(line, "burst ")) {
         char *p = line + 6;
         int n = (int)strtol(p, &p, 10);
@@ -701,11 +722,20 @@ int main(void) {
     xil_printf("\r\n[LIVE DEMO] SW0=4b/8b | SW[7:1]=SampleIdx | BTNC=50-Burst | BTNU/L=Step | BTND=8b-vs-4b | BTNR=300-Sweep | UART=HELP\r\n");
     ps4_write(PS4_REG_CTRL, 0x00U); /* Hand precision control back to physical SW0 */
 
-    uint32_t sample_idx = 0U;
     uint32_t prev_sw0   = (ps4_read(PS4_REG_STATUS) >> 3) & 0x1U;
     uint32_t prev_swhi  = Xil_In32(AXI_GPIO_BASEADDR + GPIO2_DATA_OFFSET) & 0x7FU;
+    uint32_t sample_idx = (prev_swhi * 2U) % N;
     uint32_t prev_btns  = 0U;
     uint32_t uart_line_overflow = 0U;
+
+    /* Sync PCB LEDs & PL registers immediately to physical SW[7:0] at start of live demo */
+    {
+        SingleRunInfo init_info;
+        const int8_t *vec0 = prev_sw0 ? PS4_TEST_X_8B[sample_idx] : PS4_TEST_X_4B[sample_idx];
+        if (run_single_sample(vec0, PS4_TEST_Y_TRUE[sample_idx], (int)prev_sw0, 0, &init_info) == 0) {
+            print_json_run("GPIO_SW", sample_idx, (int)prev_sw0, PS4_TEST_Y_TRUE[sample_idx], &init_info);
+        }
+    }
 
     while (1) {
         /* 1. Drain UART RX FIFO cleanly without blocking buttons */
@@ -735,7 +765,11 @@ int main(void) {
         uint32_t btns    = Xil_In32(AXI_GPIO_BASEADDR + GPIO_DATA_OFFSET) & 0x1FU;
 
         if (swhi != prev_swhi) {
+            usleep(20000U); /* 20ms debounce so multi-switch hand flips settle into one clean sample */
+            swhi = Xil_In32(AXI_GPIO_BASEADDR + GPIO2_DATA_OFFSET) & 0x7FU;
             prev_swhi = swhi;
+            sw0_now = (ps4_read(PS4_REG_STATUS) >> 3) & 0x1U;
+            prev_sw0 = sw0_now;
             sample_idx = (swhi * 2U) % N;
             const int8_t *vec = sw0_now ? PS4_TEST_X_8B[sample_idx] : PS4_TEST_X_4B[sample_idx];
             SingleRunInfo info;
@@ -752,6 +786,8 @@ int main(void) {
         }
 
         if (sw0_now != prev_sw0) {
+            usleep(15000U);
+            sw0_now = (ps4_read(PS4_REG_STATUS) >> 3) & 0x1U;
             prev_sw0 = sw0_now;
             xil_printf("\r\n>>> SW0 flipped -> %s mode! Running live sample #%u <<<\r\n",
                        sw0_now ? "8-bit (W8A8)" : "4-bit (W4A4)", (unsigned)sample_idx);
@@ -794,6 +830,7 @@ int main(void) {
                            PS4_CLASS_NAMES[m8.pl_pred], (unsigned)m8.pl_cycles, (unsigned)(m8.pl_us_x10/10U), (unsigned)(m8.pl_us_x10%10U),
                            PS4_CLASS_NAMES[m4.pl_pred], (unsigned)m4.pl_cycles, (unsigned)(m4.pl_us_x10/10U), (unsigned)(m4.pl_us_x10%10U),
                            (unsigned)(m8.arm_us_x10/10U), (unsigned)(m8.arm_us_x10%10U));
+                emit_json_both("BTND", (int)sample_idx, &m8, &m4);
             } else {
                 emit_json_error("BTND", (rc8 != 0) ? rc8 : rc4, (int)sample_idx, "DMA/PL inference failed");
             }

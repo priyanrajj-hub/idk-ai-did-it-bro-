@@ -1212,7 +1212,10 @@
     <div class="panel">
       <div class="panel-hd">
         <h2 class="panel-title">Verilog RTL &amp; Bare-Metal Firmware Source</h2>
-        <select id="codeFileSel" onchange="renderCodeExcerpt()"></select>
+        <div class="grp">
+          <a class="dl" href="/BOOT.BIN" download="BOOT.BIN">Download SD BOOT.BIN</a>
+          <select id="codeFileSel" onchange="renderCodeExcerpt()"></select>
+        </div>
       </div>
       <div id="codeBox" class="codebox"></div>
     </div>

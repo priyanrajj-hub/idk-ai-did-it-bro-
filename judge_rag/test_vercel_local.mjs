@@ -101,6 +101,10 @@ try {
 
   const metricsJson = await (await fetch(`${base}/data/metrics.json`)).json();
   assert.ok(metricsJson.cycles && metricsJson.golden && metricsJson.provenance);
+  const bootResp = await fetch(`${base}/BOOT.BIN`);
+  assert.equal(bootResp.status, 200, "Missing public /BOOT.BIN download");
+  const bootBuf = Buffer.from(await bootResp.arrayBuffer());
+  assert.equal(bootBuf.length, fs.statSync(path.join(ROOT, "release", "BOOT.BIN")).size, "public/BOOT.BIN size mismatch vs release/BOOT.BIN");
   const expCyc8 = metricsJson.cycles.cycles_8b;
   const expCyc4 = metricsJson.cycles.cycles_4b;
 
