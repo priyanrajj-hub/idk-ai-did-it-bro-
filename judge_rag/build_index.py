@@ -17,32 +17,32 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_INDEX = Path(__file__).resolve().parent / "kb_index.json"
 
 TARGET_FILES = [
-    # Audits, Contracts & Bring-up
+    # Canonical Audits, Contracts, Cycle Reconciliation & Reports
+    ("docs/CYCLE_COUNT.md", "Unified Cycle Count Reconciliation & Definition"),
     ("docs/AUDIT.md", "Phase A Adversarial Audit & Unified Cycle Reconciliation"),
-    ("docs/PROTOCOL.md", "ZedBoard UART J14 115200 8N1 JSON Protocol Spec"),
+    ("docs/PROTOCOL.md", "ZedBoard UART J14 115200 8N1 JSON Protocol Spec (Format Example Only)"),
     ("docs/HARDWARE_BRINGUP.md", "ZedBoard Step-by-Step Board Bring-Up & Troubleshooting"),
     ("reports/FINAL_REPORT.md", "Master Requirement-to-Proof Verification Report"),
+    ("reports/BENCHMARKS.md", "Measured Benchmarks (Vivado, Yosys, OOC MAC, 4b vs 8b)"),
     ("reports/summary.json", "Vivado Post-Impl Hard Gates, OOC Comparison & Timing Sim Summary"),
     ("reports/imu_validation.json", "128x6 Raw IMU Feature Extractor Validation Against UCI HAR"),
-    # Review 1 & Team Docs
-    ("REVIEW 1 PPT/Review1_Checklist_Summary.md", "Review 1 Rubric Checklist"),
-    ("REVIEW 1 PPT/Review1_Pitch_and_QA.md", "Review 1 60s Pitch & 8 Judge Q&As"),
+    ("reports/dsp_check.txt", "Vivado & Yosys 0-DSP48 & 0-Latch Proof"),
+    ("reports/vivado_metrics.json", "Vivado Post-Impl & OOC PE vs MAC Metrics JSON"),
+    ("reports/yosys_synth_summary.json", "Yosys synth_xilinx Resource & DSP Summary"),
+    ("reports/sim_results.json", "All 5 Unit + System (2,947x2 Verilator & xsim) Results"),
+    ("reports/mod1_sim.log", "Module 1 Icarus Verification Log"),
+    # Golden Model & Overview
+    ("golden/results.json", "Golden Model Results, Shifts, 26-bit Acc Proof & Cycle Formula"),
+    ("tb/vectors/README.md", "Testbench Vectors Format & Bit Widths"),
+    ("README.md", "Repository Overview & Make Targets"),
+    # Secondary Supporting Docs (unboosted; superseded where docs/00_..10_*.md exist)
     ("docs/ARCHITECTURE.md", "5-Module PL Architecture, Bit-Widths & AXI4-Lite Register Map"),
     ("docs/partition_and_plan.md", "PS-PL Partitioning, Team Split (CCE25020 & CCE25004), Risks & Timeline"),
     ("docs/QA_CHEATSHEET.md", "Technical Q&A Defense Cheat Sheet"),
     ("docs/STATUS.md", "Project Phase Status Tracker"),
     ("docs/PLAN.md", "Hackathon Master Plan"),
     ("docs/WAVEFORM_SCREENSHOT_WORKFLOW.md", "Vivado & GTKWave Waveform Guide"),
-    ("README.md", "Repository Overview & Make Targets"),
-    # Golden Model & Quantitative Results
-    ("golden/results.json", "Golden Model Results, Shifts, 26-bit Acc Proof & Cycle Formula"),
-    ("tb/vectors/README.md", "Testbench Vectors Format & Bit Widths"),
-    ("reports/BENCHMARKS.md", "Measured Benchmarks (Vivado, Yosys, OOC MAC, 4b vs 8b)"),
-    ("reports/dsp_check.txt", "Vivado & Yosys 0-DSP48 & 0-Latch Proof"),
-    ("reports/vivado_metrics.json", "Vivado Post-Impl & OOC PE vs MAC Metrics JSON"),
-    ("reports/yosys_synth_summary.json", "Yosys synth_xilinx Resource & DSP Summary"),
-    ("reports/sim_results.json", "All 5 Unit + System (2,947x2 Verilator & xsim) Results"),
-    ("reports/mod1_sim.log", "Module 1 Icarus Verification Log"),
+    ("docs/REVIEW2_CHECKLIST.md", "Review 2 & Review 3 Readiness Proof Matrix"),
     # RTL Modules & Constraints
     ("rtl/bit_serial_serializer_bram.v", "Module 1 RTL: AXI-Stream & BRAM Serializer"),
     ("rtl/bit_serial_pe_array.v", "Module 2 RTL: 16-PE MAC-Free Bit-Serial Array"),
@@ -61,8 +61,54 @@ TARGET_FILES = [
     ("sw/deploy_zedboard.py", "ZedBoard JTAG XSDB + SD BOOT.BIN Deployment Script"),
     ("app/server.py", "PS 4 Edge AI Studio End-to-End Web App & Verilator/C/UART Server"),
     ("app/rtl_infer_runner.cpp", "Interactive Verilator RTL Inference Runner"),
-    ("docs/REVIEW2_CHECKLIST.md", "Review 2 & Review 3 Readiness Proof Matrix"),
 ]
+
+
+def _extract_md_title(fp: Path, fallback: str) -> str:
+    try:
+        for ln in fp.read_text(encoding="utf-8", errors="ignore").splitlines():
+            s = ln.strip()
+            if s.startswith("#"):
+                title = s.lstrip("#").strip()
+                if title:
+                    return title[:120]
+    except OSError:
+        pass
+    return fallback
+
+
+def collect_target_files() -> list[tuple[str, str]]:
+    """Build deduplicated target list, prioritizing canonical docs/00_..10_*.md and proofs/*.md."""
+    seen: set[str] = set()
+    entries: list[tuple[str, str]] = []
+
+    def add(rel_path: str, title: str) -> None:
+        norm = rel_path.replace("\\", "/")
+        if norm in seen or norm.startswith("REVIEW 1 PPT/"):
+            return
+        seen.add(norm)
+        entries.append((norm, title))
+
+    # 1. Canonical numbered docs (docs/00_START_HERE.md .. docs/10_HARDWARE_BRINGUP.md)
+    for fp in sorted((ROOT / "docs").glob("*.md")):
+        if re.match(r"^(0[0-9]|10)_.*\.md$", fp.name):
+            rel = f"docs/{fp.name}"
+            fallback = fp.stem.replace("_", " ")
+            add(rel, _extract_md_title(fp, fallback))
+
+    # 2. Proof notes (proofs/*.md)
+    proofs_dir = ROOT / "proofs"
+    if proofs_dir.is_dir():
+        for fp in sorted(proofs_dir.glob("*.md")):
+            rel = f"proofs/{fp.name}"
+            fallback = f"Proof: {fp.stem.replace('_', ' ')}"
+            add(rel, _extract_md_title(fp, fallback))
+
+    # 3. Remaining explicit project targets (stale REVIEW 1 PPT/ duplicates excluded)
+    for rel_path, title in TARGET_FILES:
+        add(rel_path, title)
+
+    return entries
 
 STOPWORDS = {
     "the", "and", "for", "with", "that", "this", "from", "into", "are", "was",
@@ -129,10 +175,13 @@ def build_pinned_facts() -> str:
 
 def main() -> int:
     docs: list[dict] = []
-    for rel_path, title in TARGET_FILES:
+    targets = collect_target_files()
+    indexed_files = 0
+    for rel_path, title in targets:
         fp = ROOT / rel_path
         if not fp.is_file():
             continue
+        indexed_files += 1
         raw = fp.read_text(encoding="utf-8", errors="ignore")
         for idx, ch in enumerate(chunk_text(raw)):
             toks = tokenize(f"{title} {rel_path} {ch}")
@@ -162,7 +211,7 @@ def main() -> int:
         "docs": docs,
     }
     OUT_INDEX.write_text(json.dumps(payload), encoding="utf-8")
-    print(f"Built RAG KB index: {OUT_INDEX} ({n_docs} chunks across {len(TARGET_FILES)} files)")
+    print(f"Built RAG KB index: {OUT_INDEX} ({n_docs} chunks across {indexed_files} indexed files)")
     return 0
 
 

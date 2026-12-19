@@ -1,3 +1,5 @@
+> HISTORICAL REVIEW 1 SNAPSHOT — see docs/08_RESULTS_AND_BENCHMARKS.md and reports/summary.json for current verified numbers
+
 # Review 1 Spoken Pitch (60 Seconds) & Judge Q&A — PS 4
 
 ---

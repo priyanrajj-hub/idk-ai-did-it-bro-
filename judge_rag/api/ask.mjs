@@ -17,6 +17,9 @@ const EXPANSIONS = {
   "2x": ["1.935x", "19106", "9874", "ratio"],
   dma: ["axi_dma", "tvalid", "tready", "564", "hp0", "cache"],
   arm: ["ps", "cortex", "xtime_gettimer", "baseline", "uart", "hil"],
+  hil: ["hardware", "loop", "pending", "uart", "arm"],
+  speedup: ["ratio", "hil", "cycle_count", "benchmarks"],
+  glossary: ["01_glossary_full_forms", "full", "form"],
   team: ["priyanraj", "mahadevan", "cce25020", "cce25004", "workstream"],
   member: ["priyanraj", "mahadevan", "cce25020", "cce25004"],
   vivado: ["wns", "lut", "bram", "timing", "dsp48"],
@@ -26,6 +29,52 @@ const EXPANSIONS = {
   accumulator: ["26", "9191424", "overflow", "signed"],
   bram: ["ramb36", "ramb18", "140"],
 };
+
+const CANONICAL_BOOST_DOCS = new Set([
+  "docs/CYCLE_COUNT.md",
+  "docs/PROTOCOL.md",
+  "reports/FINAL_REPORT.md",
+  "reports/BENCHMARKS.md",
+]);
+
+function isCanonicalDoc(docPath) {
+  return (
+    /^docs\/(0[0-9]|10)_.*\.md$/.test(docPath) ||
+    docPath.startsWith("proofs/") ||
+    CANONICAL_BOOST_DOCS.has(docPath)
+  );
+}
+
+function isHilPending(metrics) {
+  if (!metrics || !metrics.hil) return true;
+  if (metrics.hil.available === false) return true;
+  const status = String(metrics.hil.status || "pending").toLowerCase();
+  return status === "pending";
+}
+
+function asksForUnmeasuredOnboard(question) {
+  const q = String(question || "").toLowerCase();
+  return (
+    /\b(arm|cortex[\s-]?a9|c baseline|arm[\s-]?vs[\s-]?pl|vs[\s-]?arm|over arm|arm speedup|arm latency|ps latency|xtime|global timer)\b/.test(q) ||
+    /\b(hil|hardware[\s-]?in[\s-]?the[\s-]?loop|physical (zedboard|board)|on[\s-]?board|real board|live board|measured on zedboard|dma\+pl|dma_pl_us)\b/.test(q) ||
+    /\b(power meter|wall power|board power|measured power|wattmeter|multimeter|current draw|on[\s-]?board power)\b/.test(q) ||
+    /\b(measured.*speedup|speedup.*(board|zedboard|measured))\b/.test(q)
+  );
+}
+
+function sanitizeExcerptForPendingHil(docPath, text, hilPending) {
+  if (!hilPending) return text;
+  if (docPath !== "docs/PROTOCOL.md" && !text.includes("684.2")) return text;
+  return text
+    .split(/\r?\n/)
+    .map((ln) => {
+      if (/"(arm_us|dma_pl_us|speedup)"\s*:/.test(ln) || /\b684\.2\b/.test(ln) || /\b196\.4\b/.test(ln) || /"speedup"\s*:\s*3\.5/.test(ln)) {
+        return "[illustrative UART JSON format placeholder omitted — physical ZedBoard measurement pending]";
+      }
+      return ln;
+    })
+    .join("\n");
+}
 
 function tokenize(text) {
   const toks = text.toLowerCase().match(/[a-z0-9_]+/g) || [];
@@ -42,6 +91,8 @@ function retrieve(query, topK = 5) {
   const b = 0.65;
   const scored = [];
   for (const doc of KB.docs) {
+    // Skip stale Review 1 PPT duplicates even if an older kb_index.json is still present
+    if (doc.path.startsWith("REVIEW 1 PPT/")) continue;
     let score = 0;
     const dl = Math.max(1, doc.len);
     for (const t of expanded) {
@@ -51,10 +102,7 @@ function retrieve(query, topK = 5) {
         score += (idf * (f * (k1 + 1.0))) / (f + k1 * (1.0 - b + (b * dl) / KB.avg_dl));
       }
     }
-    if (
-      doc.path.startsWith("REVIEW 1 PPT/") ||
-      ["docs/QA_CHEATSHEET.md", "docs/ARCHITECTURE.md", "docs/partition_and_plan.md", "reports/BENCHMARKS.md"].includes(doc.path)
-    ) {
+    if (isCanonicalDoc(doc.path)) {
       score *= 1.25;
     }
     if (score > 0) scored.push([score, doc]);
@@ -95,15 +143,22 @@ function buildPrompts(question, chunks, mode, metrics) {
       ? "Answer in 3-5 crisp bullets (max ~110 words) ready to speak aloud to Zed Rush judges."
       : "Give a thorough engineering answer (max ~220 words) with exact module names, equations, metrics, and trade-offs.";
 
+  const hilPending = isHilPending(metrics);
   const system =
     "You are the technical spokesperson for Team PS 4 (PRIYANRAJ J - CCE25020, MAHADEVAN MS - CCE25004) at the Zed Rush FPGA Hackathon.\n" +
     "Strict Grounding Rules (NEVER VIOLATE):\n" +
     "1. Cite ONLY numbers that explicitly appear in metrics.json (shown below) or in the Retrieved Repo Context. NEVER guess, recall from memory, or invent ANY number.\n" +
-    "2. If a requested measurement (for example on-board physical ZedBoard ARM vs PL timing when hil.status is pending) is missing or 'pending' in metrics.json, REFUSE to state a numeric figure and explicitly say it is 'pending' until captured from the cited report.\n" +
+    "2. If a requested measurement (for example physical ZedBoard ARM vs PL latency, ARM speedup, DMA+PL latency, or board power meter reading when hil.status is pending) is missing or 'pending' in metrics.json, REFUSE to state a numeric figure and explicitly say 'pending (not yet measured on the physical ZedBoard)'. NEVER quote illustrative JSON format examples from docs/PROTOCOL.md as real measurements.\n" +
     "3. Write clean plain text/Markdown (no LaTeX $...$ math delimiters).\n" +
     `4. ${style} Always cite exact supporting repo file path(s) in backticks (including \`public/data/metrics.json\`).`;
 
-  const ctxParts = chunks.map((c) => `[${c.path} | ${c.title}]\n${c.text.slice(0, 1000)}`);
+  const ctxParts = chunks.map((c) => {
+    const label = c.path === "docs/PROTOCOL.md"
+      ? `${c.path} | ${c.title} — WARNING: JSON payload values are illustrative format examples ONLY, NOT measured HIL data`
+      : `${c.path} | ${c.title}`;
+    const body = sanitizeExcerptForPendingHil(c.path, c.text, hilPending).slice(0, 1000);
+    return `[${label}]\n${body}`;
+  });
   const user = `${formatMetricsSnapshot(metrics)}\n\nRETRIEVED REPO CONTEXT:\n${ctxParts.join("\n---\n")}\n\nJUDGE QUESTION: ${question}`;
   return { system, user };
 }
@@ -157,10 +212,32 @@ async function callOpenAI(system, user, key) {
   return data.choices[0].message.content.trim();
 }
 
-function offlineAnswer(chunks, metrics) {
-  if (!chunks.length) return `Verified Metrics (\`public/data/metrics.json\`):\n${formatMetricsSnapshot(metrics)}`;
+function offlineAnswer(question, chunks, metrics) {
+  const hilPending = isHilPending(metrics);
+  const wantsOnboard = asksForUnmeasuredOnboard(question);
+  const lines = [];
+
+  if (hilPending && wantsOnboard) {
+    lines.push(
+      "- **Physical ZedBoard Status:** **pending (not yet measured on the physical ZedBoard)** — on-board ARM (Advanced RISC Machine) Cortex-A9 baseline latency, ARM-vs-PL (Programmable Logic) speedup, DMA+PL (Direct Memory Access + PL) latency, and physical board power meter readings are not yet captured in `reports/hil.json` (`public/data/metrics.json`). I will not invent numbers or cite illustrative JSON format examples from `docs/PROTOCOL.md` as real measurements."
+    );
+    const c = metrics?.cycles || {};
+    const g = metrics?.gates || {};
+    lines.push(
+      `- **Verified Simulation / Vivado Facts Available Now** (\`public/data/metrics.json\`): 8-bit = ${c.cycles_8b ?? "pending"} cycles (${c.pl_us_8b ?? "pending"} us), 4-bit = ${c.cycles_4b ?? "pending"} cycles (${c.pl_us_4b ?? "pending"} us), 8b-to-4b ratio = ${c.speedup_8b_to_4b ?? "pending"}x; DSP48E1 = ${g.dsp48_used ?? "pending"}/220, WNS = ${g.wns_ns ?? "pending"} ns, Fmax = ${g.fmax_mhz ?? "pending"} MHz.`
+    );
+  }
+
+  if (!chunks.length) {
+    if (!lines.length) {
+      return `Verified Metrics (\`public/data/metrics.json\`):\n${formatMetricsSnapshot(metrics)}`;
+    }
+    return `Verified Grounded Response (offline mode, \`public/data/metrics.json\`):\n${lines.join("\n")}`;
+  }
+
   const bullets = chunks.slice(0, 3).map((c) => {
-    const snippet = c.text
+    const cleanText = sanitizeExcerptForPendingHil(c.path, c.text, hilPending);
+    const snippet = cleanText
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter((l) => l && !l.startsWith("#"))
@@ -169,7 +246,10 @@ function offlineAnswer(chunks, metrics) {
       .slice(0, 260);
     return `- **${c.title}** (\`${c.path}\`): ${snippet}`;
   });
-  return `Verified Summary from \`public/data/metrics.json\` & indexed repo files (offline mode):\n${bullets.join("\n")}\n- Source status: Vivado \`${metrics?.provenance?.vivado_summary?.tag || "pending"}\` | HIL \`${metrics?.hil?.tag || "pending"}\``;
+  const header = hilPending && wantsOnboard
+    ? "Verified Grounded Response (offline mode — physical board metrics pending):"
+    : "Verified Summary from `public/data/metrics.json` & indexed repo files (offline mode):";
+  return `${header}\n${[...lines, ...bullets].join("\n")}\n- Source status: Vivado \`${metrics?.provenance?.vivado_summary?.tag || "pending"}\` | HIL \`${metrics?.hil?.tag || "pending"}\``;
 }
 
 export async function POST(request) {
@@ -190,8 +270,9 @@ export async function POST(request) {
     let usedProvider = "Local Offline KB";
     const errors = [];
 
+    const metrics = loadSiteMetrics();
+    const hilPending = isHilPending(metrics);
     if (provider !== "offline") {
-      const metrics = loadSiteMetrics();
       const { system, user } = buildPrompts(question, chunks, mode, metrics);
       const gemKey = process.env.GEMINI_API_KEY || "";
       const oaiKey = process.env.OPENAI_API_KEY || "";
@@ -220,7 +301,7 @@ export async function POST(request) {
       }
     }
 
-    if (!answer) answer = offlineAnswer(chunks, loadSiteMetrics());
+    if (!answer) answer = offlineAnswer(question, chunks, metrics);
     const totalMs = performance.now() - t0;
 
     return Response.json({
@@ -234,7 +315,7 @@ export async function POST(request) {
         path: c.path,
         title: c.title,
         score: c.score,
-        excerpt: c.text.slice(0, 320),
+        excerpt: sanitizeExcerptForPendingHil(c.path, c.text, hilPending).slice(0, 320),
       })),
     });
   } catch (err) {

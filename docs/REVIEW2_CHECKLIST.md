@@ -31,7 +31,8 @@
 
 ### Option C: Interactive End-to-End Studio UI (`http://127.0.0.1:8080`)
 1. Run `python3 app/server.py --port 8080` and open `http://127.0.0.1:8080`.
-2. Show judges **Tab 1 (What & How It Works + Live Bit-Plane Micro-Trace)** -> **Tab 2 (ZedBoard Digital Twin: connect UART or run Real Verilator RTL + C Baseline, flip `SW0` 8-bit vs 4-bit, see `LD[7:0]` LEDs, logits, hidden heatmap)** -> **Tab 3 (Run 2,947-sample RTL Confusion Matrix + Vivado 0-DSP48 & OOC MAC comparisons)** -> **Tab 4 (Judge Q&A RAG)**.
+2. **Local Studio (`app/public/index.html` — 3 tabs):** **Tab 1 (`Workbench`)** (connect UART or run real Verilator RTL + C Baseline, flip `SW0` 8-bit vs 4-bit, see `LD[7:0]` LEDs, logits, hidden heatmap) -> **Tab 2 (`Dataset & Verilator`)** (batch confusion matrix & RTL benchmark) -> **Tab 3 (`Hardware & Code`)** (architecture diagrams & Vivado/Yosys proofs).
+3. **Vercel Web App (`judge_rag/public/index.html` — 4 tabs):** Adds **Tab 4 (`Judge Q&A`)** for citation-backed Q&A RAG alongside `Workbench`, `Dataset & Matrix`, and `Hardware & Code`.
 
 ### Physical Board Controls for Judges
 - **`SW0` (Pin `F22`):** Toggle dynamically between **4-bit fast mode (`0`: 9,874 E2E cyc = 98.74 us)** and **8-bit high-accuracy mode (`1`: 19,106 E2E cyc = 191.06 us)** (`1.935x` end-to-end speedup from first AXIS beat to `done_pulse`).

@@ -2,7 +2,7 @@
 
 **Target Hardware:** Digilent ZedBoard (`xc7z020clg484-1`) + Windows/Linux Laptop  
 **Platform Mandate:** ZedBoard + laptop only (no external sensors, Pmods, cameras, FMC, or second board).  
-**Pre-Built Outputs (after `make all`):**  
+**Pre-Built Outputs (after `make impl` + `make fw` — gitignored, regenerate on the lab PC per `docs/RUN_ON_LAB_PC.md`):**  
 - PL Bitstream: `reports/ps4_system_wrapper.bit`  
 - Hardware Handoff: `reports/ps4_system_wrapper.xsa`  
 - ARM Bare-Metal ELF (`-O2`): `sw/build/ps4_demo_app.elf`  
@@ -44,9 +44,9 @@
   python sw/deploy_zedboard.py
   ```
 - **OR Manual Vivado Hardware Manager + XSDB Method:**
-  1. Open Vivado (`E:\2026.1\Vivado\bin\vivado.bat`) -> **Open Hardware Manager** -> **Open Target** -> **Auto Connect**.
+  1. Open **Vivado 2026.1** (launch `vivado` from your install's `bin/` directory) -> **Open Hardware Manager** -> **Open Target** -> **Auto Connect**.
   2. Click **Program Device** -> select `reports/ps4_system_wrapper.bit` -> **Program** (blue `DONE` LED `LD12` illuminates on ZedBoard).
-  3. Run `xsdb` (`E:\2026.1\Vitis\bin\xsdb.bat`) and execute:
+  3. Run **Xilinx XSDB** (`xsdb` from your Vitis 2026.1 install's `bin/` directory) and execute:
      ```tcl
      connect
      targets -set -filter {name =~ "*Cortex-A9*#0*"}
@@ -80,7 +80,7 @@ And ZedBoard LED **`LD7`** turns solid ON (`0-DSP48` verified flag from PL `STAT
    ```powershell
    python tools/hil_test.py --port COM4 --samples 50
    ```
-3. Regenerate **`public/data/metrics.json`**, **`reports/FINAL_REPORT.md`**, and re-verify website parity:
+3. Regenerate **`judge_rag/public/data/metrics.json`**, **`reports/FINAL_REPORT.md`**, and re-verify website parity:
    ```powershell
    make site-data
    make test-site

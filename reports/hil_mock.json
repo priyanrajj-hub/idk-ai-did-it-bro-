@@ -1,0 +1,210 @@
+{
+  "available": false,
+  "mock": true,
+  "status": "PASS",
+  "measured_at": "2026-12-19 17:53:01",
+  "port": "MOCK_UART",
+  "n_samples_verified": 20,
+  "mismatches": 0,
+  "dsp48_used": 0,
+  "cycles_8b": 19106,
+  "cycles_4b": 9874,
+  "pl_8b_us": 191.0,
+  "pl_4b_us": 98.7,
+  "dma_pl_8b_us": 196.0,
+  "dma_pl_4b_us": 103.0,
+  "arm_8b_us": 680.0,
+  "arm_4b_us": 420.0,
+  "speedup_8b": 3.56,
+  "speedup_4b": 4.26,
+  "regs_snapshot": {
+    "0x00": "0x00000000",
+    "0x04": "0x5053001E",
+    "0x0C": 19106,
+    "0x18": 9874,
+    "0x1C": 19106
+  },
+  "samples": [
+    {
+      "idx": 0,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 1,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 2,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 3,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 4,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 5,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 6,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 7,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 8,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 9,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 10,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 11,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 12,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 13,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 14,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 15,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 16,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 17,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 18,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    },
+    {
+      "idx": 19,
+      "truth": 4,
+      "pred8": 4,
+      "pred4": 4,
+      "cycles8": 19106,
+      "cycles4": 9874,
+      "parity": true
+    }
+  ],
+  "tag": "MOCK protocol check on 2026-12-19 17:53 from hil_mock.json (NOT physical ZedBoard)"
+}

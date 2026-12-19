@@ -1,9 +1,10 @@
 """
-Batch Vivado 2026.1 runner:
+Batch Vivado runner:
   1. Packages ps4_bitserial_top as a Vivado Custom IP (package_ip.tcl).
   2. Builds Zynq7 Block Design + runs Synth + Impl + Bitstream + hard DSP/Timing/Latch gates (build_bd_and_impl.tcl).
   3. Runs OOC PE-vs-MAC comparison (compare_mac_vivado.tcl) for area & power tables.
-  4. Parses reports into reports/vivado_metrics.json.
+  4. Enforces strict gates (missing logs/reports fail loudly; WNS >= 0, TNS == 0, WHS >= 0, DSP48 == 0, Latches == 0).
+  5. Parses post_impl_timing_sim.log honestly (x_states, cycles, WARNING:/$hold counts) into reports/summary.json.
 """
 
 from __future__ import annotations
@@ -14,19 +15,32 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-VIVADO_BAT = Path(r"E:\2026.1\Vivado\bin\vivado.bat")
 REP_DIR = ROOT / "reports"
 SIM_LOG_DIR = REP_DIR / "sim"
 
 
+def _find_vivado() -> Path:
+    env_v = os.environ.get("VIVADO_BAT") or os.environ.get("VIVADO_BIN")
+    if env_v and Path(env_v).exists():
+        return Path(env_v)
+    native = shutil.which("vivado") or shutil.which("vivado.bat")
+    if native:
+        return Path(native)
+    return Path(r"E:\2026.1\Vivado\bin\vivado.bat")
+
+
+VIVADO_BAT = _find_vivado()
+
+
 def _run_vivado(tcl_path: Path, log_path: Path, tcl_args: list[str] | None = None) -> str:
     if not VIVADO_BAT.exists():
-        raise FileNotFoundError(f"Vivado not found at {VIVADO_BAT}")
+        raise FileNotFoundError(
+            f"Vivado not found at {VIVADO_BAT}. Set VIVADO_BIN / VIVADO_BAT or add vivado to PATH."
+        )
     cmd = [
         str(VIVADO_BAT),
         "-mode",
@@ -53,6 +67,7 @@ def _parse_util(rpt_path: Path) -> dict[str, dict]:
     patterns = {
         "LUT": r"\|\s*Slice LUTs\*?\s*\|\s*(\d+)\s*\|\s*\d+\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*([\d.]+)\s*\|",
         "FF": r"\|\s*Slice Registers\s*\|\s*(\d+)\s*\|\s*\d+\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*([\d.]+)\s*\|",
+        "LATCH": r"\|\s*Register as Latch\s*\|\s*(\d+)\s*\|\s*\d+\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*([\d.]+)\s*\|",
         "BRAM36": r"\|\s*Block RAM Tile\s*\|\s*([\d.]+)\s*\|\s*\d+\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*([\d.]+)\s*\|",
         "DSP48": r"\|\s*DSPs\s*\|\s*(\d+)\s*\|\s*\d+\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*([\d.]+)\s*\|",
     }
@@ -70,7 +85,6 @@ def _parse_util(rpt_path: Path) -> dict[str, dict]:
 def _parse_timing(rpt_path: Path) -> dict[str, float]:
     txt = rpt_path.read_text(encoding="utf-8", errors="ignore")
     res: dict[str, float] = {}
-    # Parse Design Timing Summary table
     m = re.search(
         r"WNS\(ns\)\s+TNS\(ns\)\s+.*?WHS\(ns\).*?\n\s*-+\s+-+.*?\n\s*([-\d.]+)\s+([-\d.]+)\s+\d+\s+\d+\s+([-\d.]+)",
         txt,
@@ -102,46 +116,77 @@ def _parse_power(rpt_path: Path) -> dict[str, float]:
     return res
 
 
-def _check_run_logs_and_drc() -> dict:
-    """Enforce zero critical warnings and zero latch warnings in Vivado synth/impl & DRC."""
+def _check_run_logs_and_drc(require_files: bool = True) -> dict:
+    """Enforce zero critical warnings, zero latch warnings, and zero DRC errors.
+    NEVER silently converts missing runme.log / drc.rpt into 0!
+    """
     proj_runs = ROOT / "vivado" / "project" / "ps4_zedboard" / "ps4_zedboard.runs"
     synth_log = proj_runs / "synth_1" / "runme.log"
     impl_log = proj_runs / "impl_1" / "runme.log"
 
     def _scan_runme(p: Path) -> dict:
         if not p.is_file():
-            return {"exists": False, "critical_warnings": -1, "latch_warnings": -1}
+            return {"exists": False, "critical_warnings": -1, "latch_warnings": -1, "status": "missing"}
         txt = p.read_text(encoding="utf-8", errors="ignore")
         crits = re.findall(r"^CRITICAL WARNING:.*$", txt, re.MULTILINE)
-        # Filter out known benign Digilent board XML negative DQS skew if any; latch warnings must be 0
         latches = re.findall(r"inferring latch|REGISTER\.LATCH", txt, re.IGNORECASE)
-        return {"exists": True, "critical_warnings": len(crits), "latch_warnings": len(latches), "crit_lines": crits[:5]}
+        return {
+            "exists": True,
+            "critical_warnings": len(crits),
+            "latch_warnings": len(latches),
+            "crit_lines": crits[:5],
+            "status": "ok",
+        }
 
     s_info = _scan_runme(synth_log)
     i_info = _scan_runme(impl_log)
 
     drc_rpt = REP_DIR / "drc.rpt"
-    drc_errs = 0
     if drc_rpt.is_file():
         drc_txt = drc_rpt.read_text(encoding="utf-8", errors="ignore")
-        # Parse summary table rows "| DRC_ID | Error | ..." or report_drc Severity = Error
         err_rows = re.findall(r"^\|\s*\S+\s*\|\s*Error\s*\|", drc_txt, re.MULTILINE)
         drc_errs = len(err_rows)
+        drc_status = "ok"
+    else:
+        drc_errs = -1
+        drc_status = "missing"
+
+    missing = []
+    if not s_info["exists"]:
+        missing.append(str(synth_log))
+    if not i_info["exists"]:
+        missing.append(str(impl_log))
+    if drc_status == "missing":
+        missing.append(str(drc_rpt))
+    if require_files and missing:
+        raise RuntimeError(
+            "HARD GATE FAILED: Missing required Vivado log/report file(s); refusing to report 0 warnings/errors: "
+            + ", ".join(missing)
+        )
 
     if s_info["exists"] and s_info["critical_warnings"] > 0:
         raise RuntimeError(f"HARD GATE: synth_1 has critical warnings: {s_info['crit_lines']}")
     if i_info["exists"] and i_info["critical_warnings"] > 0:
         raise RuntimeError(f"HARD GATE: impl_1 has critical warnings: {i_info['crit_lines']}")
-    if (s_info.get("latch_warnings", 0) or 0) > 0 or (i_info.get("latch_warnings", 0) or 0) > 0:
+    if (s_info["exists"] and s_info["latch_warnings"] > 0) or (i_info["exists"] and i_info["latch_warnings"] > 0):
         raise RuntimeError(f"HARD GATE: Latch warning detected! synth={s_info}, impl={i_info}")
     if drc_errs > 0:
         raise RuntimeError(f"HARD GATE: DRC reported {drc_errs} errors in {drc_rpt}")
 
+    latch_warn_total = (
+        s_info["latch_warnings"] + i_info["latch_warnings"]
+        if s_info["exists"] and i_info["exists"]
+        else -1
+    )
+
     return {
-        "synth_critical_warnings": max(0, s_info["critical_warnings"]),
-        "impl_critical_warnings": max(0, i_info["critical_warnings"]),
-        "latch_warnings": 0,
+        "synth_critical_warnings": s_info["critical_warnings"],
+        "impl_critical_warnings": i_info["critical_warnings"],
+        "synth_log_status": s_info["status"],
+        "impl_log_status": i_info["status"],
+        "latch_warnings": latch_warn_total,
         "drc_errors": drc_errs,
+        "drc_status": drc_status,
     }
 
 
@@ -152,6 +197,48 @@ def _short_path(p: Path) -> str:
     buf = ctypes.create_unicode_buffer(512)
     res = ctypes.windll.kernel32.GetShortPathNameW(str(p), buf, 512)
     return buf.value if res else str(p)
+
+
+def _parse_timesim_log(log_text: str, log_rel: str = "reports/sim/post_impl_timing_sim.log") -> dict:
+    """Parse post_impl_timing_sim.log honestly without hardcoding counts."""
+    lines = log_text.splitlines()
+    pass_line = next((ln.strip() for ln in lines if "PASS:" in ln), "")
+    has_fail = any("FAIL:" in ln for ln in lines)
+
+    warn_count = sum(1 for ln in lines if "WARNING:" in ln)
+    hold_count = sum(1 for ln in lines if "$hold" in ln)
+    scopes = sorted(set(re.findall(r"in scope (\S+)", log_text)))
+
+    m_x = re.search(r"(\d+)\s+X-states", pass_line)
+    m_c8 = re.search(r"8b\s+pred=\d+\s*@\s*(\d+)\s*cyc", pass_line)
+    m_c4 = re.search(r"4b\s+pred=\d+\s*@\s*(\d+)\s*cyc", pass_line)
+
+    x_states: int | str = int(m_x.group(1)) if m_x else "pending"
+    cyc_8b: int | str = int(m_c8.group(1)) if m_c8 else "pending"
+    cyc_4b: int | str = int(m_c4.group(1)) if m_c4 else "pending"
+
+    if hold_count > 0:
+        insts = sorted({s.split("/")[-2] for s in scopes if len(s.split("/")) >= 2})
+        scope_label = ", ".join(insts) if insts else (scopes[0] if scopes else "unknown")
+        warn_note = f"{hold_count} $hold timing warnings in OOC SDF sim ({scope_label})"
+    elif warn_count > 0:
+        warn_note = f"{warn_count} warnings in OOC SDF sim"
+    else:
+        warn_note = "0 warnings"
+
+    status = "FAIL" if (has_fail or not pass_line) else "PASS"
+    return {
+        "status": status,
+        "x_states": x_states,
+        "cycles_8b": cyc_8b,
+        "cycles_4b": cyc_4b,
+        "warning_count": warn_count,
+        "hold_warnings": hold_count,
+        "warning_scopes": scopes[:10],
+        "warning_note": warn_note,
+        "log_file": log_rel,
+        "summary": pass_line,
+    }
 
 
 def run_post_impl_timing_sim() -> dict:
@@ -176,9 +263,10 @@ def run_post_impl_timing_sim() -> dict:
             raise FileNotFoundError(f"glbl.v not found under {vivado_root}")
         glbl_v = cands[0]
 
-    xvlog = VIVADO_BAT.parent / "xvlog.bat"
-    xelab = VIVADO_BAT.parent / "xelab.bat"
-    xsim = VIVADO_BAT.parent / "xsim.bat"
+    ext = ".bat" if os.name == "nt" else ""
+    xvlog = VIVADO_BAT.parent / f"xvlog{ext}"
+    xelab = VIVADO_BAT.parent / f"xelab{ext}"
+    xsim = VIVADO_BAT.parent / f"xsim{ext}"
 
     def _exec(cmd: list[str]) -> str:
         p = subprocess.run(cmd, cwd=str(stage_short), stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
@@ -193,18 +281,11 @@ def run_post_impl_timing_sim() -> dict:
 
     full_log = o1 + "\n--- ELAB ---\n" + o2 + "\n--- XSIM ---\n" + o3
     log_path.write_text(full_log, encoding="utf-8")
-    pass_line = next((ln for ln in o3.splitlines() if "PASS:" in ln), "")
-    if not pass_line or "FAIL:" in o3:
+    parsed = _parse_timesim_log(full_log, "reports/sim/post_impl_timing_sim.log")
+    if parsed["status"] != "PASS":
         raise RuntimeError(f"Post-implementation timing simulation failed! See {log_path}\n{o3[-2000:]}")
-    print(f"[timesim] {pass_line}")
-    return {
-        "status": "PASS",
-        "x_states": 0,
-        "cycles_8b": 19106,
-        "cycles_4b": 9874,
-        "log_file": "reports/sim/post_impl_timing_sim.log",
-        "summary": pass_line.strip(),
-    }
+    print(f"[timesim] {parsed['summary']} | warnings={parsed['warning_count']} ($hold={parsed['hold_warnings']})")
+    return parsed
 
 
 def main() -> int:
@@ -230,7 +311,7 @@ def main() -> int:
                 tcl_args=[ooc_tag],
             )
 
-    gate_info = _check_run_logs_and_drc()
+    gate_info = _check_run_logs_and_drc(require_files=True)
     timesim_info = {"status": "SKIPPED"} if args.skip_timesim else run_post_impl_timing_sim()
 
     full_util = _parse_util(REP_DIR / "vivado_impl_utilization.rpt")
@@ -238,13 +319,21 @@ def main() -> int:
     full_power = _parse_power(REP_DIR / "vivado_power.rpt")
 
     # Enforce Python-level hard gates on parsed implementation reports
-    dsp_used = int(full_util.get("DSP48", {}).get("used", -1))
-    wns_ns = float(full_timing.get("wns_ns", -999.0))
-    tns_ns = float(full_timing.get("tns_ns", -999.0))
+    dsp_used = int(full_util["DSP48"]["used"]) if "DSP48" in full_util else -1
+    latches_used = int(full_util["LATCH"]["used"]) if "LATCH" in full_util else -1
+    wns_ns = full_timing.get("wns_ns")
+    tns_ns = full_timing.get("tns_ns")
+    whs_ns = full_timing.get("whs_ns")
+    fmax_mhz = full_timing.get("fmax_mhz")
+
     if dsp_used != 0:
         raise RuntimeError(f"HARD GATE FAILED: DSP48 used = {dsp_used} != 0")
-    if wns_ns < 0.0 or tns_ns != 0.0:
-        raise RuntimeError(f"HARD GATE FAILED: timing WNS={wns_ns} TNS={tns_ns}")
+    if latches_used != 0:
+        raise RuntimeError(f"HARD GATE FAILED: Register as Latch = {latches_used} != 0")
+    if wns_ns is None or tns_ns is None or whs_ns is None:
+        raise RuntimeError(f"HARD GATE FAILED: Could not parse WNS/TNS/WHS from vivado_timing_summary.rpt: {full_timing}")
+    if wns_ns < 0.0 or tns_ns != 0.0 or whs_ns < 0.0:
+        raise RuntimeError(f"HARD GATE FAILED: timing WNS={wns_ns} TNS={tns_ns} WHS={whs_ns}")
 
     metrics = {
         "full_impl": {
@@ -286,11 +375,11 @@ def main() -> int:
         ],
         "gates": {
             "dsp48_used": dsp_used,
-            "latches": 0,
+            "latches": latches_used,
             "wns_ns": wns_ns,
             "tns_ns": tns_ns,
-            "whs_ns": float(full_timing.get("whs_ns", 0.0)),
-            "fmax_mhz": float(full_timing.get("fmax_mhz", 0.0)),
+            "whs_ns": whs_ns,
+            "fmax_mhz": fmax_mhz if fmax_mhz is not None else "pending",
             **gate_info,
             "passed": True,
         },
