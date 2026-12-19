@@ -1,6 +1,6 @@
 # Final Requirement-to-Proof Verification Report (`reports/FINAL_REPORT.md`)
 
-**Generated:** `2026-12-20 03:42:02` from measured repo artifacts (`reports/summary.json`, `reports/yosys_synth_summary.json`, `reports/sim/`, `golden/results.json`, `reports/hil.json`).  
+**Generated:** `2026-12-20 04:13:46` from measured repo artifacts (`reports/summary.json`, `reports/yosys_synth_summary.json`, `reports/sim/`, `golden/results.json`, `reports/hil.json`).  
 **Overall Status:** **AUTOMATED GATES PASSED** (Timing sim note: `97 $hold warnings (OOC RAMB18E1 act_hid_mem_reg)`) | On-Board ZedBoard HIL Capture: **`DONE`**
 
 | Requirement / Rubric Item | Status | Observed Measured Evidence | Proof File(s) |

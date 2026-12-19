@@ -89,7 +89,7 @@
     "available": true,
     "mock": false,
     "status": "PASS",
-    "measured_at": "2026-12-20 02:18:01",
+    "measured_at": "2026-12-20 04:12:33",
     "port": "COM14",
     "n_samples_verified": 50,
     "mismatches": 0,
@@ -109,8 +109,8 @@
       "0x04": "0x50530192",
       "0x08": "0x000007C4",
       "0x0C": 9874,
-      "0x10": 367,
-      "0x14": 354,
+      "0x10": 429,
+      "0x14": 418,
       "0x18": 9874,
       "0x1C": 19106,
       "0x20": "0x0673AC00"
@@ -568,6 +568,6 @@
         "parity": true
       }
     ],
-    "tag": "measured on 2026-12-20 02:18 from reports/hil.json (COM14)"
+    "tag": "measured on 2026-12-20 04:12 from reports/hil.json (COM14)"
   }
 }
