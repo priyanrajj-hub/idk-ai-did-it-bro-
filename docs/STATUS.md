@@ -21,9 +21,10 @@
 | **Phase B RTL & Sim** | RTL unification, `ram_style="block"`, full `reports/sim/` logs | DONE | `rtl/*`, `tb/*`, `golden/*` all PASS (`0 mismatches`, exact `19,106` / `9,874` cycles, random `TVALID` gaps + `TREADY` backpressure verified). |
 | **Phase C Vivado & Timing Sim** | Hard gates, DRC/methodology, `summary.json`, SDF timing sim | DONE | `reports/summary.json`, `utilization.rpt`, `timing_summary.rpt`, `power.rpt`, `drc.rpt`, `methodology.rpt`, `reports/sim/post_impl_timing_sim.log` verified cleanly. |
 | **Phase D Firmware & HIL** | Bare-metal C (`-O2`), UART JSON protocol, `BOOT.BIN`, `tools/hil_test.py` | DONE (on-board HIL pending) | Verified ELF, `BOOT.BIN`, `deploy_zedboard.py --dry-run`, `tools/test_hil_protocol.py`. |
+| **Phase E Website & Studio** | Single-source `metrics.json`, bit-exact `/api/infer`, Live IMU + WebSerial + Playwright | DONE | `tools/gen_site_data.py` -> `metrics.json`; `pytest app/test_end_to_end.py` PASS (Verilator WSL bridge + C baseline); `test_vercel_local.mjs` Chromium Playwright PASS (`2947x2` 0 mismatches, 100-vec CM, WebSerial mock, Live IMU fallback, mobile 390px, 0 console errors); `vercel build` PASS (`includeFiles` verified). |
 
 ## Currently Failing / Remaining
-- Phase E/F: Execute `site-data`, `test-site`, `vercel build` check, 7-slide PPT, `FINAL_REPORT.md` & `proofs/`.
+- Phase F: `docs/build_benchmarks.py`, `docs/build_deck.py`, `tools/gen_final_report.py`, `proofs/`, final `make` gate & `git push`.
 
 ## Blocked (Hardware / External Only)
 - On-board physical ZedBoard UART/HIL run (`reports/hil.json`, ARM global timer board speedup) — awaiting physical board connection via `docs/HARDWARE_BRINGUP.md` & `tools/hil_test.py`.

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { loadSiteMetrics } from "../lib/ps4_engine.mjs";
 
 const KB = JSON.parse(readFileSync(new URL("../kb_index.json", import.meta.url), "utf8"));
 
@@ -11,19 +12,19 @@ const STOPWORDS = new Set([
 
 const EXPANSIONS = {
   dsp: ["dsp48", "dsp48e1", "use_dsp", "multiplier"],
-  "4b": ["w4a4", "9312", "speedup", "sw0", "planes"],
-  "8b": ["w8a8", "18544", "94.88", "planes"],
-  "2x": ["1.991x", "18544", "9312", "ratio"],
+  "4b": ["w4a4", "9874", "speedup", "sw0", "planes"],
+  "8b": ["w8a8", "19106", "planes"],
+  "2x": ["1.935x", "19106", "9874", "ratio"],
   dma: ["axi_dma", "tvalid", "tready", "564", "hp0", "cache"],
-  arm: ["ps", "cortex", "xtime_gettimer", "baseline", "uart"],
+  arm: ["ps", "cortex", "xtime_gettimer", "baseline", "uart", "hil"],
   team: ["priyanraj", "mahadevan", "cce25020", "cce25004", "workstream"],
   member: ["priyanraj", "mahadevan", "cce25020", "cce25004"],
-  vivado: ["wns", "0.439", "lut", "bram", "2883", "timing"],
-  timing: ["wns", "0.439", "100", "fmax", "104.59", "pipeline"],
+  vivado: ["wns", "lut", "bram", "timing", "dsp48"],
+  timing: ["wns", "100", "fmax", "pipeline"],
   argmax: ["post_proc_argmax", "tie", "logit", "class"],
   acc: ["26", "9191424", "overflow", "signed"],
   accumulator: ["26", "9191424", "overflow", "signed"],
-  bram: ["ramb36", "ramb18", "140", "24", "17.14"],
+  bram: ["ramb36", "ramb18", "140"],
 };
 
 function tokenize(text) {
@@ -70,22 +71,40 @@ function retrieve(query, topK = 5) {
   return picked;
 }
 
-function buildPrompts(question, chunks, mode) {
+function formatMetricsSnapshot(m) {
+  if (!m) return "METRICS.JSON NOT PRESENT: all numeric hardware/HIL claims must be marked pending.";
+  const g = m.gates || {};
+  const c = m.cycles || {};
+  const a = m.golden?.accuracy_pct || {};
+  const fi = m.vivado?.full_impl || {};
+  const hil = m.hil || {};
+  const lines = [
+    `LIVE VERIFIED METRICS FROM public/data/metrics.json (generated ${m.generated_at}):`,
+    `- Golden accuracy (${m.golden?.tag || "pending"}): Float32=${a.float32 ?? "pending"}%, W8A8=${a.w8a8 ?? "pending"}%, W4A4=${a.w4a4 ?? "pending"}%.`,
+    `- Cycles (definition: ${c.definition || "pending"}): 8b=${c.cycles_8b ?? "pending"} cyc (${c.pl_us_8b ?? "pending"} us), 4b=${c.cycles_4b ?? "pending"} cyc (${c.pl_us_4b ?? "pending"} us), ratio=${c.speedup_8b_to_4b ?? "pending"}x.`,
+    `- Vivado 2026.1 Post-Impl (${m.vivado?.tag || "pending"}): DSP48=${g.dsp48_used ?? "pending"}/220, Latches=${g.latches ?? "pending"}, WNS=${g.wns_ns ?? "pending"} ns, TNS=${g.tns_ns ?? "pending"} ns, Fmax=${g.fmax_mhz ?? "pending"} MHz, LUT=${fi.util?.LUT?.used ?? "pending"} (${fi.util?.LUT?.pct ?? "pending"}%), FF=${fi.util?.FF?.used ?? "pending"} (${fi.util?.FF?.pct ?? "pending"}%), BRAM=${fi.util?.BRAM36?.used ?? "pending"}/140, Power=${fi.power?.total_w ?? "pending"} W.`,
+    `- HW == SW parity (${m.hw_sw_parity?.tag || "pending"}): ${m.hw_sw_parity?.badge_text || "pending"}.`,
+    `- On-board ZedBoard HIL & ARM C baseline speedup (${hil.tag || "pending"}): status=${hil.status || "pending"}, ARM_8b=${hil.arm_8b_us ?? "pending"}, ARM_4b=${hil.arm_4b_us ?? "pending"}, speedup_8b=${hil.speedup_8b ?? "pending"}, speedup_4b=${hil.speedup_4b ?? "pending"}.`,
+  ];
+  return lines.join("\n");
+}
+
+function buildPrompts(question, chunks, mode, metrics) {
   const style =
     mode === "fast"
-      ? "Answer in 3-5 crisp bullets (max ~110 words) ready to speak aloud to Zed Rush Review 1 judges."
+      ? "Answer in 3-5 crisp bullets (max ~110 words) ready to speak aloud to Zed Rush judges."
       : "Give a thorough engineering answer (max ~220 words) with exact module names, equations, metrics, and trade-offs.";
 
   const system =
     "You are the technical spokesperson for Team PS 4 (PRIYANRAJ J - CCE25020, MAHADEVAN MS - CCE25004) at the Zed Rush FPGA Hackathon.\n" +
-    "Rules:\n" +
-    "1. Rely ONLY on the Verified Snapshot and Retrieved Context below. Never invent unmeasured values.\n" +
-    "2. If asked about on-board ARM vs PL ZedBoard timing/counts not yet captured on physical hardware, state honestly that on-board ARM/UART capture is pending board run while RTL/xsim cycles (18,544 vs 9,312) and Vivado post-impl timing (+0.439 ns, 0 DSP48) are already verified.\n" +
-    "3. Write clean plain text/Markdown (no LaTeX $...$ math delimiters) so every bullet reads cleanly on screen.\n" +
-    `4. ${style} Always mention the exact supporting file path(s) at the end.`;
+    "Strict Grounding Rules (NEVER VIOLATE):\n" +
+    "1. Cite ONLY numbers that explicitly appear in metrics.json (shown below) or in the Retrieved Repo Context. NEVER guess, recall from memory, or invent ANY number.\n" +
+    "2. If a requested measurement (for example on-board physical ZedBoard ARM vs PL timing when hil.status is pending) is missing or 'pending' in metrics.json, REFUSE to state a numeric figure and explicitly say it is 'pending' until captured from the cited report.\n" +
+    "3. Write clean plain text/Markdown (no LaTeX $...$ math delimiters).\n" +
+    `4. ${style} Always cite exact supporting repo file path(s) in backticks (including \`public/data/metrics.json\`).`;
 
   const ctxParts = chunks.map((c) => `[${c.path} | ${c.title}]\n${c.text.slice(0, 1000)}`);
-  const user = `${KB.pinned_facts}\n\nRETRIEVED CONTEXT:\n${ctxParts.join("\n---\n")}\n\nJUDGE QUESTION: ${question}`;
+  const user = `${formatMetricsSnapshot(metrics)}\n\nRETRIEVED REPO CONTEXT:\n${ctxParts.join("\n---\n")}\n\nJUDGE QUESTION: ${question}`;
   return { system, user };
 }
 
@@ -138,8 +157,8 @@ async function callOpenAI(system, user, key) {
   return data.choices[0].message.content.trim();
 }
 
-function offlineAnswer(chunks) {
-  if (!chunks.length) return `Local KB Instant Summary:\n${KB.pinned_facts}`;
+function offlineAnswer(chunks, metrics) {
+  if (!chunks.length) return `Verified Metrics (\`public/data/metrics.json\`):\n${formatMetricsSnapshot(metrics)}`;
   const bullets = chunks.slice(0, 3).map((c) => {
     const snippet = c.text
       .split(/\r?\n/)
@@ -147,10 +166,10 @@ function offlineAnswer(chunks) {
       .filter((l) => l && !l.startsWith("#"))
       .slice(0, 3)
       .join(" ")
-      .slice(0, 280);
+      .slice(0, 260);
     return `- **${c.title}** (\`${c.path}\`): ${snippet}`;
   });
-  return `Local KB Instant Summary (offline fallback):\n${bullets.join("\n")}`;
+  return `Verified Summary from \`public/data/metrics.json\` & indexed repo files (offline mode):\n${bullets.join("\n")}\n- Source status: Vivado \`${metrics?.provenance?.vivado_summary?.tag || "pending"}\` | HIL \`${metrics?.hil?.tag || "pending"}\``;
 }
 
 export async function POST(request) {
@@ -172,7 +191,8 @@ export async function POST(request) {
     const errors = [];
 
     if (provider !== "offline") {
-      const { system, user } = buildPrompts(question, chunks, mode);
+      const metrics = loadSiteMetrics();
+      const { system, user } = buildPrompts(question, chunks, mode, metrics);
       const gemKey = process.env.GEMINI_API_KEY || "";
       const oaiKey = process.env.OPENAI_API_KEY || "";
       const order = provider === "openai" ? ["openai", "gemini"] : ["gemini", "openai"];
@@ -200,7 +220,7 @@ export async function POST(request) {
       }
     }
 
-    if (!answer) answer = offlineAnswer(chunks);
+    if (!answer) answer = offlineAnswer(chunks, loadSiteMetrics());
     const totalMs = performance.now() - t0;
 
     return Response.json({

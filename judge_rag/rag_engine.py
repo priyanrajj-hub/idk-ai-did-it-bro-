@@ -64,19 +64,19 @@ class JudgeRAG:
         # Boost exact domain synonyms for super crisp short-query matching
         expansions = {
             "dsp": ["dsp48", "dsp48e1", "use_dsp", "multiplier"],
-            "4b": ["w4a4", "9312", "speedup", "sw0", "planes"],
-            "8b": ["w8a8", "18544", "94.88", "planes"],
-            "2x": ["1.991x", "18544", "9312", "ratio"],
+            "4b": ["w4a4", "9874", "speedup", "sw0", "planes"],
+            "8b": ["w8a8", "19106", "planes"],
+            "2x": ["1.935x", "19106", "9874", "ratio"],
             "dma": ["axi_dma", "tvalid", "tready", "564", "hp0", "cache"],
-            "arm": ["ps", "cortex", "xtime_gettimer", "baseline", "uart"],
+            "arm": ["ps", "cortex", "xtime_gettimer", "baseline", "uart", "hil"],
             "team": ["priyanraj", "mahadevan", "cce25020", "cce25004", "workstream"],
             "member": ["priyanraj", "mahadevan", "cce25020", "cce25004"],
-            "vivado": ["wns", "0.439", "lut", "bram", "2883", "timing"],
-            "timing": ["wns", "0.439", "100", "fmax", "104.59", "pipeline"],
+            "vivado": ["wns", "lut", "bram", "timing", "dsp48"],
+            "timing": ["wns", "100", "fmax", "pipeline"],
             "argmax": ["post_proc_argmax", "tie", "logit", "class"],
             "acc": ["26", "9191424", "overflow", "signed"],
             "accumulator": ["26", "9191424", "overflow", "signed"],
-            "bram": ["ramb36", "ramb18", "140", "24", "17.14"],
+            "bram": ["ramb36", "ramb18", "140"],
         }
         expanded = list(q_toks)
         for t in q_toks:
@@ -113,23 +113,44 @@ class JudgeRAG:
                 break
         return picked
 
+    def _metrics_snapshot(self) -> str:
+        mp = HERE / "public" / "data" / "metrics.json"
+        if not mp.is_file():
+            return "METRICS.JSON NOT PRESENT: refuse unmeasured numbers and report status as pending."
+        m = json.loads(mp.read_text(encoding="utf-8"))
+        g = m.get("gates", {})
+        c = m.get("cycles", {})
+        a = (m.get("golden") or {}).get("accuracy_pct", {})
+        fi = ((m.get("vivado") or {}).get("full_impl") or {})
+        hil = m.get("hil", {})
+        return (
+            f"LIVE VERIFIED METRICS FROM public/data/metrics.json (generated {m.get('generated_at')}):\n"
+            f"- Accuracy: Float32={a.get('float32', 'pending')}%, W8A8={a.get('w8a8', 'pending')}%, W4A4={a.get('w4a4', 'pending')}%.\n"
+            f"- Cycles ({c.get('definition', 'pending')}): 8b={c.get('cycles_8b', 'pending')} ({c.get('pl_us_8b', 'pending')} us), "
+            f"4b={c.get('cycles_4b', 'pending')} ({c.get('pl_us_4b', 'pending')} us), ratio={c.get('speedup_8b_to_4b', 'pending')}x.\n"
+            f"- Vivado Post-Impl: DSP48={g.get('dsp48_used', 'pending')}/220, Latches={g.get('latches', 'pending')}, "
+            f"WNS={g.get('wns_ns', 'pending')} ns, Fmax={g.get('fmax_mhz', 'pending')} MHz, "
+            f"LUT={((fi.get('util') or {}).get('LUT') or {}).get('used', 'pending')}, Power={((fi.get('power') or {}).get('total_w', 'pending'))} W.\n"
+            f"- HIL ARM vs PL: status={hil.get('status', 'pending')}, arm_8b={hil.get('arm_8b_us', 'pending')}, arm_4b={hil.get('arm_4b_us', 'pending')}, speedup_8b={hil.get('speedup_8b', 'pending')}."
+        )
+
     def _build_prompts(self, question: str, chunks: list[dict[str, Any]], mode: str) -> tuple[str, str]:
         style = (
-            "Answer in 3-5 crisp bullets (max ~110 words) ready to speak aloud to Zed Rush Review 1 judges."
+            "Answer in 3-5 crisp bullets (max ~110 words) ready to speak aloud to Zed Rush judges."
             if mode == "fast"
             else "Give a thorough engineering answer (max ~220 words) with exact module names, equations, metrics, and trade-offs."
         )
         system = (
             "You are the technical spokesperson for Team PS 4 (PRIYANRAJ J - CCE25020, MAHADEVAN MS - CCE25004) at the Zed Rush FPGA Hackathon.\n"
             "Rules:\n"
-            "1. Rely ONLY on the Verified Snapshot and Retrieved Context below. Never invent unmeasured values.\n"
-            "2. If asked about on-board ARM vs PL ZedBoard timing/counts not yet captured on physical hardware, state honestly that on-board ARM/UART capture is pending board run while RTL/xsim cycles (18,544 vs 9,312) and Vivado post-impl timing (+0.439 ns, 0 DSP48) are already verified.\n"
-            "3. Write clean plain text/Markdown (no LaTeX $...$ math delimiters) so every bullet reads cleanly on screen.\n"
-            f"4. {style} Always mention the exact supporting file path(s) at the end."
+            "1. Cite ONLY numbers present in public/data/metrics.json or the Retrieved Context below. Never invent unmeasured values.\n"
+            "2. If any metric (e.g. physical ZedBoard ARM latency when hil.status is pending) is 'pending' in metrics.json, REFUSE to state a numeric figure and report it as 'pending'.\n"
+            "3. Write clean plain text/Markdown (no LaTeX $...$ math delimiters).\n"
+            f"4. {style} Always cite exact supporting repo file paths (including `public/data/metrics.json`)."
         )
         ctx_parts = [f"[{c['path']} | {c['title']}]\n{c['text'][:1000]}" for c in chunks]
         user = (
-            f"{self.pinned_facts}\n\n"
+            f"{self._metrics_snapshot()}\n\n"
             "RETRIEVED CONTEXT:\n" + "\n---\n".join(ctx_parts) + "\n\n"
             f"JUDGE QUESTION: {question}"
         )

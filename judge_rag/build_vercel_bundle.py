@@ -239,6 +239,11 @@ def main() -> int:
     vec_gz = DATA_DIR / "test_vectors.bin.gz"
     vec_gz.write_bytes(gzip.compress(raw_blob, compresslevel=9))
 
+    viv_src = ROOT / "reports" / "summary.json"
+    if not viv_src.is_file():
+        viv_src = ROOT / "reports" / "vivado_metrics.json"
+    viv_data = json.loads(viv_src.read_text(encoding="utf-8"))
+
     model_pack = {
         "n_test": 2947,
         "n_features": 561,
@@ -248,7 +253,7 @@ def main() -> int:
         "m8": _load_mode(8),
         "m4": _load_mode(4),
         "golden": json.loads((ROOT / "golden" / "results.json").read_text(encoding="utf-8")),
-        "vivado": json.loads((ROOT / "reports" / "vivado_metrics.json").read_text(encoding="utf-8")),
+        "vivado": viv_data,
         "yosys": json.loads((ROOT / "reports" / "yosys_synth_summary.json").read_text(encoding="utf-8")),
         "sims": json.loads((ROOT / "reports" / "sim_results.json").read_text(encoding="utf-8")),
         "code_excerpts": {

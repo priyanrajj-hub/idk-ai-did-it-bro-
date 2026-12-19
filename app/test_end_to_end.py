@@ -81,11 +81,11 @@ def test_end_to_end_studio_server() -> None:
                 "trace_feature": 5,
                 "trace_neuron": 2,
             })
-            assert res["speedup_8b_to_4b"] == 1.991
+            assert res["speedup_8b_to_4b"] == 1.935
             r8 = res["results"]["8b"]
             r4 = res["results"]["4b"]
-            assert r8["cycles"] == 18544
-            assert r4["cycles"] == 9312
+            assert r8["cycles"] == 19106
+            assert r4["cycles"] == 9874
             assert r8["dsp0"] == 1 and r4["dsp0"] == 1
             assert r8["rtl_vs_python_exact"] and r4["rtl_vs_python_exact"]
             assert r8["c_baseline"]["bit_exact"] and r4["c_baseline"]["bit_exact"]
@@ -110,8 +110,8 @@ def test_end_to_end_studio_server() -> None:
         assert bench["n_samples"] == 100
         assert bench["mode8"]["mismatches"] == 0
         assert bench["mode4"]["mismatches"] == 0
-        assert bench["mode8"]["cycles"] == 18544
-        assert bench["mode4"]["cycles"] == 9312
+        assert bench["mode8"]["cycles"] == 19106
+        assert bench["mode4"]["cycles"] == 9874
         assert sum(sum(row) for row in bench["cm8"]) == 100
         assert sum(sum(row) for row in bench["cm4"]) == 100
 

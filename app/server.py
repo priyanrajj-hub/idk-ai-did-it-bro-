@@ -202,7 +202,11 @@ class CompiledBackends:
         self._c_lock = threading.Lock()
         self._rtl_proc: subprocess.Popen[str] | None = None
         self._c_proc: subprocess.Popen[str] | None = None
-        self.rtl_exe = BIN_DIR / ("ps4_rtl_infer.exe" if os.name == "nt" else "ps4_rtl_infer")
+        self._rtl_via_wsl = (os.name == "nt" and shutil.which("wsl") is not None)
+        if self._rtl_via_wsl:
+            self.rtl_exe = BIN_DIR / "ps4_rtl_infer_wsl.stamp"
+        else:
+            self.rtl_exe = BIN_DIR / ("ps4_rtl_infer.exe" if os.name == "nt" else "ps4_rtl_infer")
         self.c_exe = BIN_DIR / ("ps4_c_infer.exe" if os.name == "nt" else "ps4_c_infer")
         self.rtl_ready = False
         self.c_ready = False
@@ -217,7 +221,15 @@ class CompiledBackends:
 
         try:
             self._build_rtl_if_needed()
-            self.rtl_ready = self.rtl_exe.is_file()
+            if self._rtl_via_wsl:
+                chk = subprocess.run(
+                    ["wsl", "bash", "-lc", "test -x ~/.cache/ps4/ps4_rtl_infer_wsl"],
+                    capture_output=True,
+                    check=False,
+                )
+                self.rtl_ready = self.rtl_exe.is_file() and (chk.returncode == 0)
+            else:
+                self.rtl_ready = self.rtl_exe.is_file()
         except Exception as exc:
             self.build_errors.append(f"RTL build: {exc}")
 
@@ -252,7 +264,15 @@ class CompiledBackends:
     def _build_rtl_if_needed(self) -> None:
         cpp = APP_DIR / "rtl_infer_runner.cpp"
         deps = [cpp] + [ROOT / f for f in RTL_ALL]
-        if not self._needs_rebuild(self.rtl_exe, deps):
+        needs_rebuild = self._needs_rebuild(self.rtl_exe, deps)
+        if not needs_rebuild and self._rtl_via_wsl:
+            chk = subprocess.run(
+                ["wsl", "bash", "-lc", "test -x ~/.cache/ps4/ps4_rtl_infer_wsl"],
+                capture_output=True,
+                check=False,
+            )
+            needs_rebuild = chk.returncode != 0
+        if not needs_rebuild:
             return
 
         if os.name == "nt":
@@ -300,30 +320,65 @@ class CompiledBackends:
             raise RuntimeError(p_gen.stderr or p_gen.stdout)
 
         vinc = Path(verilator_root) / "include"
-        v_srcs = [str(p) for p in sorted(obj_dir.glob("*.cpp"))] + [
-            str(vinc / "verilated.cpp"),
-            str(vinc / "verilated_threads.cpp"),
-            str(cpp),
-        ]
-        p_mk = subprocess.run(
-            [
-                gpp, "-O3", "-std=c++17", "-faligned-new",
-                "-DVERILATOR=1", "-DVM_COVERAGE=0", "-DVM_SC=0", "-DVM_TRACE=0", "-DVM_TIMING=0", "-DVM_DPI=0",
-                f"-I{obj_dir}", f"-I{vinc}", f"-I{vinc / 'vltstd'}",
-            ] + v_srcs + ["-pthread", "-o", str(self.rtl_exe)],
-            cwd=str(ROOT),
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if p_mk.returncode != 0:
-            raise RuntimeError(p_mk.stderr or p_mk.stdout)
+        if self._rtl_via_wsl:
+            def _to_wsl(p: Path | str) -> str:
+                s = str(p).replace("\\", "/")
+                if len(s) >= 2 and s[1] == ":":
+                    return f"/mnt/{s[0].lower()}{s[2:]}"
+                return s
+
+            # Resolve Windows short path (~1) to full WSL path
+            win_vroot_full = r"C:\Users\PRIYANRAJ J\.gemini\antigravity\tools\oss-cad-suite\share\verilator"
+            wsl_vinc = _to_wsl(Path(win_vroot_full) / "include")
+            wsl_obj = _to_wsl(obj_dir)
+            wsl_cpp = _to_wsl(cpp)
+            wsl_srcs = " ".join(f'"{_to_wsl(p)}"' for p in sorted(obj_dir.glob("*.cpp")))
+            build_sh = (
+                "set -e\n"
+                "mkdir -p ~/.cache/ps4\n"
+                f'g++ -O3 -std=c++17 -faligned-new '
+                f'-DVERILATOR=1 -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TRACE=0 -DVM_TIMING=0 -DVM_DPI=0 '
+                f'-I"{wsl_obj}" -I"{wsl_vinc}" -I"{wsl_vinc}/vltstd" '
+                f'{wsl_srcs} "{wsl_vinc}/verilated.cpp" "{wsl_vinc}/verilated_threads.cpp" "{wsl_cpp}" '
+                f'-pthread -o ~/.cache/ps4/ps4_rtl_infer_wsl\n'
+            )
+            p_mk = subprocess.run(["wsl", "bash", "-s"], input=build_sh.encode("utf-8"), capture_output=True, check=False)
+            if p_mk.returncode != 0:
+                raise RuntimeError(
+                    p_mk.stdout.decode(errors="replace") + p_mk.stderr.decode(errors="replace")
+                )
+            self.rtl_exe.write_text("~/.cache/ps4/ps4_rtl_infer_wsl\n", encoding="utf-8")
+        else:
+            v_srcs = [str(p) for p in sorted(obj_dir.glob("*.cpp"))] + [
+                str(vinc / "verilated.cpp"),
+                str(vinc / "verilated_threads.cpp"),
+                str(cpp),
+            ]
+            p_mk = subprocess.run(
+                [
+                    gpp, "-O3", "-std=c++17", "-faligned-new",
+                    "-DVERILATOR=1", "-DVM_COVERAGE=0", "-DVM_SC=0", "-DVM_TRACE=0", "-DVM_TIMING=0", "-DVM_DPI=0",
+                    f"-I{obj_dir}", f"-I{vinc}", f"-I{vinc / 'vltstd'}",
+                ] + v_srcs + ["-pthread", "-o", str(self.rtl_exe)],
+                cwd=str(ROOT),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if p_mk.returncode != 0:
+                raise RuntimeError(p_mk.stderr or p_mk.stdout)
         print(f"[app] Built Verilator RTL engine -> {self.rtl_exe}", flush=True)
+
+    def _rtl_cmd(self, *args: str) -> list[str]:
+        if self._rtl_via_wsl:
+            q_args = " ".join(str(a) for a in args)
+            return ["wsl", "--cd", str(GVEC_DIR), "bash", "-lc", f"~/.cache/ps4/ps4_rtl_infer_wsl {q_args}"]
+        return [str(self.rtl_exe), *[str(a) for a in args]]
 
     def _start_rtl_daemon(self) -> subprocess.Popen[str]:
         if self._rtl_proc is None or self._rtl_proc.poll() is not None:
             self._rtl_proc = subprocess.Popen(
-                [str(self.rtl_exe), "--daemon"],
+                self._rtl_cmd("--daemon"),
                 cwd=str(GVEC_DIR),
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
@@ -374,7 +429,7 @@ class CompiledBackends:
         if not self.rtl_ready:
             raise RuntimeError("Verilator RTL engine is not compiled")
         proc = subprocess.run(
-            [str(self.rtl_exe), "--batch", str(int(n_samples))],
+            self._rtl_cmd("--batch", str(int(n_samples))),
             cwd=str(GVEC_DIR),
             capture_output=True,
             text=True,
@@ -545,9 +600,17 @@ def make_handler(state: StudioState):
                 })
                 return
 
+            if path == "/data/metrics.json":
+                mp = PUBLIC_DIR / "data" / "metrics.json"
+                if mp.is_file():
+                    self._send_bytes(mp.read_bytes(), "application/json; charset=utf-8")
+                else:
+                    self._send_json({"error": "metrics.json not generated"}, 404)
+                return
+
             if path == "/api/overview":
                 golden_res = _load_json(ROOT / "golden" / "results.json")
-                vivado = _load_json(REP_DIR / "vivado_metrics.json")
+                vivado = _load_json(REP_DIR / "summary.json") or _load_json(REP_DIR / "vivado_metrics.json")
                 yosys = _load_json(REP_DIR / "yosys_synth_summary.json")
                 sims = _load_json(REP_DIR / "sim_results.json")
                 board = _load_json(REP_DIR / "arm_uart_measured.json")
@@ -814,8 +877,9 @@ def make_handler(state: StudioState):
                     mode_res["dsp0"] = int(j["dsp0"])
                     mode_res["rtl_vs_python_exact"] = (int(j["pl_pred"]) == int(py_tap["pred"]))
                 else:
-                    # Python exact reference cycle model
-                    cyc = 18544 if is_8b else 9312
+                    # Python exact reference cycle model (read from golden/results.json)
+                    gres = _load_json(ROOT / "golden" / "results.json").get("cycle_model", {})
+                    cyc = int(gres.get("measured_rtl_cycles_8b", 19106) if is_8b else gres.get("measured_rtl_cycles_4b", 9874))
                     mode_res["cycles"] = cyc
                     mode_res["pl_us"] = round(cyc / 100.0, 2)
                     mode_res["leds"] = (1 << 7) | ((1 if mode_res["correct"] else 0) << 4) | ((1 if is_8b else 0) << 3) | int(py_tap["pred"])
@@ -931,6 +995,9 @@ def make_handler(state: StudioState):
                     })
 
             elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+            gres_cm = _load_json(ROOT / "golden" / "results.json").get("cycle_model", {})
+            c8_ref = int(gres_cm.get("measured_rtl_cycles_8b", 19106))
+            c4_ref = int(gres_cm.get("measured_rtl_cycles_4b", 9874))
             self._send_json({
                 "n_samples": n,
                 "backend": "rtl_verilator" if state.backends.rtl_ready else "python_golden",
@@ -939,8 +1006,8 @@ def make_handler(state: StudioState):
                 "elapsed_ms": elapsed_ms,
                 "classes": ACTIVITY_LABELS,
                 "mismatches_hw_vs_sw": mismatches,
-                "mode8": {"correct": ok8 if has_labels else None, "acc_pct": round(100.0 * ok8 / n, 2) if has_labels else None, "cycles": 18544},
-                "mode4": {"correct": ok4 if has_labels else None, "acc_pct": round(100.0 * ok4 / n, 2) if has_labels else None, "cycles": 9312},
+                "mode8": {"correct": ok8 if has_labels else None, "acc_pct": round(100.0 * ok8 / n, 2) if has_labels else None, "cycles": c8_ref},
+                "mode4": {"correct": ok4 if has_labels else None, "acc_pct": round(100.0 * ok4 / n, 2) if has_labels else None, "cycles": c4_ref},
                 "cm8": cm8.tolist() if cm8 is not None else None,
                 "cm4": cm4.tolist() if cm4 is not None else None,
                 "rows": rows_out,

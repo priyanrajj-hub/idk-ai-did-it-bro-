@@ -1,0 +1,646 @@
+{
+  "generated_at": "2026-12-19 16:30:30",
+  "project": {
+    "title": "PS 4: MAC-Free Bit-Serial Neural Computation Engine",
+    "board": "Digilent ZedBoard (XC7Z020-CLG484-1)",
+    "clock_mhz": 100,
+    "topology": "561 -> 64 -> 6 MLP (UCI HAR)",
+    "classes": [
+      "WALKING",
+      "WALKING_UPSTAIRS",
+      "WALKING_DOWNSTAIRS",
+      "SITTING",
+      "STANDING",
+      "LAYING"
+    ]
+  },
+  "provenance": {
+    "vivado_summary": {
+      "exists": true,
+      "file": "reports/summary.json",
+      "mtime": "2026-12-19 16:21",
+      "tag": "measured on 2026-12-19 16:21 from reports/summary.json"
+    },
+    "yosys": {
+      "exists": true,
+      "file": "reports/yosys_synth_summary.json",
+      "mtime": "2026-12-19 15:58",
+      "tag": "measured on 2026-12-19 15:58 from reports/yosys_synth_summary.json"
+    },
+    "sims": {
+      "exists": true,
+      "file": "reports/sim_results.json",
+      "mtime": "2026-12-19 15:55",
+      "tag": "measured on 2026-12-19 15:55 from reports/sim_results.json"
+    },
+    "golden": {
+      "exists": true,
+      "file": "golden/results.json",
+      "mtime": "2026-12-19 15:48",
+      "tag": "measured on 2026-12-19 15:48 from golden/results.json"
+    },
+    "hil": {
+      "exists": false,
+      "file": "reports/hil.json",
+      "tag": "pending (reports/hil.json not found)"
+    },
+    "imu_validation": {
+      "exists": true,
+      "file": "reports/imu_validation.json",
+      "mtime": "2026-12-19 16:01",
+      "tag": "measured on 2026-12-19 16:01 from reports/imu_validation.json"
+    }
+  },
+  "cycles": {
+    "definition": "First accepted AXI4-Stream beat to done_pulse (zero-stall AXIS)",
+    "formula": "rx_handshake(562) + prefetch/post(80) + ceil(N_out / P) * N_in * B",
+    "pe_count": 16,
+    "acc_bits": 26,
+    "cycles_8b": 19106,
+    "cycles_4b": 9874,
+    "pl_us_8b": 191.06,
+    "pl_us_4b": 98.74,
+    "compute_cycles_8b": 18464,
+    "compute_cycles_4b": 9232,
+    "rx_handshake_cycles": 562,
+    "post_cycles": 80,
+    "speedup_8b_to_4b": 1.935,
+    "tag": "measured on 2026-12-19 15:48 from golden/results.json"
+  },
+  "gates": {
+    "dsp48_used": 0,
+    "latches": 0,
+    "wns_ns": 1.413,
+    "tns_ns": 0.0,
+    "whs_ns": 0.03,
+    "fmax_mhz": 116.46,
+    "synth_critical_warnings": 0,
+    "impl_critical_warnings": 0,
+    "latch_warnings": 0,
+    "drc_errors": 0,
+    "passed": true
+  },
+  "vivado": {
+    "available": true,
+    "full_impl": {
+      "util": {
+        "LUT": {
+          "used": 2879,
+          "available": 53200,
+          "pct": 5.41
+        },
+        "FF": {
+          "used": 2701,
+          "available": 106400,
+          "pct": 2.54
+        },
+        "BRAM36": {
+          "used": 24.5,
+          "available": 140,
+          "pct": 17.5
+        },
+        "DSP48": {
+          "used": 0,
+          "available": 220,
+          "pct": 0.0
+        }
+      },
+      "timing": {
+        "wns_ns": 1.413,
+        "tns_ns": 0.0,
+        "whs_ns": 0.03,
+        "fmax_mhz": 116.46
+      },
+      "power": {
+        "total_w": 1.757,
+        "dynamic_w": 1.61,
+        "static_w": 0.147,
+        "ps7_w": 1.539
+      }
+    },
+    "ooc_bitserial_pe16": {
+      "util": {
+        "LUT": {
+          "used": 578,
+          "available": 53200,
+          "pct": 1.09
+        },
+        "FF": {
+          "used": 416,
+          "available": 106400,
+          "pct": 0.39
+        },
+        "BRAM36": {
+          "used": 0,
+          "available": 140,
+          "pct": 0.0
+        },
+        "DSP48": {
+          "used": 0,
+          "available": 220,
+          "pct": 0.0
+        }
+      },
+      "timing": {
+        "wns_ns": 6.664,
+        "tns_ns": 0.0,
+        "whs_ns": 0.193,
+        "fmax_mhz": 299.76
+      },
+      "power": {
+        "total_w": 0.109,
+        "dynamic_w": 0.007,
+        "static_w": 0.103
+      }
+    },
+    "ooc_mac_lut16": {
+      "util": {
+        "LUT": {
+          "used": 1537,
+          "available": 53200,
+          "pct": 2.89
+        },
+        "FF": {
+          "used": 416,
+          "available": 106400,
+          "pct": 0.39
+        },
+        "BRAM36": {
+          "used": 0,
+          "available": 140,
+          "pct": 0.0
+        },
+        "DSP48": {
+          "used": 0,
+          "available": 220,
+          "pct": 0.0
+        }
+      },
+      "timing": {
+        "wns_ns": 7.274,
+        "tns_ns": 0.0,
+        "whs_ns": 0.235,
+        "fmax_mhz": 366.84
+      },
+      "power": {
+        "total_w": 0.123,
+        "dynamic_w": 0.021,
+        "static_w": 0.103
+      }
+    },
+    "ooc_mac_dsp16": {
+      "util": {
+        "LUT": {
+          "used": 37,
+          "available": 53200,
+          "pct": 0.07
+        },
+        "FF": {
+          "used": 0,
+          "available": 106400,
+          "pct": 0.0
+        },
+        "BRAM36": {
+          "used": 0,
+          "available": 140,
+          "pct": 0.0
+        },
+        "DSP48": {
+          "used": 16,
+          "available": 220,
+          "pct": 7.27
+        }
+      },
+      "timing": {},
+      "power": {
+        "total_w": 0.121,
+        "dynamic_w": 0.018,
+        "static_w": 0.103
+      }
+    },
+    "ooc_ratios": {
+      "lut_ratio_mac_over_bitserial": 2.66,
+      "power_ratio_mac_over_bitserial": 3.0,
+      "mac_dsp_slices_used": 16
+    },
+    "post_impl_timing_sim": {
+      "status": "PASS",
+      "x_states": 0,
+      "cycles_8b": 19106,
+      "cycles_4b": 9874,
+      "log_file": "reports/sim/post_impl_timing_sim.log",
+      "summary": "PASS: tb_post_impl_timing (checks=29030 | 0 X-states | 8b pred=4 @ 19106 cyc | 4b pred=4 @ 9874 cyc | SDF 100MHz clean)"
+    },
+    "tag": "measured on 2026-12-19 16:21 from reports/summary.json"
+  },
+  "yosys": {
+    "ps4_bitserial_top": {
+      "LUT": 2014,
+      "FF": 805,
+      "BRAM36": 9,
+      "BRAM18": 11,
+      "DSP48E1": 0,
+      "LATCH": 0
+    },
+    "bit_serial_pe_array": {
+      "LUT": 866,
+      "FF": 416,
+      "BRAM36": 0,
+      "BRAM18": 0,
+      "DSP48E1": 0,
+      "LATCH": 0
+    },
+    "mac_baseline_lut": {
+      "LUT": 2653,
+      "FF": 416,
+      "BRAM36": 0,
+      "BRAM18": 0,
+      "DSP48E1": 0,
+      "LATCH": 0
+    },
+    "mac_baseline_dsp": {
+      "LUT": 2,
+      "FF": 0,
+      "BRAM36": 0,
+      "BRAM18": 0,
+      "DSP48E1": 16,
+      "LATCH": 0
+    }
+  },
+  "golden": {
+    "available": true,
+    "dataset": "UCI_HAR",
+    "topology": "561->64->6",
+    "n_train": 7352,
+    "n_test": 2947,
+    "accuracy_pct": {
+      "float32": 94.6725,
+      "w8a8": 94.8761,
+      "w4a4": 95.2155
+    },
+    "power_of_two_shifts": {
+      "w8a8": {
+        "x_shift_scale": 7,
+        "shift1": 11,
+        "shift2": 7
+      },
+      "w4a4": {
+        "x_shift_scale": 3,
+        "shift1": 7,
+        "shift2": 3
+      }
+    },
+    "accumulator_proof": {
+      "acc_width_bits": 26,
+      "signed_range": [
+        -33554432,
+        33554431
+      ],
+      "worst_case_mac_561x8bx8b": 9191424,
+      "observed_max_abs_acc1_8b": 337081,
+      "observed_max_abs_acc2_8b": 29462,
+      "observed_max_abs_acc1_4b": 2358,
+      "observed_max_abs_acc2_4b": 95
+    },
+    "cycle_model": {
+      "formula": "rx_handshake(562) + prefetch/post(80) + ceil(N_out / P) * N_in * B",
+      "definition": "First accepted AXI4-Stream beat to done_pulse (zero-stall AXIS)",
+      "PE_COUNT": 16,
+      "rx_handshake_cycles": 562,
+      "post_cycles": 80,
+      "compute_cycles_8b": 18464,
+      "compute_cycles_4b": 9232,
+      "compute_plus_post_cycles_8b": 18544,
+      "compute_plus_post_cycles_4b": 9312,
+      "measured_rtl_cycles_8b": 19106,
+      "measured_rtl_cycles_4b": 9874,
+      "ratio_8b_over_4b": 1.935
+    },
+    "cm8_full": [
+      [
+        491,
+        2,
+        3,
+        0,
+        0,
+        0
+      ],
+      [
+        25,
+        445,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        26,
+        390,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        3,
+        0,
+        430,
+        58,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        14,
+        518,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        15,
+        522
+      ]
+    ],
+    "cm4_full": [
+      [
+        496,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        25,
+        444,
+        1,
+        0,
+        1,
+        0
+      ],
+      [
+        8,
+        15,
+        397,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        2,
+        0,
+        423,
+        66,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        12,
+        519,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        10,
+        527
+      ]
+    ],
+    "tag": "measured on 2026-12-19 15:48 from golden/results.json"
+  },
+  "sims": [
+    {
+      "suite": "mod1_serializer_bram",
+      "tool": "Icarus Verilog 12.0",
+      "status": "PASS",
+      "summary": "PASS: tb_mod1_serializer_bram (AXI-Stream stalls, TREADY backpressure, 8b/4b weights & planes)",
+      "log_file": "reports/sim/mod1_serializer_bram.log"
+    },
+    {
+      "suite": "mod2_pe_array",
+      "tool": "Icarus Verilog 12.0",
+      "status": "PASS",
+      "summary": "PASS: tb_mod2_pe_array (16 PEs, 8b/4b signed & unsigned, +/-9.19M worst-case verified)",
+      "log_file": "reports/sim/mod2_pe_array.log"
+    },
+    {
+      "suite": "mod3_precision_ctrl",
+      "tool": "Icarus Verilog 12.0",
+      "status": "PASS",
+      "summary": "PASS: tb_mod3_precision_ctrl (8b=19106 cyc, 4b=9874 cyc, speedup=1.935x)",
+      "log_file": "reports/sim/mod3_precision_ctrl.log"
+    },
+    {
+      "suite": "mod4_post_proc_argmax",
+      "tool": "Icarus Verilog 12.0",
+      "status": "PASS",
+      "summary": "PASS: tb_mod4_post_proc_argmax (ReLU, shifts, saturation, 20 golden FC2 vectors, tie-break)",
+      "log_file": "reports/sim/mod4_post_proc_argmax.log"
+    },
+    {
+      "suite": "mod5_axi_demo_if",
+      "tool": "Icarus Verilog 12.0",
+      "status": "PASS",
+      "summary": "PASS: tb_mod5_axi_demo_if (AXI4-Lite skews, 0-DSP flag, 4b/8b telemetry, LEDs)",
+      "log_file": "reports/sim/mod5_axi_demo_if.log"
+    },
+    {
+      "suite": "sys_vcd_1",
+      "tool": "Icarus Verilog 12.0",
+      "status": "PASS",
+      "summary": "PASS: tb_ps4_system (N=1 | 8b acc=1/1 (100.00%) @ 19106 cyc | 4b acc=1/1 (100.00%) @ 9874 cyc | speedup=1.935x)",
+      "log_file": "reports/sim/sys_vcd_1.log"
+    },
+    {
+      "suite": "sys_iverilog_20",
+      "tool": "Icarus Verilog 12.0",
+      "status": "PASS",
+      "summary": "PASS: tb_ps4_system (N=20 | 8b acc=20/20 (100.00%) @ 19106 cyc | 4b acc=20/20 (100.00%) @ 9874 cyc | speedup=1.935x)",
+      "log_file": "reports/sim/sys_iverilog_20.log"
+    },
+    {
+      "suite": "verilator_2947_full",
+      "tool": "Verilator 5.055",
+      "status": "PASS",
+      "summary": "PASS: verilator_2947_full (N=2947 | 8b acc=2796/2947 (94.88%) @ 19106 cyc | 4b acc=2806/2947 (95.22%) @ 9874 cyc | speedup=1.935x | 0 mismatches)",
+      "log_file": "reports/sim/verilator_2947_full.log"
+    },
+    {
+      "suite": "xsim_20",
+      "tool": "Vivado xsim",
+      "status": "PASS",
+      "summary": "PASS: tb_ps4_system (N=20 | 8b acc=20/20 (100.00%) @ 19106 cyc | 4b acc=20/20 (100.00%) @ 9874 cyc | speedup=1.935x)",
+      "log_file": "reports/sim/xsim_20.log"
+    },
+    {
+      "suite": "post_impl_timing_sim",
+      "tool": "Vivado xsim (SDF)",
+      "status": "PASS",
+      "summary": "PASS: tb_post_impl_timing (checks=29030 | 0 X-states | 8b pred=4 @ 19106 cyc | 4b pred=4 @ 9874 cyc | SDF 100MHz clean)",
+      "log_file": "reports/sim/post_impl_timing_sim.log"
+    }
+  ],
+  "hw_sw_parity": {
+    "verified": true,
+    "mismatches": 0,
+    "verified_vectors": 5894,
+    "badge_text": "HW == SW Bit-Exact (0 Mismatch across 2,947x2 RTL vectors)",
+    "tag": "measured on 2026-12-19 15:55 from reports/sim_results.json"
+  },
+  "hil": {
+    "available": false,
+    "status": "pending",
+    "arm_8b_us": "pending",
+    "arm_4b_us": "pending",
+    "dma_pl_8b_us": "pending",
+    "dma_pl_4b_us": "pending",
+    "speedup_8b": "pending",
+    "speedup_4b": "pending",
+    "tag": "pending (connect ZedBoard and run tools/hil_test.py)"
+  },
+  "imu_validation": {
+    "source": "judge_rag/lib/ps4_engine.mjs :: extractRaw6ImuTo561Float (6-axis software-side demo input)",
+    "reference": "golden/data/UCI HAR Dataset/test/X_test.txt",
+    "n_samples": 12,
+    "max_abs_error": 1.44112,
+    "mean_abs_error": 0.0727,
+    "rmse": 0.1417,
+    "mean_pearson_r": 0.9609,
+    "w8a8_acc_pct": 83.33,
+    "w8a8_correct": 10,
+    "w4a4_acc_pct": 83.33,
+    "w4a4_correct": 10,
+    "per_sample": [
+      {
+        "test_idx": 79,
+        "true_class": 0,
+        "max_abs_err": 0.59863,
+        "mean_abs_err": 0.05145,
+        "rmse": 0.09413,
+        "pearson_r": 0.9805,
+        "pred8": 0,
+        "pred4": 0
+      },
+      {
+        "test_idx": 80,
+        "true_class": 0,
+        "max_abs_err": 0.62233,
+        "mean_abs_err": 0.06341,
+        "rmse": 0.10983,
+        "pearson_r": 0.9731,
+        "pred8": 0,
+        "pred4": 0
+      },
+      {
+        "test_idx": 133,
+        "true_class": 1,
+        "max_abs_err": 0.71262,
+        "mean_abs_err": 0.079,
+        "rmse": 0.12548,
+        "pearson_r": 0.9659,
+        "pred8": 1,
+        "pred4": 1
+      },
+      {
+        "test_idx": 134,
+        "true_class": 1,
+        "max_abs_err": 0.65117,
+        "mean_abs_err": 0.073,
+        "rmse": 0.1198,
+        "pearson_r": 0.9679,
+        "pred8": 1,
+        "pred4": 1
+      },
+      {
+        "test_idx": 109,
+        "true_class": 2,
+        "max_abs_err": 0.94063,
+        "mean_abs_err": 0.07578,
+        "rmse": 0.13521,
+        "pearson_r": 0.9578,
+        "pred8": 2,
+        "pred4": 2
+      },
+      {
+        "test_idx": 110,
+        "true_class": 2,
+        "max_abs_err": 1.41732,
+        "mean_abs_err": 0.07656,
+        "rmse": 0.1479,
+        "pearson_r": 0.9518,
+        "pred8": 2,
+        "pred4": 2
+      },
+      {
+        "test_idx": 31,
+        "true_class": 3,
+        "max_abs_err": 0.79207,
+        "mean_abs_err": 0.08102,
+        "rmse": 0.16537,
+        "pearson_r": 0.9527,
+        "pred8": 4,
+        "pred4": 4
+      },
+      {
+        "test_idx": 32,
+        "true_class": 3,
+        "max_abs_err": 0.85627,
+        "mean_abs_err": 0.05998,
+        "rmse": 0.14263,
+        "pearson_r": 0.965,
+        "pred8": 4,
+        "pred4": 4
+      },
+      {
+        "test_idx": 0,
+        "true_class": 4,
+        "max_abs_err": 1.44112,
+        "mean_abs_err": 0.08943,
+        "rmse": 0.17608,
+        "pearson_r": 0.9441,
+        "pred8": 4,
+        "pred4": 4
+      },
+      {
+        "test_idx": 1,
+        "true_class": 4,
+        "max_abs_err": 1.281,
+        "mean_abs_err": 0.07508,
+        "rmse": 0.16443,
+        "pearson_r": 0.9522,
+        "pred8": 4,
+        "pred4": 4
+      },
+      {
+        "test_idx": 55,
+        "true_class": 5,
+        "max_abs_err": 0.92756,
+        "mean_abs_err": 0.0821,
+        "rmse": 0.15972,
+        "pearson_r": 0.953,
+        "pred8": 5,
+        "pred4": 5
+      },
+      {
+        "test_idx": 56,
+        "true_class": 5,
+        "max_abs_err": 0.73054,
+        "mean_abs_err": 0.06562,
+        "rmse": 0.13614,
+        "pearson_r": 0.9669,
+        "pred8": 5,
+        "pred4": 5
+      }
+    ]
+  }
+}

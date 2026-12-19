@@ -4,6 +4,32 @@ import { gunzipSync } from "node:zlib";
 const PACK = JSON.parse(readFileSync(new URL("../data/model_pack.json", import.meta.url), "utf8"));
 const VEC_RAW = gunzipSync(readFileSync(new URL("../data/test_vectors.bin.gz", import.meta.url)));
 
+export function loadSiteMetrics() {
+  for (const rel of ["../public/data/metrics.json", "../data/metrics.json"]) {
+    try {
+      return JSON.parse(readFileSync(new URL(rel, import.meta.url), "utf8"));
+    } catch (_) {}
+  }
+  return null;
+}
+
+export function getCycleSpecs() {
+  const m = loadSiteMetrics();
+  const cm = m?.cycles || PACK?.golden?.cycle_model || {};
+  const cyc8 = Number(cm.cycles_8b ?? cm.measured_rtl_cycles_8b);
+  const cyc4 = Number(cm.cycles_4b ?? cm.measured_rtl_cycles_4b);
+  if (Number.isFinite(cyc8) && Number.isFinite(cyc4) && cyc4 > 0) {
+    return {
+      cycles8: cyc8,
+      cycles4: cyc4,
+      plUs8: Math.round((cyc8 / 100.0) * 100) / 100,
+      plUs4: Math.round((cyc4 / 100.0) * 100) / 100,
+      speedup8to4: Math.round((cyc8 / cyc4) * 1000) / 1000,
+    };
+  }
+  return { cycles8: null, cycles4: null, plUs8: null, plUs4: null, speedup8to4: null };
+}
+
 const N_TEST = PACK.n_test; // 2947
 const N_FEAT = PACK.n_features; // 561
 const N_HID = PACK.n_hidden; // 64
@@ -151,7 +177,7 @@ export function quantizeFloatVectorTo4b(x8Arr, noiseVec = null) {
   const out = new Array(N_FEAT);
   for (let i = 0; i < N_FEAT; i++) {
     const xf = (x8Arr[i] / 128.0) + (noiseVec ? noiseVec[i] : 0);
-    out[i] = clamp(Math.round(xf * 8.0), -8, 7);
+    out[i] = clamp(roundHalfEven(xf * 8.0), -8, 7);
   }
   return out;
 }
@@ -160,7 +186,7 @@ export function quantizeWithNoise8b(x8Arr, noiseVec) {
   const out = new Array(N_FEAT);
   for (let i = 0; i < N_FEAT; i++) {
     const xf = (x8Arr[i] / 128.0) + noiseVec[i];
-    out[i] = clamp(Math.round(xf * 128.0), -128, 127);
+    out[i] = clamp(roundHalfEven(xf * 128.0), -128, 127);
   }
   return out;
 }
@@ -304,10 +330,14 @@ export function inferBitSerialAndSW(xVec, modeKey, trueClass = 0, traceFeature =
     pred === swPred && logits.every((v, idx) => v === swLogits[idx]);
 
   const is8b = B === 8;
-  const cycles = is8b ? 18544 : 9312;
+  const cycSpec = getCycleSpecs();
+  const cycles = is8b ? cycSpec.cycles8 : cycSpec.cycles4;
+  const plUs = is8b ? cycSpec.plUs8 : cycSpec.plUs4;
   const correct = pred === trueClass;
+  const metrics = loadSiteMetrics();
+  const dspZeroOk = metrics?.gates?.dsp48_used === 0 ? 1 : 0;
   const leds =
-    (1 << 7) | // LD7: 0-DSP48 verified active
+    (dspZeroOk << 7) | // LD7: 0-DSP48 verified active from metrics.json
     (1 << 6) | // LD6: done toggle
     ((correct ? 1 : 0) << 4) | // LD4: match
     ((is8b ? 1 : 0) << 3) | // LD3: mode
@@ -319,10 +349,10 @@ export function inferBitSerialAndSW(xVec, modeKey, trueClass = 0, traceFeature =
     pred_class: pred,
     pred_label: PACK.classes[pred],
     correct,
-    cycles,
-    pl_us: cycles / 100.0,
+    cycles: cycles ?? "pending",
+    pl_us: plUs ?? "pending",
     leds,
-    dsp0: 1,
+    dsp0: dspZeroOk,
     hw_vs_sw_exact: hwVsSwExact,
     logits,
     softmax: softmax(logits),
@@ -399,23 +429,24 @@ export function runBatchBenchmark(nSamples = 300) {
   }
 
   const elapsedMs = Math.round((performance.now() - t0) * 10) / 10;
+  const cycSpec = getCycleSpecs();
   return {
     n_samples: n,
     elapsed_ms: elapsedMs,
     classes: PACK.classes,
-    speedup_8b_to_4b: Math.round((18544 / 9312) * 1000) / 1000,
+    speedup_8b_to_4b: cycSpec.speedup8to4 ?? "pending",
     mismatches_hw_vs_sw: exactMismatches,
     mode8: {
       correct: ok8,
       acc_pct: Math.round((10000 * ok8) / n) / 100,
-      cycles: 18544,
-      pl_us: 185.44,
+      cycles: cycSpec.cycles8 ?? "pending",
+      pl_us: cycSpec.plUs8 ?? "pending",
     },
     mode4: {
       correct: ok4,
       acc_pct: Math.round((10000 * ok4) / n) / 100,
-      cycles: 9312,
-      pl_us: 93.12,
+      cycles: cycSpec.cycles4 ?? "pending",
+      pl_us: cycSpec.plUs4 ?? "pending",
     },
     cm8,
     cm4,
@@ -667,26 +698,27 @@ export function evalImportedBatch({ rowsFloat = null, rowsX8 = null, rowsRawImu 
     }
   }
 
+  const cycSpec = getCycleSpecs();
   return {
     n_samples: n,
     source_type: sourceType,
     has_labels: hasLabels,
     elapsed_ms: Math.round((performance.now() - t0) * 10) / 10,
     classes: PACK.classes,
-    speedup_8b_to_4b: 1.991,
+    speedup_8b_to_4b: cycSpec.speedup8to4 ?? "pending",
     mismatches_hw_vs_sw: mismatches,
     mode8: {
       correct: hasLabels ? ok8 : null,
       acc_pct: hasLabels ? Math.round((10000 * ok8) / n) / 100 : null,
-      cycles: 18544,
-      pl_us: 185.44,
+      cycles: cycSpec.cycles8 ?? "pending",
+      pl_us: cycSpec.plUs8 ?? "pending",
       class_counts: classCounts8,
     },
     mode4: {
       correct: hasLabels ? ok4 : null,
       acc_pct: hasLabels ? Math.round((10000 * ok4) / n) / 100 : null,
-      cycles: 9312,
-      pl_us: 93.12,
+      cycles: cycSpec.cycles4 ?? "pending",
+      pl_us: cycSpec.plUs4 ?? "pending",
       class_counts: classCounts4,
     },
     cm8,

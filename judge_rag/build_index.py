@@ -17,6 +17,13 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_INDEX = Path(__file__).resolve().parent / "kb_index.json"
 
 TARGET_FILES = [
+    # Audits, Contracts & Bring-up
+    ("docs/AUDIT.md", "Phase A Adversarial Audit & Unified Cycle Reconciliation"),
+    ("docs/PROTOCOL.md", "ZedBoard UART J14 115200 8N1 JSON Protocol Spec"),
+    ("docs/HARDWARE_BRINGUP.md", "ZedBoard Step-by-Step Board Bring-Up & Troubleshooting"),
+    ("reports/FINAL_REPORT.md", "Master Requirement-to-Proof Verification Report"),
+    ("reports/summary.json", "Vivado Post-Impl Hard Gates, OOC Comparison & Timing Sim Summary"),
+    ("reports/imu_validation.json", "128x6 Raw IMU Feature Extractor Validation Against UCI HAR"),
     # Review 1 & Team Docs
     ("REVIEW 1 PPT/Review1_Checklist_Summary.md", "Review 1 Rubric Checklist"),
     ("REVIEW 1 PPT/Review1_Pitch_and_QA.md", "Review 1 60s Pitch & 8 Judge Q&As"),
@@ -95,32 +102,29 @@ def chunk_text(text: str, max_chars: int = 1300, overlap: int = 180) -> list[str
 
 
 def build_pinned_facts() -> str:
+    metrics_p = ROOT / "reports" / "site_metrics.json"
+    if metrics_p.is_file():
+        m = json.loads(metrics_p.read_text(encoding="utf-8"))
+        c = m.get("cycles", {})
+        g = m.get("gates", {})
+        a = (m.get("golden") or {}).get("accuracy_pct", {})
+        fi = ((m.get("vivado") or {}).get("full_impl") or {})
+        yos = (m.get("yosys") or {}).get("ps4_bitserial_top", {})
+        hil = m.get("hil", {})
+        return (
+            "VERIFIED PS 4 SNAPSHOT (sourced directly from reports/site_metrics.json & public/data/metrics.json):\n"
+            "- Problem Statement 4: MAC-Free Bit-Serial Neural Computation Engine on Digilent ZedBoard (XC7Z020-CLG484-1) @ 100 MHz PL clock.\n"
+            "- Team: PRIYANRAJ J (CCE25020) and MAHADEVAN MS (CCE25004).\n"
+            f"- Accuracy (N=2,947): Float32={a.get('float32', 'pending')}%, W8A8={a.get('w8a8', 'pending')}%, W4A4={a.get('w4a4', 'pending')}%.\n"
+            f"- Cycles ({c.get('definition', 'AXIS beat 0 -> done_pulse')}): 8b={c.get('cycles_8b', 'pending')} cyc ({c.get('pl_us_8b', 'pending')} us), "
+            f"4b={c.get('cycles_4b', 'pending')} cyc ({c.get('pl_us_4b', 'pending')} us), ratio={c.get('speedup_8b_to_4b', 'pending')}x.\n"
+            f"- Vivado Post-Impl: DSP48={g.get('dsp48_used', 'pending')}/220, Latches={g.get('latches', 'pending')}, "
+            f"WNS={g.get('wns_ns', 'pending')} ns, Fmax={g.get('fmax_mhz', 'pending')} MHz, LUT={((fi.get('util') or {}).get('LUT') or {}).get('used', 'pending')}.\n"
+            f"- Yosys standalone top: LUT={yos.get('LUT', 'pending')}, FF={yos.get('FF', 'pending')}, DSP48E1={yos.get('DSP48E1', 'pending')}, Latches={yos.get('LATCH', 'pending')}.\n"
+            f"- On-board HIL status: {hil.get('status', 'pending')} ({hil.get('tag', 'pending')})."
+        )
     res = json.loads((ROOT / "golden" / "results.json").read_text(encoding="utf-8"))
-    viv = json.loads((ROOT / "reports" / "vivado_metrics.json").read_text(encoding="utf-8"))
-    yos = json.loads((ROOT / "reports" / "yosys_synth_summary.json").read_text(encoding="utf-8"))
-    fi = viv["full_impl"]
-    return (
-        "VERIFIED PS 4 PROJECT SNAPSHOT (NEVER CONTRADICT THESE EXACT NUMBERS):\n"
-        "- Problem Statement 4: MAC-Free Bit-Serial Neural Computation Engine on Digilent ZedBoard (XC7Z020-CLG484-1) @ 100 MHz PL clock.\n"
-        "- Team Members: PRIYANRAJ J (CCE25020) and MAHADEVAN MS (CCE25004), 2 members across 3 balanced workstreams.\n"
-        "- GitHub Repo: https://github.com/priyanrajj-hub/idk-ai-did-it-bro-\n"
-        "- Workload: UCI HAR smartphone activity recognition (561 features -> 64 ReLU -> 6 classes; 7,352 train / 2,947 test).\n"
-        f"- Accuracy (N=2,947): Float32 = {res['accuracy_pct']['float32']}%, W8A8 (SW0=1) = {res['accuracy_pct']['w8a8']}%, W4A4 (SW0=0) = {res['accuracy_pct']['w4a4']}%.\n"
-        "- Power-of-two quantization only (no hardware multipliers): W8A8 x_shift=7, shifts=(11,7); W4A4 x_shift=3, shifts=(7,3).\n"
-        "- Accumulator sizing: worst-case 561*128*128 = 9,191,424 -> fits signed 25b, chosen 26-bit signed ([-33,554,432, +33,554,431]); max observed abs acc1 = 337,081.\n"
-        "- Parallelism P=16 PEs: compute cycles = ceil(N_out/16)*N_in*B = 2,308*B. Measured RTL: 8-bit = 18,544 cyc (185.44 us), 4-bit = 9,312 cyc (93.12 us), speedup = 1.991x (~2x).\n"
-        "- Simulation: 5/5 Icarus unit TBs PASS (including AXI-Stream stalls & AXI4-Lite skews), Verilator 2,947 x 2 modes PASS (0 mismatches out of 5,894), Vivado xsim 20x2 PASS.\n"
-        f"- Vivado 2026.1 Post-Impl (Full SoC w/ PS7+AXI-DMA+GPIO+ps4_core_0): {fi['util']['LUT']['used']}/53,200 LUTs ({fi['util']['LUT']['pct']}%), "
-        f"{fi['util']['FF']['used']}/106,400 FFs ({fi['util']['FF']['pct']}%), {fi['util']['BRAM36']['used']}/140 BRAM ({fi['util']['BRAM36']['pct']}%), "
-        f"DSP48E1 = {fi['util']['DSP48']['used']}/220 (0.00%), Latches = 0, WNS = +{fi['timing']['wns_ns']} ns (Fmax = {fi['timing']['fmax_mhz']} MHz), "
-        f"Total Power = {fi['power']['total_w']} W (Dynamic {fi['power']['dynamic_w']} W).\n"
-        f"- Vivado OOC P=16 Comparison: Bit-Serial PE16 = {viv['ooc_bitserial_pe16']['util']['LUT']['used']} LUTs / 0 DSP / 0.007 W dyn vs. "
-        f"LUT-MAC = {viv['ooc_mac_lut16']['util']['LUT']['used']} LUTs (2.66x larger) / 0 DSP / 0.021 W dyn (3.00x higher) vs. "
-        f"DSP-MAC = {viv['ooc_mac_dsp16']['util']['LUT']['used']} LUTs / 16 DSP / 0.018 W dyn.\n"
-        f"- Yosys synth_xilinx standalone top: {yos['ps4_bitserial_top']['LUT']} LUTs, {yos['ps4_bitserial_top']['FF']} FFs, 0 DSP48E1, 0 Latches.\n"
-        "- Generated Deliverables: reports/ps4_system_wrapper.bit, reports/ps4_system_wrapper.xsa, sw/build/ps4_demo_app.elf (-O2), sw/build/BOOT.BIN, sw/deploy_zedboard.py, End-to-End Local Studio (app/server.py) & Complete Vercel Platform (judge_rag/).\n"
-        "- ONLY Pending Step (Physical Board): Flashing/booting the Digilent ZedBoard in lab via sw/build/BOOT.BIN or python3 sw/deploy_zedboard.py and clicking Connect Physical ZedBoard (WebSerial on Vercel) or running app/server.py / sw/uart_capture.py to log live ARM Cortex-A9 vs. PL on-board timing."
-    )
+    return f"GOLDEN BASELINE ONLY (hardware summary pending): {json.dumps(res)}"
 
 
 def main() -> int:
