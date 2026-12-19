@@ -26,9 +26,10 @@
 - **Phase 5:** Packaged custom IP (`ps4_bitserial_top`), synthesized & implemented Zynq7 BD + custom IP at 100 MHz (`WNS = +0.439 ns`, `Fmax = 104.59 MHz`), verified **0 DSP48E1** and **0 Latches**, exported `.bit` and `.xsa`, and completed OOC PE16 vs LUT-MAC/DSP-MAC area & power benchmarks.
 - **Phase 6:** Built bare-metal ARM Cortex-A9 ELF (`sw/build/ps4_demo_app.elf`, 627,008 B) via Vitis 2026.1 headless CLI, verified `xparameters.h` peripheral bindings (`0x40000000` / `0x40400000` / `0x41200000`), and prepared `sw/uart_capture.py`.
 - **Phase 7:** Generated `reports/BENCHMARKS.md`, `docs/charts/bench_accuracy.png`, `docs/charts/bench_cycles_and_area.png`, `docs/QA_CHEATSHEET.md`, and the 7-slide presentation `docs/PS4_BitSerial_ZedRush_Final.pptx`.
+- **Review 1 Pack:** Added `golden/results.json`, `golden/test_golden.py` (`pytest` 4/4 PASS), `tb/vectors/{mode8,mode4,README.md}`, `docs/partition_and_plan.md`, `reports/dsp_check.txt`, `reports/mod1_sim.log`, and `docs/review1/{review1_summary.md,pitch_and_qa.md,review1.pptx}`.
 
 ## In Progress
-- None (all software, RTL, simulation, Vivado bitstream/XSA, Vitis ELF, and PPTX deliverables built and verified; only physical ZedBoard UART capture via `sw/uart_capture.py` remains pending hardware connection).
+- None (all software, RTL, simulation, Vivado bitstream/XSA, Vitis ELF, Review 1 pack, and Final PPTX deliverables are complete and verified; only physical ZedBoard UART capture via `sw/uart_capture.py` remains pending hardware connection).
 
 ## Blocked
 - None.
