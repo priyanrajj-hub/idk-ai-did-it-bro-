@@ -1,0 +1,48 @@
+{
+  "mod1_serializer_bram": {
+    "status": "PASS",
+    "time_s": 0.53,
+    "log": "VCD info: dumpfile tb/build/tb_mod1.vcd opened for output.\nPASS: tb_mod1_serializer_bram (AXI-Stream stalls, TREADY backpressure, 8b/4b weights & planes)\ntb/tb_mod1_serializer_bram.v:220: $finish called at 194145000 (1ps)"
+  },
+  "mod2_pe_array": {
+    "status": "PASS",
+    "time_s": 0.97,
+    "log": "VCD info: dumpfile tb/build/tb_mod2.vcd opened for output.\nPASS: tb_mod2_pe_array (16 PEs, 8b/4b signed & unsigned, +/-9.19M worst-case verified)\ntb/tb_mod2_pe_array.v:128: $finish called at 100245000 (1ps)"
+  },
+  "mod3_precision_ctrl": {
+    "status": "PASS",
+    "time_s": 0.27,
+    "log": "VCD info: dumpfile tb/build/tb_mod3.vcd opened for output.\nPASS: tb_mod3_precision_ctrl (8b=18544 cyc, 4b=9312 cyc, speedup=1.991x)\ntb/tb_mod3_precision_ctrl.v:159: $finish called at 464205000 (1ps)"
+  },
+  "mod4_post_proc_argmax": {
+    "status": "PASS",
+    "time_s": 0.02,
+    "log": "VCD info: dumpfile tb/build/tb_mod4.vcd opened for output.\nPASS: tb_mod4_post_proc_argmax (ReLU, shifts, saturation, 20 golden FC2 vectors, tie-break)\ntb/tb_mod4_post_proc_argmax.v:191: $finish called at 2265000 (1ps)"
+  },
+  "mod5_axi_demo_if": {
+    "status": "PASS",
+    "time_s": 0.02,
+    "log": "VCD info: dumpfile tb/build/tb_mod5.vcd opened for output.\nPASS: tb_mod5_axi_demo_if (AXI4-Lite skews, 0-DSP flag, 4b/8b telemetry, LEDs)\ntb/tb_mod5_axi_demo_if.v:194: $finish called at 565000 (1ps)"
+  },
+  "sys_vcd_1": {
+    "status": "PASS",
+    "time_s": 2.94,
+    "log": "VCD info: dumpfile docs/waveforms/ps4_system_demo.vcd opened for output.\nPASS: tb_ps4_system (N=1 | 8b acc=1/1 (100.00%) @ 18544 cyc | 4b acc=1/1 (100.00%) @ 9312 cyc | speedup=1.991x)\ntb/tb_ps4_system.v:297: $finish called at 290355000 (1ps)"
+  },
+  "sys_iverilog_20": {
+    "status": "PASS",
+    "time_s": 33.04,
+    "log": "PASS: tb_ps4_system (N=20 | 8b acc=20/20 (100.00%) @ 18544 cyc | 4b acc=20/20 (100.00%) @ 9312 cyc | speedup=1.991x)\ntb/tb_ps4_system.v:297: $finish called at 5804155000 (1ps)"
+  },
+  "verilator_2947_full": {
+    "status": "PASS",
+    "build_s": 44.08,
+    "sim_s": 7.78,
+    "log": "PASS: verilator_2947_full (N=2947 | 8b acc=2796/2947 (94.88%) @ 18544 cyc | 4b acc=2806/2947 (95.22%) @ 9312 cyc | speedup=1.991x | 0 mismatches)\n[verilator] mode=8b sample 1/2947\n[verilator] mode=8b sample 501/2947\n[verilator] mode=8b sample 1001/2947\n[verilator] mode=8b sample 1501/2947\n[verilator] mode=8b sample 2001/2947\n[verilator] mode=8b sample 2501/2947\n[verilator] mode=8b sample 2947/2947\n[verilator] mode=4b sample 1/2947\n[verilator] mode=4b sample 501/2947\n[verilator] mode=4b sample 1001/2947\n[verilator] mode=4b sample 1501/2947\n[verilator] mode=4b sample 2001/2947\n[verilator] mode=4b sample 2501/2947\n[verilator] mode=4b sample 2947/2947"
+  },
+  "xsim_20": {
+    "status": "PASS",
+    "time_s": 9.58,
+    "log": "PASS: tb_ps4_system (N=20 | 8b acc=20/20 (100.00%) @ 18544 cyc | 4b acc=20/20 (100.00%) @ 9312 cyc | speedup=1.991x)"
+  }
+}

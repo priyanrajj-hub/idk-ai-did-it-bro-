@@ -1,0 +1,259 @@
+"""
+Phase 4 Verification Runner:
+  - --tool iverilog : compiles and runs all 5 unit TBs + system VCD (1 sample 8b/4b) + 20-sample system TB
+  - --tool verilator: compiles C++ Verilator model and runs ALL 2,947 test vectors in BOTH 8b and 4b modes
+  - --tool xsim     : runs Vivado xsim on 20-sample system TB
+  - --tool all      : runs iverilog + verilator (2,947 x 2 modes) + xsim
+Exits non-zero on ANY mismatch or simulation failure.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BUILD_DIR = ROOT / "tb" / "build"
+WAVE_DIR = ROOT / "docs" / "waveforms"
+
+RTL_ALL = [
+    "rtl/bit_serial_serializer_bram.v",
+    "rtl/bit_serial_pe_array.v",
+    "rtl/precision_ctrl_fsm.v",
+    "rtl/post_proc_argmax.v",
+    "rtl/axi_demo_if.v",
+    "rtl/ps4_bitserial_top.v",
+]
+
+UNIT_TESTS = [
+    ("mod1_serializer_bram", ["rtl/bit_serial_serializer_bram.v", "tb/tb_mod1_serializer_bram.v"]),
+    ("mod2_pe_array", ["rtl/bit_serial_pe_array.v", "tb/tb_mod2_pe_array.v"]),
+    ("mod3_precision_ctrl", ["rtl/precision_ctrl_fsm.v", "tb/tb_mod3_precision_ctrl.v"]),
+    ("mod4_post_proc_argmax", ["rtl/post_proc_argmax.v", "tb/tb_mod4_post_proc_argmax.v"]),
+    ("mod5_axi_demo_if", ["rtl/axi_demo_if.v", "tb/tb_mod5_axi_demo_if.v"]),
+]
+
+
+def _run(cmd: list[str], cwd: Path, env: dict[str, str] | None = None) -> tuple[int, str, float]:
+    t0 = time.perf_counter()
+    proc = subprocess.run(cmd, cwd=str(cwd), env=env, capture_output=True, text=True, check=False)
+    dt = time.perf_counter() - t0
+    return proc.returncode, proc.stdout + proc.stderr, dt
+
+
+def run_iverilog_suite(samples: int) -> dict:
+    BUILD_DIR.mkdir(parents=True, exist_ok=True)
+    WAVE_DIR.mkdir(parents=True, exist_ok=True)
+    results = {}
+
+    for name, files in UNIT_TESTS:
+        out_vvp = BUILD_DIR / f"{name}.vvp"
+        rc, out, _ = _run(["iverilog", "-g2012", "-Wall", "-o", str(out_vvp)] + files, ROOT)
+        if rc != 0:
+            raise RuntimeError(f"Compile failed for {name}:\n{out}")
+        rc, sim_out, dt = _run(["vvp", str(out_vvp)], ROOT)
+        print(f"[{name}] ({dt:.2f}s) -> {sim_out.strip()}")
+        if rc != 0 or "PASS:" not in sim_out or "FAIL:" in sim_out:
+            raise AssertionError(f"Unit test {name} failed (rc={rc}):\n{sim_out}")
+        results[name] = {"status": "PASS", "time_s": round(dt, 2), "log": sim_out.strip()}
+
+    sys_vvp = BUILD_DIR / "ps4_system.vvp"
+    rc, out, _ = _run(["iverilog", "-g2012", "-Wall", "-o", str(sys_vvp)] + RTL_ALL + ["tb/tb_ps4_system.v"], ROOT)
+    if rc != 0:
+        raise RuntimeError(f"Compile failed for tb_ps4_system:\n{out}")
+
+    # Compact 1-sample VCD for Slide 3 waveforms (<10 MB)
+    rc, vcd_out, dt_vcd = _run(["vvp", str(sys_vvp), "+N_SAMPLES=1", "+DUMP_VCD=1"], ROOT)
+    print(f"[sys_vcd_1] ({dt_vcd:.2f}s) -> {vcd_out.strip()}")
+    if rc != 0 or "PASS:" not in vcd_out or "FAIL:" in vcd_out:
+        raise AssertionError(f"System VCD test failed:\n{vcd_out}")
+
+    rc, sys_out, dt_sys = _run(["vvp", str(sys_vvp), f"+N_SAMPLES={samples}", "+DUMP_VCD=0"], ROOT)
+    print(f"[sys_iverilog_{samples}] ({dt_sys:.2f}s) -> {sys_out.strip()}")
+    if rc != 0 or "PASS:" not in sys_out or "FAIL:" in sys_out:
+        raise AssertionError(f"System {samples}-sample test failed:\n{sys_out}")
+
+    results["sys_vcd_1"] = {"status": "PASS", "time_s": round(dt_vcd, 2), "log": vcd_out.strip()}
+    results[f"sys_iverilog_{samples}"] = {"status": "PASS", "time_s": round(dt_sys, 2), "log": sys_out.strip()}
+    return results
+
+
+def _win_short_path(p: Path) -> str:
+    """Return Windows 8.3 space-free short path if available (for GNU Make / Verilator)."""
+    if os.name != "nt":
+        return str(p)
+    import ctypes
+    buf = ctypes.create_unicode_buffer(512)
+    res = ctypes.windll.kernel32.GetShortPathNameW(str(p), buf, 512)
+    return buf.value if res else str(p)
+
+
+def run_verilator_2947() -> dict:
+    """Compile RTL + tb/verilator_main.cpp with Verilator + g++ and verify ALL 2,947 vectors in 8b & 4b."""
+    verilator_bin = Path(r"C:\Users\PRIYANRAJ J\.gemini\antigravity\tools\oss-cad-suite\bin\verilator_bin.exe")
+    mingw_bin = Path(r"E:\2026.1\Vivado\tps\mingw\10.0.0\win64.o\nt\bin")
+    verilator_root = r"C:\Users\PRIYAN~1\.gemini\antigravity\tools\oss-cad-suite\share\verilator"
+
+    if not verilator_bin.exists() or not (mingw_bin / "g++.exe").exists():
+        raise RuntimeError("Verilator or MinGW g++ not found!")
+
+    obj_dir = BUILD_DIR / "verilator_obj"
+    shutil.rmtree(obj_dir, ignore_errors=True)
+    obj_dir.mkdir(parents=True, exist_ok=True)
+    obj_dir_short = Path(_win_short_path(obj_dir.resolve()))
+
+    env = os.environ.copy()
+    env["VERILATOR_ROOT"] = verilator_root
+    env["PATH"] = f"{mingw_bin};{verilator_bin.parent};" + env.get("PATH", "")
+
+    # Relative paths from tb/build/verilator_obj keep exact .v/.cpp extensions with zero spaces
+    rtl_rel = [f"../../../{f}" for f in RTL_ALL]
+    cpp_rel = "../../../tb/verilator_main.cpp"
+
+    # 1. Generate C++ model via Verilator
+    cmd_gen = [
+        str(verilator_bin),
+        "--cc",
+        "-O3",
+        "-Wno-DECLFILENAME",
+        "-Wno-PINCONNECTEMPTY",
+        "--Mdir",
+        ".",
+        "--top-module",
+        "ps4_bitserial_top",
+        "--exe",
+        cpp_rel,
+    ] + rtl_rel
+    rc, gen_out, dt_gen = _run(cmd_gen, obj_dir_short, env=env)
+    if rc != 0:
+        raise RuntimeError(f"Verilator C++ generation failed:\n{gen_out}")
+
+    # 2. Compile generated C++ (prefer WSL g++ 11+ on Windows to avoid MinGW GCC 9.5 Verilator 5.055 ABI bug)
+    vinc = Path(verilator_root) / "include"
+    use_wsl = (os.name == "nt") and (shutil.which("wsl") is not None)
+    if use_wsl:
+        def _to_wsl(p: Path | str) -> str:
+            s = str(p).replace("\\", "/")
+            if len(s) >= 2 and s[1] == ":":
+                return f"/mnt/{s[0].lower()}{s[2:]}"
+            return s
+
+        wsl_obj = _to_wsl(obj_dir)
+        wsl_vinc = _to_wsl(vinc)
+        wsl_main = _to_wsl(ROOT / "tb" / "verilator_main.cpp")
+        wsl_srcs = " ".join(f'"{_to_wsl(p)}"' for p in sorted(obj_dir.glob("*.cpp")))
+        wsl_exe = "/tmp/Vps4_bitserial_top_sim"
+        build_sh = (
+            f'set -e\n'
+            f'g++ -O3 -std=c++17 -faligned-new '
+            f'-DVERILATOR=1 -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TRACE=0 -DVM_TIMING=0 -DVM_DPI=0 '
+            f'-I"{wsl_obj}" -I"{wsl_vinc}" -I"{wsl_vinc}/vltstd" '
+            f'{wsl_srcs} "{wsl_vinc}/verilated.cpp" "{wsl_vinc}/verilated_threads.cpp" "{wsl_main}" '
+            f'-pthread -o "{wsl_exe}"\n'
+        )
+        t0 = time.perf_counter()
+        p_mk = subprocess.run(["wsl", "bash", "-s"], input=build_sh.encode("utf-8"), capture_output=True, check=False)
+        dt_mk = time.perf_counter() - t0
+        if p_mk.returncode != 0:
+            raise RuntimeError(f"Verilator WSL g++ compile failed:\n{p_mk.stdout.decode(errors='replace')}{p_mk.stderr.decode(errors='replace')}")
+
+        # 3. Execute full 2,947-sample x 2-mode verification inside golden/vectors
+        rc, sim_out, dt_sim = _run(
+            ["wsl", "--cd", str(ROOT / "golden" / "vectors"), wsl_exe],
+            ROOT,
+        )
+    else:
+        v_srcs = [str(p) for p in obj_dir.glob("*.cpp")] + [
+            str(vinc / "verilated.cpp"),
+            str(vinc / "verilated_threads.cpp"),
+            str(ROOT / "tb" / "verilator_main.cpp"),
+        ]
+        exe_path = obj_dir / "Vps4_bitserial_top.exe"
+        cmd_gpp = [
+            str(mingw_bin / "g++.exe"),
+            "-O2",
+            "-std=c++17",
+            "-faligned-new",
+            "-DVERILATOR=1",
+            "-DVM_COVERAGE=0",
+            "-DVM_SC=0",
+            "-DVM_TRACE=0",
+            "-DVM_TIMING=0",
+            "-DVM_DPI=0",
+            "-pthread",
+            f"-I{obj_dir}",
+            f"-I{vinc}",
+            f"-I{vinc / 'vltstd'}",
+        ] + v_srcs + ["-o", str(exe_path)]
+        rc, mk_out, dt_mk = _run(cmd_gpp, ROOT, env=env)
+        if rc != 0:
+            raise RuntimeError(f"Verilator C++ g++ compile failed:\n{mk_out}")
+
+        # 3. Execute full 2,947-sample x 2-mode verification inside golden/vectors
+        rc, sim_out, dt_sim = _run([str(exe_path)], ROOT / "golden" / "vectors", env=env)
+
+    print(f"[verilator_2947_full] (build={dt_gen+dt_mk:.2f}s, sim={dt_sim:.2f}s) -> {sim_out.strip()}")
+    if rc != 0 or "PASS:" not in sim_out or "FAIL:" in sim_out:
+        raise AssertionError(f"Verilator 2,947-sample suite failed:\n{sim_out}")
+
+    return {
+        "verilator_2947_full": {
+            "status": "PASS",
+            "build_s": round(dt_gen + dt_mk, 2),
+            "sim_s": round(dt_sim, 2),
+            "log": sim_out.strip(),
+        }
+    }
+
+
+def run_xsim_smoke() -> dict:
+    vivado_bin = Path(r"E:\2026.1\Vivado\bin")
+    xvlog = vivado_bin / "xvlog.bat"
+    xelab = vivado_bin / "xelab.bat"
+    xsim = vivado_bin / "xsim.bat"
+    if not xvlog.exists():
+        print("[xsim] Vivado xvlog not found; skipping xsim.")
+        return {"xsim": "SKIPPED"}
+
+    rc, out, _ = _run([str(xvlog), "-sv"] + [str(ROOT / f) for f in RTL_ALL + ["tb/tb_ps4_system.v"]], ROOT)
+    if rc != 0:
+        raise RuntimeError(f"xvlog failed:\n{out}")
+    rc, out, _ = _run([str(xelab), "tb_ps4_system", "-s", "ps4_xsim", "--timescale", "1ns/1ps"], ROOT)
+    if rc != 0:
+        raise RuntimeError(f"xelab failed:\n{out}")
+    rc, sim_out, dt = _run([str(xsim), "ps4_xsim", "--runall"], ROOT)
+    last_line = [ln for ln in sim_out.splitlines() if "PASS:" in ln or "FAIL:" in ln]
+    print(f"[xsim_20] ({dt:.2f}s) -> {last_line}")
+    if rc != 0 or "PASS:" not in sim_out or "FAIL:" in sim_out:
+        raise AssertionError(f"xsim failed:\n{sim_out}")
+    return {"xsim_20": {"status": "PASS", "time_s": round(dt, 2), "log": last_line[0] if last_line else ""}}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--tool", choices=["iverilog", "verilator", "xsim", "all"], default="all")
+    parser.add_argument("--samples", type=int, default=20)
+    args = parser.parse_args()
+
+    all_res = {}
+    if args.tool in ("iverilog", "all"):
+        all_res.update(run_iverilog_suite(args.samples))
+    if args.tool in ("verilator", "all"):
+        all_res.update(run_verilator_2947())
+    if args.tool in ("xsim", "all"):
+        all_res.update(run_xsim_smoke())
+
+    rep_dir = ROOT / "reports"
+    rep_dir.mkdir(parents=True, exist_ok=True)
+    (rep_dir / "sim_results.json").write_text(json.dumps(all_res, indent=2), encoding="utf-8")
+    print("=== ALL VERIFICATION TESTS PASSED ===")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
