@@ -55,6 +55,18 @@ Every number below is read directly from generated verification files — zero i
 | **16-PE OOC Area & Power vs LUT-MAC** | **`578` LUTs / `0.007 W`** (Ours) vs **`1,537` LUTs / `0.021 W`** (LUT-MAC) -> **`2.66x` fewer LUTs, `3.0x` lower dyn power** | [`08_BENCHMARKS_AND_MAC_COMPARISON.md`](08_BENCHMARKS_AND_MAC_COMPARISON.md) | **PASS** |
 | **SoC Power (`reports/power.rpt`)** | **`1.757 W`** total (`1.539 W` PS7 + **`0.071 W` PL dynamic** + `0.147 W` static, vectorless) | [`proofs/05_rule_benchmarks_and_power.md`](proofs/05_rule_benchmarks_and_power.md) | **PASS** |
 
+### 4-Way Comparison: Pure C Code vs. Just PS vs. Just PL vs. Whole System
+
+| Metric | **1. Pure C Alone** *(Host `-O2`)* | **2. Just PS Alone** *(ARM Cortex-A9 `-O2`)* | **3. Just PL Alone** *(`ps4_core_0 @ 100 MHz`)* | **4. Whole System** *(`PS + DMA + PL`, `BOOT.BIN`)* |
+|---|---|---|---|---|
+| **Source / ELF** | [`sw/c_standalone_bench.c`](sw/c_standalone_bench.c) + [`sw/ps4_c_infer.h`](sw/ps4_c_infer.h) | [`sw/ps_only_bench.c`](sw/ps_only_bench.c) (`ps_only_bench.elf`, `584,648` B) | [`rtl/ps4_bitserial_top.v`](rtl/ps4_bitserial_top.v) + [`sw/pl_only_bench.c`](sw/pl_only_bench.c) (`630,212` B) | [`sw/main.c`](sw/main.c) (`ps4_demo_app.elf` / [`release/BOOT.BIN`](release/BOOT.BIN)) |
+| **8-bit (`W8A8`) Latency** | `12.099 us` live (`12.9502 us` JSON) | **`232.7 us`** *(Global Timer `COM14`)* | **`191.06 us`** (`19,106` cyc) | **`196.6 us`** (`191.0 us` PL + `5.6 us` DMA) |
+| **4-bit (`W4A4`) Latency** | `9.920 us` live (`10.1975 us` JSON) | **`233.0 us`** *(Global Timer `COM14`)* | **`98.74 us`** (`9,874` cyc) | **`104.3 us`** (`98.7 us` PL + `5.6 us` DMA) |
+| **8b -> 4b Speedup** | `1.27x` (host cache) | **`1.00x`** *(fixed `32b` ARM ops)* | **`1.935x` E2E** (`2.000x` compute) | **`1.885x` E2E** (`196.6` -> `104.3 us`) |
+| **Speedup vs. ZedBoard ARM PS** | Laptop x86 CPU | `1.00x` (baseline) | **`1.22x` (`8b`) / `2.36x` (`4b`)** | **`1.18x` (`8b`) / `2.23x` (`4b`)** |
+| **Accuracy / Bit-Exact** | `98.33%` / `97.67%` (`N=300`, `0` mismatch) | Bit-exact match (`0` mismatch) | **`94.88%` / `95.22%` (`N=2,947`, `0/5,894` mismatch)** | **`50/50` HIL (`COM14`, `0` mismatch)** |
+| **DSP48E1 & Area / Power** | Laptop CPU | PS7 only (`1.539 W` est.) | **`0 / 220` DSP48**, `578` LUT (`PE16`), `WNS +1.413 ns` | **`0 / 220` DSP48**, `2,879` LUT (`5.41%`), `1.757 W` est. (`0.071 W` PL) |
+
 ---
 
 ## Visual Proof Gallery (Vivado 2026.1, Architecture, Waveforms & ZedBoard)

@@ -1,6 +1,6 @@
 # PS 4 Benchmarks — Observed Results
 
-_Generated on `2026-12-20 04:13:46` by `tools/gen_final_report.py` from live JSON/log artifacts._
+_Generated on `2026-12-20 04:20:43` by `tools/gen_final_report.py` from live JSON/log artifacts._
 
 ## 1. Resource Utilization & 100 MHz Timing Closure (xc7z020clg484-1)
 | Metric | Vivado 2026.1 Post-Impl (Full SoC w/ PS7+DMA+GPIO+IP) | Yosys `Yosys 0.71+140` `synth_xilinx` (Standalone `ps4_bitserial_top`) |
@@ -43,3 +43,14 @@ _Generated on `2026-12-20 04:13:46` by `tools/gen_final_report.py` from live JSO
 |---|---|---|---|---|
 | **8-bit (`W8A8`)** | 295/300 (98.33%) | 0 | 12.9502 us | 77218.9 inf/s |
 | **4-bit (`W4A4`)** | 293/300 (97.67%) | 0 | 10.1975 us | 98063.1 inf/s |
+
+## 7. 4-Way Side-by-Side Comparison: Pure C vs. Just PS vs. Just PL vs. Whole System
+| Metric | 1. Pure C Alone (Host `-O2`) | 2. Just PS Alone (`ARM Cortex-A9 -O2`) | 3. Just PL Alone (`ps4_core_0 @ 100 MHz`) | 4. Whole System (`PS + DMA + PL`) |
+|---|---|---|---|---|
+| **Source / ELF** | `sw/c_standalone_bench.c` + `sw/ps4_c_infer.h` | `sw/ps_only_bench.c` (`ps_only_bench.elf`, `584,648` B) | `rtl/ps4_bitserial_top.v` + `sw/pl_only_bench.c` (`630,212` B) | `sw/main.c` (`ps4_demo_app.elf` / `release/BOOT.BIN`) |
+| **8-bit (`W8A8`) Latency** | 12.9502 us (77218.9 inf/s) | 232.7 us | **191.06 us (19,106 cyc)** | **196.6 us (191.0 us PL + 5.6 us DMA)** |
+| **4-bit (`W4A4`) Latency** | 10.1975 us (98063.1 inf/s) | 233.0 us | **98.74 us (9,874 cyc)** | **104.3 us (98.7 us PL + 5.6 us DMA)** |
+| **8b -> 4b Speedup** | 1.27x | 1.00x (fixed `32b` CPU ops) | **1.935x** E2E (`2.000x` compute) | **1.88x** E2E |
+| **Speedup vs. ZedBoard ARM PS** | Laptop x86 CPU | 1.00x (baseline) | **1.22x (`8b`) / 2.36x (`4b`)** | **1.18x (`8b`) / 2.23x (`4b`)** |
+| **Accuracy / Bit-Exact** | `8b: 295/300 (98.33%)` / `4b: 293/300 (97.67%)` (`0` mismatch) | Bit-exact match (`0` mismatch) | **`8b: 94.88%`, `4b: 95.22%` (`N=2947`, `0/5,894` mismatch)** | **`50/50` HIL (`COM14`, `0` mismatch)** |
+| **Hardware / DSP48** | Laptop x86 CPU | ARM PS7 only (`1.539 W` est.) | **`0 / 220` DSP48E1**, `578` LUT (`PE16`), `WNS +1.413 ns` | **`0 / 220` DSP48E1**, `2879` LUT (`5.41%`), `24.5` BRAM36, `1.757 W` est. |

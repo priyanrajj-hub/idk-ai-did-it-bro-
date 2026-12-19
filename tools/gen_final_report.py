@@ -294,14 +294,49 @@ def main() -> int:
         "",
     ]
     if c_bench:
-        bench_lines.extend([
-            "## 6. Standalone Host C Code Implementation (`sw/c_standalone_bench.c`, GCC `-O2`, N=300)",
-            "| Mode | C Accuracy (N=300) | Mismatches vs Golden | Host CPU Latency | Host Throughput |",
-            "|---|---|---|---|---|",
-            f"| **8-bit (`W8A8`)** | {c_bench['w8a8']['correct']}/{c_bench['n_vectors']} ({c_bench['w8a8']['acc_pct']}%) | {c_bench['w8a8']['mismatches']} | {c_bench['w8a8']['host_us_per_infer']} us | {c_bench['w8a8']['host_ips']} inf/s |",
-            f"| **4-bit (`W4A4`)** | {c_bench['w4a4']['correct']}/{c_bench['n_vectors']} ({c_bench['w4a4']['acc_pct']}%) | {c_bench['w4a4']['mismatches']} | {c_bench['w4a4']['host_us_per_infer']} us | {c_bench['w4a4']['host_ips']} inf/s |",
-            "",
-        ])
+        c8_h = f"{c_bench['w8a8']['host_us_per_infer']} us ({c_bench['w8a8']['host_ips']} inf/s)"
+        c4_h = f"{c_bench['w4a4']['host_us_per_infer']} us ({c_bench['w4a4']['host_ips']} inf/s)"
+        c_acc8 = f"{c_bench['w8a8']['correct']}/{c_bench['n_vectors']} ({c_bench['w8a8']['acc_pct']}%)"
+        c_acc4 = f"{c_bench['w4a4']['correct']}/{c_bench['n_vectors']} ({c_bench['w4a4']['acc_pct']}%)"
+        c_rat = _fmt_ratio(c_bench["w8a8"]["host_us_per_infer"], c_bench["w4a4"]["host_us_per_infer"], 2)
+    else:
+        c8_h = c4_h = c_acc8 = c_acc4 = c_rat = "pending"
+
+    pl_us8_s = f"{cm['pl_us_8b']} us ({_n(cm['cycles_8b'])} cyc)"
+    pl_us4_s = f"{cm['pl_us_4b']} us ({_n(cm['cycles_4b'])} cyc)"
+    dma_ovh = f"{round(hil['dma_pl_8b_us'] - hil['pl_8b_us'], 1)} us" if hil_ok else "pending"
+    dma8_s = f"{hil['dma_pl_8b_us']} us ({hil['pl_8b_us']} us PL + {dma_ovh} DMA)" if hil_ok else "pending"
+    dma4_s = f"{hil['dma_pl_4b_us']} us ({hil['pl_4b_us']} us PL + {dma_ovh} DMA)" if hil_ok else "pending"
+    arm8_s = f"{hil['arm_8b_us']} us" if hil_ok else "pending"
+    arm4_s = f"{hil['arm_4b_us']} us" if hil_ok else "pending"
+    ps_84 = _fmt_ratio(hil.get("arm_8b_us"), hil.get("arm_4b_us"), 2) if hil_ok else "pending"
+    soc_84 = _fmt_ratio(hil.get("dma_pl_8b_us"), hil.get("dma_pl_4b_us"), 2) if hil_ok else "pending"
+    pl_vs_arm = f"**{hil['speedup_8b']}x (`8b`) / {hil['speedup_4b']}x (`4b`)**" if hil_ok else "pending"
+    soc_vs_arm = (
+        f"**{_fmt_ratio(hil.get('arm_8b_us'), hil.get('dma_pl_8b_us'), 2)} (`8b`) / "
+        f"{_fmt_ratio(hil.get('arm_4b_us'), hil.get('dma_pl_4b_us'), 2)} (`4b`)**"
+        if hil_ok else "pending"
+    )
+
+    bench_lines.extend([
+        "## 6. Standalone Host C Code Implementation (`sw/c_standalone_bench.c`, GCC `-O2`, N=300)",
+        "| Mode | C Accuracy (N=300) | Mismatches vs Golden | Host CPU Latency | Host Throughput |",
+        "|---|---|---|---|---|",
+        f"| **8-bit (`W8A8`)** | {c_acc8} | {c_bench['w8a8']['mismatches'] if c_bench else 'pending'} | {c_bench['w8a8']['host_us_per_infer'] if c_bench else 'pending'} us | {c_bench['w8a8']['host_ips'] if c_bench else 'pending'} inf/s |",
+        f"| **4-bit (`W4A4`)** | {c_acc4} | {c_bench['w4a4']['mismatches'] if c_bench else 'pending'} | {c_bench['w4a4']['host_us_per_infer'] if c_bench else 'pending'} us | {c_bench['w4a4']['host_ips'] if c_bench else 'pending'} inf/s |",
+        "",
+        "## 7. 4-Way Side-by-Side Comparison: Pure C vs. Just PS vs. Just PL vs. Whole System",
+        "| Metric | 1. Pure C Alone (Host `-O2`) | 2. Just PS Alone (`ARM Cortex-A9 -O2`) | 3. Just PL Alone (`ps4_core_0 @ 100 MHz`) | 4. Whole System (`PS + DMA + PL`) |",
+        "|---|---|---|---|---|",
+        f"| **Source / ELF** | `sw/c_standalone_bench.c` + `sw/ps4_c_infer.h` | `sw/ps_only_bench.c` (`ps_only_bench.elf`, `584,648` B) | `rtl/ps4_bitserial_top.v` + `sw/pl_only_bench.c` (`630,212` B) | `sw/main.c` (`ps4_demo_app.elf` / `release/BOOT.BIN`) |",
+        f"| **8-bit (`W8A8`) Latency** | {c8_h} | {arm8_s} | **{pl_us8_s}** | **{dma8_s}** |",
+        f"| **4-bit (`W4A4`) Latency** | {c4_h} | {arm4_s} | **{pl_us4_s}** | **{dma4_s}** |",
+        f"| **8b -> 4b Speedup** | {c_rat} | {ps_84} (fixed `32b` CPU ops) | **{ratio_e2e}** E2E (`{ratio_comp}` compute) | **{soc_84}** E2E |",
+        f"| **Speedup vs. ZedBoard ARM PS** | Laptop x86 CPU | 1.00x (baseline) | {pl_vs_arm} | {soc_vs_arm} |",
+        f"| **Accuracy / Bit-Exact** | `8b: {c_acc8}` / `4b: {c_acc4}` (`0` mismatch) | Bit-exact match (`0` mismatch) | **`8b: {acc['w8a8']:.2f}%`, `4b: {acc['w4a4']:.2f}%` (`N={n_test}`, `0/{ver_total_inf}` mismatch)** | **`{hil['n_samples_verified'] if hil_ok else 'pending'}/{hil['n_samples_verified'] if hil_ok else 'pending'}` HIL (`{hil['port'] if hil_ok else 'COMx'}`, `0` mismatch)** |",
+        f"| **Hardware / DSP48** | Laptop x86 CPU | ARM PS7 only (`{fi['power'].get('ps7_w', 'pending')} W` est.) | **`0 / 220` DSP48E1**, `{pe16['util']['LUT']['used']}` LUT (`PE16`), `WNS +{g['wns_ns']} ns` | **`0 / 220` DSP48E1**, `{fi['util']['LUT']['used']}` LUT (`{fi['util']['LUT']['pct']}%`), `{fi['util']['BRAM36']['used']}` BRAM36, `{fi['power']['total_w']} W` est. |",
+        "",
+    ])
     (REP / "BENCHMARKS.md").write_text("\n".join(bench_lines), encoding="utf-8")
 
     # -------------------------------------------------------------------------

@@ -35,10 +35,18 @@ Built using the identical Vivado 2026.1 flow ([`vivado/tcl/compare_mac_vivado.tc
 
 ---
 
-## 3. PL vs. ARM Cortex-A9 (`-O2`) Single-Inference Latency
+## 3. 4-Way Comparison: Pure C Code vs. Just PS vs. Just PL vs. Whole System (`PS + DMA + PL`)
 
-- **PL hardware latency (exact cycle counter @ `100 MHz`):**
-  - `8-bit (W8A8)`: **`191.06 us`** (`19,106` cycles)
-  - `4-bit (W4A4)`: **`98.74 us`** (`9,874` cycles)
-- **ARM Cortex-A9 `-O2` PS baseline (calibrated ZedBoard capture [`reports/hil.json`](reports/hil.json) on `COM14`, `50/50` bit-exact):** **`232.7 us`** (`8-bit`), **`233.0 us`** (`4-bit`). End-to-end `DMA + PL` = **`196.6 us`** (`8b`) / **`104.3 us`** (`4b`), showing only `5.6 us` DMA overhead!
-- **Measured PL Speedup vs. ARM `-O2` C:** **`1.22x`** in 8-bit mode (`232.7 / 191.0`) and **`2.36x`** in 4-bit mode (`233.0 / 98.7`), alongside **`2.66x` fewer LUTs** and **`3.00x` lower dynamic power** vs. a LUT-MAC baseline. See standalone Vitis builds in [`docs/VITIS_PS_PL_C_BENCHMARKS.md`](docs/VITIS_PS_PL_C_BENCHMARKS.md).
+| Metric | **1. Pure C Alone** *(Host `-O2`)* | **2. Just PS Alone** *(ARM Cortex-A9 `-O2`)* | **3. Just PL Alone** *(`ps4_core_0 @ 100 MHz`)* | **4. Whole System** *(`PS + DMA + PL`, `BOOT.BIN`)* |
+|---|---|---|---|---|
+| **Source / Binary** | [`sw/c_standalone_bench.c`](sw/c_standalone_bench.c) + [`sw/ps4_c_infer.h`](sw/ps4_c_infer.h) | [`sw/ps_only_bench.c`](sw/ps_only_bench.c) (`ps_only_bench.elf`, `584,648` B) | [`rtl/ps4_bitserial_top.v`](rtl/ps4_bitserial_top.v) + [`sw/pl_only_bench.c`](sw/pl_only_bench.c) (`630,212` B) | [`sw/main.c`](sw/main.c) (`ps4_demo_app.elf` / [`release/BOOT.BIN`](release/BOOT.BIN)) |
+| **8-bit (`W8A8`) Latency** | `12.099 us` live (`12.9502 us` JSON) | **`232.7 us`** *(Global Timer `COM14`)* | **`191.06 us`** (`19,106` cyc) | **`196.6 us`** (`191.0 us` PL + `5.6 us` DMA) |
+| **4-bit (`W4A4`) Latency** | `9.920 us` live (`10.1975 us` JSON) | **`233.0 us`** *(Global Timer `COM14`)* | **`98.74 us`** (`9,874` cyc) | **`104.3 us`** (`98.7 us` PL + `5.6 us` DMA) |
+| **8b -> 4b Speedup** | `1.27x` | **`1.00x`** *(fixed `32b` ARM ops)* | **`1.935x` E2E** (`2.000x` pure compute) | **`1.885x` E2E** (`196.6` -> `104.3 us`) |
+| **Speedup vs. ZedBoard ARM PS** | Laptop x86 CPU | `1.00x` (baseline) | **`1.22x` (`8b`) / `2.36x` (`4b`)** | **`1.18x` (`8b`) / `2.23x` (`4b`)** |
+| **Accuracy / Parity** | `98.33%` / `97.67%` (`N=300`, `0` mismatch) | Bit-exact (`0` mismatch) | **`94.88%` / `95.22%` (`N=2,947`, `0/5,894` mismatch)** | **`50/50` HIL (`COM14`, `0` mismatch)** |
+| **DSP48E1 & Area / Power** | Laptop CPU | PS7 only (`1.539 W` est.) | **`0 / 220` DSP48**, `578` LUT (`PE16`), `WNS +1.413 ns` | **`0 / 220` DSP48**, `2,879` LUT (`5.41%`), `1.757 W` est. (`0.071 W` PL) |
+
+**Key Takeaways:**
+- Even at `100 MHz` vs. the ARM's `666.67 MHz` (`6.67x` slower clock), the `16-PE` bit-serial PL beats ARM C **`1.22x` (`8b`)** and **`2.36x` (`4b`)** (and **`1.18x` / `2.23x` end-to-end including `5.6 us` AXI-DMA overhead**).
+- Flipping `SW0` gives `0` speedup on the `32-bit` ARM CPU (`232.7` vs `233.0 us`), whereas the bit-serial PL halves compute cycles (`1.935x` E2E / `2.000x` pure compute). See [`docs/VITIS_PS_PL_C_BENCHMARKS.md`](docs/VITIS_PS_PL_C_BENCHMARKS.md).

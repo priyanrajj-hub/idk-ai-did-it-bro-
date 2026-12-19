@@ -25,15 +25,17 @@ In Vitis 2026.1 simply click **`File -> Set Workspace ...`** (`Ctrl+K, Ctrl+O`),
 
 ---
 
-## 2. Measured PS vs. PL vs. C Implementation Benchmark Summary
+## 2. 4-Way PS vs. PL vs. Standalone C vs. Whole System Comparison
 
-| Target Layer Under Test | Source File / Binary | Compiler / Tool (`Flags`) | 8-bit (`W8A8`) | 4-bit (`W4A4`) | Accuracy / Parity |
-|---|---|---|---|---|---|
-| **1. Pure C Code Alone (Host CPU)** | `sw/c_standalone_bench.c` + `sw/ps4_c_infer.h` | GCC `11.4.0` (`-O2 -std=c99`) | **`12.9502 us/vec`** (`77,218.9 inf/s`) | **`10.1975 us/vec`** (`98,063.1 inf/s`) | `98.33%` (`8b`) / `97.67%` (`4b`), **`0/300` mismatches** |
-| **2. PS Standalone (ARM Cortex-A9 Alone)** | `sw/ps_only_bench.c` -> `ps_only_bench.elf` (`584,648 B`) | Vitis `2026.1` (`-O2`, Global Timer `333.33 MHz`, no PL/DMA) | **`232.7 us/vec`** *(measured via `COM14` C baseline)* | **`233.0 us/vec`** *(measured via `COM14` C baseline)* | Exact integer match to PL (`0` mismatches) |
-| **3. PL Standalone (FPGA Fabric Alone)** | `rtl/ps4_bitserial_top.v` / `sw/pl_only_bench.c` (`630,212 B`) | Vivado `2026.1` (`100 MHz`) + Verilator `2,947x2` | **`191.06 us`** (`19,106 cyc`, `94.88%`) | **`98.74 us`** (`9,874 cyc`, `95.22%`) | **`0/5,894` RTL mismatches**, **`0/220` DSP48E1**, `WNS +1.413 ns` |
-| **4. Full SoC End-to-End (`DMA + PL`)** | `sw/main.c` -> `ps4_demo_app.elf` (`686,316 B`) & `BOOT.BIN` | Vitis `2026.1` (`-O2`, AXI-DMA `MM2S` `564 B` + PL) | **`196.6 us/vec`** (`5.6 us` DMA overhead) | **`104.3 us/vec`** (`5.6 us` DMA overhead) | **`50/50` hardware HIL bit-exact (`COM14`)** |
-| **Pure PL Speedup vs. ARM `-O2` C** | `reports/hil.json` (`COM14`) | Measured Cortex-A9 Global Timer vs. PL `CYCLE_CNT` | **`1.22x`** vs. ARM (`1.935x` `8b->4b`) | **`2.36x`** vs. ARM | End-to-end DMA+PL faster in **both** modes (`1.18x` / `2.23x`) |
+| Metric | **1. Pure C Alone** *(Host GCC `-O2`)* | **2. Just PS Alone** *(ARM Cortex-A9 `-O2`, Zero PL)* | **3. Just PL Alone** *(`ps4_core_0 @ 100 MHz`, Zero ARM Math)* | **4. Whole System** *(`PS + DMA + PL`, `BOOT.BIN`)* |
+|---|---|---|---|---|
+| **Source / ELF** | `sw/c_standalone_bench.c` + `sw/ps4_c_infer.h` | `sw/ps_only_bench.c` (`ps_only_bench.elf`, `584,648` B) | `rtl/ps4_bitserial_top.v` + `sw/pl_only_bench.c` (`630,212` B) | `sw/main.c` (`ps4_demo_app.elf` / `release/BOOT.BIN`) |
+| **8-bit (`W8A8`) Latency** | `12.099 us` live (`12.9502 us` JSON) | **`232.7 us`** *(Global Timer `COM14`)* | **`191.06 us`** (`19,106` cyc) | **`196.6 us`** (`191.0 us` PL + `5.6 us` DMA) |
+| **4-bit (`W4A4`) Latency** | `9.920 us` live (`10.1975 us` JSON) | **`233.0 us`** *(Global Timer `COM14`)* | **`98.74 us`** (`9,874` cyc) | **`104.3 us`** (`98.7 us` PL + `5.6 us` DMA) |
+| **8b -> 4b Speedup** | `1.27x` *(host cache)* | **`1.00x`** *(fixed `32b` ARM ops)* | **`1.935x` E2E** (`2.000x` pure compute) | **`1.885x` E2E** (`196.6` -> `104.3 us`) |
+| **Speedup vs. ZedBoard ARM PS** | Laptop x86 CPU | `1.00x` (baseline) | **`1.22x` (`8b`) / `2.36x` (`4b`)** | **`1.18x` (`8b`) / `2.23x` (`4b`)** |
+| **Accuracy / Parity** | `8b: 98.33%`, `4b: 97.67%` (`N=300`, `0` mismatch) | Bit-exact match (`0` mismatch) | **`8b: 94.88%`, `4b: 95.22%` (`N=2,947`, `0/5,894` mismatch)** | **`50/50` hardware HIL (`COM14`, `0` mismatch)** |
+| **DSP48E1 & Resources / Power** | Laptop CPU | PS7 only (`1.539 W` est.) | **`0 / 220` DSP48**, `578` LUT (`PE16`), `WNS +1.413 ns` | **`0 / 220` DSP48**, `2,879` LUT (`5.41%`), `1.757 W` est. (`0.071 W` PL) |
 
 ---
 

@@ -198,6 +198,7 @@ def main() -> int:
     golden_p = ROOT / "golden" / "results.json"
     imu_p = REP / "imu_validation.json"
     hil_p = REP / "hil.json"
+    c_bench_p = REP / "bench_c_standalone.json"
     power_rpt_p = REP / "power.rpt"
     timesim_log_p = REP / "sim" / "post_impl_timing_sim.log"
 
@@ -207,6 +208,7 @@ def main() -> int:
     golden = _load_json(golden_p)
     imu = _load_json(imu_p)
     hil = _load_json(hil_p)
+    c_bench = _load_json(c_bench_p)
 
     s_tag = _stamp(summary_p, "reports/summary.json")
     y_tag = _stamp(yosys_p, "reports/yosys_synth_summary.json")
@@ -319,8 +321,17 @@ def main() -> int:
     hil_ok = bool(hil and hil.get("status") == "PASS")
     arm8 = f"{hil['arm_8b_us']} us" if hil_ok and "arm_8b_us" in hil else "pending"
     arm4 = f"{hil['arm_4b_us']} us" if hil_ok and "arm_4b_us" in hil else "pending"
+    dma8 = f"{hil['dma_pl_8b_us']} us" if hil_ok and "dma_pl_8b_us" in hil else "pending"
+    dma4 = f"{hil['dma_pl_4b_us']} us" if hil_ok and "dma_pl_4b_us" in hil else "pending"
     spd8 = f"{hil['speedup_8b']}x" if hil_ok and "speedup_8b" in hil else "pending"
     spd4 = f"{hil['speedup_4b']}x" if hil_ok and "speedup_4b" in hil else "pending"
+    e2e_spd8 = _ratio(hil.get("arm_8b_us"), hil.get("dma_pl_8b_us"), 2) if hil_ok else "pending"
+    e2e_spd4 = _ratio(hil.get("arm_4b_us"), hil.get("dma_pl_4b_us"), 2) if hil_ok else "pending"
+    ps_spd_8b_to_4b = _ratio(hil.get("arm_8b_us"), hil.get("arm_4b_us"), 2) if hil_ok else "pending"
+    dma_ovh8 = f"{round(hil['dma_pl_8b_us'] - hil['pl_8b_us'], 1)} us" if hil_ok else "pending"
+    c8_host = f"{c_bench['w8a8']['host_us_per_infer']} us" if c_bench else "pending"
+    c4_host = f"{c_bench['w4a4']['host_us_per_infer']} us" if c_bench else "pending"
+    c_ratio = _ratio(c_bench["w8a8"]["host_us_per_infer"], c_bench["w4a4"]["host_us_per_infer"], 2) if c_bench else "pending"
 
     now_s = datetime.now().strftime("%Y-%m-%d %H:%M")
 
@@ -409,6 +420,15 @@ def main() -> int:
         "|---|---|---|---|---|",
         f"| 8-bit (W8A8) | {us8} us ({_fmt_num(c8)} cyc) | {arm8} | {spd8} | {g_tag} {hil_tag} |",
         f"| 4-bit (W4A4) | {us4} us ({_fmt_num(c4)} cyc) | {arm4} | {spd4} | {g_tag} {hil_tag} |",
+        "",
+        "### Full 4-Way Comparison: Pure C Code vs. Just PS vs. Just PL vs. Whole System",
+        "| Metric | 1. Pure C Alone (Host `-O2`) | 2. Just PS Alone (`ARM Cortex-A9 -O2`) | 3. Just PL Alone (`ps4_core_0 @ 100 MHz`) | 4. Whole System (`PS + DMA + PL`) |",
+        "|---|---|---|---|---|",
+        f"| **8-bit (`W8A8`) Latency** | {c8_host} | {arm8} | **{us8} us** (`{_fmt_num(c8)}` cyc) | **{dma8}** ({us8} us PL + {dma_ovh8} DMA) |",
+        f"| **4-bit (`W4A4`) Latency** | {c4_host} | {arm4} | **{us4} us** (`{_fmt_num(c4)}` cyc) | **{dma4}** ({us4} us PL + {dma_ovh8} DMA) |",
+        f"| **8b -> 4b Speedup** | {c_ratio} | {ps_spd_8b_to_4b} (fixed `32b` CPU ops) | **{r_e2e}** E2E (`{r_comp}` compute) | **{_ratio(hil.get('dma_pl_8b_us'), hil.get('dma_pl_4b_us'), 2) if hil_ok else 'pending'}** E2E |",
+        f"| **Speedup vs. ZedBoard ARM PS** | Host x86 CPU | 1.00x (baseline) | **{spd8} (`8b`) / {spd4} (`4b`)** | **{e2e_spd8} (`8b`) / {e2e_spd4} (`4b`)** |",
+        f"| **Hardware / DSP48** | Laptop x86 CPU | PS7 only (`{_fmt_num(pwr_ps7, ' W')}` est.) | **{_fmt_num(dsp_used)}/{_fmt_num(dsp_avail)} DSP48**, `{_fmt_num(pe_lut)}` LUT (PE16 OOC) | **{_fmt_num(dsp_used)}/{_fmt_num(dsp_avail)} DSP48**, `{_fmt_num(lut_u)}` LUT ({lut_p}%), `{_fmt_num(pwr_tot, ' W')}` est. |",
         "",
         "If ARM columns show `pending`, plug in a ZedBoard and run `make hil` to measure real board times.",
         "",
