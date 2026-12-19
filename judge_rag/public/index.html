@@ -992,7 +992,7 @@
           <div class="sec-hd" style="margin-top:0;"><span>On-Board LEDs LD[7:0]</span><span class="panel-sub">Bit-mapped status</span></div>
           <div id="ledsBank" class="led-rail"></div>
 
-          <div class="sec-hd"><span>Slide Switches SW[7:0] (Click to flip)</span><span class="panel-sub">SW7..1=Idx &middot; SW0=Precision</span></div>
+          <div class="sec-hd"><span>Slide Switches SW[7:0] (Hardware State)</span><span id="swSubLbl" class="panel-sub">SW7..1=Idx &middot; SW0=Precision</span></div>
           <div id="swBank" class="dip-housing"></div>
 
           <div class="btn-deck">
@@ -1272,6 +1272,8 @@
 <script>
 let OVERVIEW = null, METRICS = null, LAST_INFER = null, SW0_MODE = "both", STREAM_TIMER = null;
 let LAST_BOARD_PARITY = null, LAST_BOARD_OBJ = null, GLOSSARY_DATA = null, GLOSSARY_LOADED = false;
+let BOARD_HW_SWITCHES = { valid: false, sw_hi: 0, sw0: 0 };
+let BOARD_EVENT_SEQ = 0;
 let _boardSyncBusy = false;
 let wsPort = null, wsReader = null, wsWriter = null, wsPipeInDone = null, wsPipeOutDone = null, wsBuf = "", wsWaiters = [];
 
@@ -1379,14 +1381,28 @@ function toggleStream() {
 }
 
 function renderDipSwitches(idx, sw0Mode) {
-  const sw71 = Math.floor((idx % 300) / 2) & 0x7F;
-  const word = (sw71 << 1) | (sw0Mode === '4b' ? 0 : 1);
+  const liveHw = Boolean(wsPort && BOARD_HW_SWITCHES.valid);
+  const sw71 = liveHw ? (BOARD_HW_SWITCHES.sw_hi & 0x7F) : (Math.floor((idx % 300) / 2) & 0x7F);
+  const sw0Bit = liveHw ? (BOARD_HW_SWITCHES.sw0 ? 1 : 0) : (sw0Mode === '4b' ? 0 : 1);
+  const word = (sw71 << 1) | sw0Bit;
+  const subEl = document.getElementById('swSubLbl');
+  if (subEl) {
+    subEl.textContent = liveHw
+      ? `Live ZedBoard GPIO: SW[7:1]=0x${sw71.toString(16).toUpperCase().padStart(2, '0')} · SW0=${sw0Bit}`
+      : 'SW7..1=Idx · SW0=Precision';
+  }
   document.getElementById('swBank').innerHTML = Array.from({ length: 8 }, (_, k) => {
     const b = 7 - k, up = (word >> b) & 1;
     return `<div class="dip-unit ${up?'up':''}" onclick="toggleDipBit(${b})"><div class="dip-slot"><div class="dip-slider"></div></div><div class="dip-id">SW${b}</div></div>`;
   }).join('');
 }
 function toggleDipBit(b) {
+  if (wsWriter && BOARD_HW_SWITCHES.valid) {
+    if (b === 0) return setSw0Mode(SW0_MODE === '4b' ? '8b' : '4b');
+    appendUartLog('[WebSerial] SW[7:1] show physical ZedBoard switches (flip switch on PCB or use Sample / BTNL / BTNU). Re-reading GPIO...', 'sys');
+    wsSend('status');
+    return;
+  }
   if (b === 0) return setSw0Mode(SW0_MODE === '4b' ? '8b' : '4b');
   const el = document.getElementById('sampleIdx');
   let sw71 = Math.floor((Number(el.value||0)%300)/2) & 0x7F;
@@ -1408,10 +1424,12 @@ async function runInfer(skipUartTx = false) {
   const tf = Number(document.getElementById('traceFeat').value||0);
   const tn = Number(document.getElementById('traceNeuron').value||0);
   const backend = document.getElementById('backendSel').value;
+  const seqAtStart = BOARD_EVENT_SEQ;
   const d = await fetch('/api/infer', {
     method:'POST', headers:{'Content-Type':'application/json'},
     body:JSON.stringify({ idx, mode:SW0_MODE, noise_std:noiseStd, trace_feature:tf, trace_neuron:tn })
   }).then(r => r.json());
+  if (skipUartTx && seqAtStart !== BOARD_EVENT_SEQ) return;
   LAST_INFER = d;
   if (!skipUartTx && backend === 'webserial' && wsWriter) {
     try {
@@ -1433,6 +1451,8 @@ function renderInference(d, src = 'Cloud') {
   if (!d || d.error) return;
   const r8 = d.results['8b'], r4 = d.results['4b'], p = r8 || r4;
   const cm = getCycleMeta();
+  const sIdxEl = document.getElementById('sampleIdx');
+  if (sIdxEl && Number.isFinite(Number(d.idx))) sIdxEl.value = String(d.idx);
   renderDipSwitches(d.idx, SW0_MODE);
   document.querySelectorAll('.act-chip').forEach((btn) => {
     btn.classList.toggle('is-active', Number(btn.dataset.act) === p.pred_class);
@@ -1711,7 +1731,10 @@ async function wsDisconnect(reason = 'Disconnected (Cloud Fallback)') {
     try { wsWaiters.shift()(null); } catch (_) {}
   }
   LAST_BOARD_PARITY = null;
+  LAST_BOARD_OBJ = null;
+  BOARD_HW_SWITCHES = { valid: false, sw_hi: 0, sw0: 0 };
   setSerialState(reason.includes('Cloud') ? reason : `${reason}`, false);
+  renderDipSwitches(Number(document.getElementById('sampleIdx')?.value || 0), SW0_MODE);
   document.getElementById('backendSel').value = 'cloud';
   appendUartLog(`[WebSerial] ${reason}`);
 }
@@ -1785,22 +1808,50 @@ async function copyUartLog(btnEl) {
 }
 
 async function syncUiFromBoardEvent(obj) {
-  if (_boardSyncBusy || !obj) return;
+  if (!obj || typeof obj !== 'object') return;
   const cmd = String(obj.cmd || '');
+  const cmdLow = cmd.toLowerCase();
+
+  // Always capture true physical ZedBoard GPIO switch state whenever reported
+  if (typeof obj.sw_hi === 'number') {
+    BOARD_HW_SWITCHES.valid = true;
+    BOARD_HW_SWITCHES.sw_hi = obj.sw_hi & 0x7F;
+  }
+  if (typeof obj.sw0 === 'number') {
+    BOARD_HW_SWITCHES.valid = true;
+    BOARD_HW_SWITCHES.sw0 = obj.sw0 ? 1 : 0;
+  }
+  if (cmd === 'GPIO_SW' && Number.isFinite(Number(obj.idx))) {
+    BOARD_HW_SWITCHES.valid = true;
+    BOARD_HW_SWITCHES.sw_hi = Math.floor((Number(obj.idx) % 300) / 2) & 0x7F;
+  }
+  if (cmd === 'SW0' && typeof obj.mode === 'number') {
+    BOARD_HW_SWITCHES.valid = true;
+    BOARD_HW_SWITCHES.sw0 = obj.mode ? 1 : 0;
+  }
+
+  if (_boardSyncBusy) return;
   const boardInitiated = ['SW0', 'GPIO_SW', 'BTNL', 'BTNU', 'BTND'].includes(cmd);
-  if (typeof obj.sw0 === 'number' && ['status', 'set_mode', 'regs'].includes(cmd)) {
+  if (typeof obj.sw0 === 'number' && ['status', 'set_mode', 'regs', 'ping'].includes(cmdLow)) {
     SW0_MODE = obj.sw0 ? '8b' : '4b';
     document.getElementById('sw0ModeSel').value = SW0_MODE;
-    if (typeof obj.sw_hi === 'number') {
-      const idx = Math.min(2946, obj.sw_hi * 2);
-      document.getElementById('sampleIdx').value = idx;
-      renderDipSwitches(idx, SW0_MODE);
-    } else {
-      renderDipSwitches(Number(document.getElementById('sampleIdx').value || 0), SW0_MODE);
+    const targetIdx = (typeof obj.sw_hi === 'number') ? Math.min(2946, obj.sw_hi * 2) : Number(document.getElementById('sampleIdx').value || 0);
+    document.getElementById('sampleIdx').value = String(targetIdx);
+    renderDipSwitches(targetIdx, SW0_MODE);
+    if (cmdLow === 'status' && typeof obj.sw_hi === 'number' && (!LAST_INFER || LAST_INFER.idx !== targetIdx)) {
+      _boardSyncBusy = true;
+      try {
+        await runInfer(true);
+      } finally {
+        _boardSyncBusy = false;
+      }
     }
     return;
   }
-  if (!boardInitiated) return;
+  if (!boardInitiated) {
+    renderDipSwitches(Number(document.getElementById('sampleIdx').value || 0), SW0_MODE);
+    return;
+  }
   if (Number.isFinite(Number(obj.idx)) && obj.idx >= 0 && obj.idx < 2947) {
     document.getElementById('sampleIdx').value = Number(obj.idx);
   }
@@ -1820,6 +1871,7 @@ async function syncUiFromBoardEvent(obj) {
 
 function applyBoardTelemetry(obj) {
   if (!obj || typeof obj !== 'object') return;
+  BOARD_EVENT_SEQ++;
   LAST_BOARD_OBJ = obj;
   if (typeof obj.parity === 'boolean') LAST_BOARD_PARITY = obj.parity;
   syncUiFromBoardEvent(obj);

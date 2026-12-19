@@ -387,8 +387,10 @@ static void print_json_run(const char *cmd, uint32_t idx, int mode_8b, uint8_t y
     uint32_t r_tot  = ps4_read(PS4_REG_TOTAL_CNT);
     uint32_t r_cor  = ps4_read(PS4_REG_CORRECT_CNT);
     uint32_t r_cfg  = ps4_read(PS4_REG_CONFIG_META);
+    uint32_t sw_hi  = Xil_In32(AXI_GPIO_BASEADDR + GPIO2_DATA_OFFSET) & 0x7FU;
+    uint32_t sw0    = (r_stat >> 3) & 0x1U;
     int parity_ok   = (in->pl_pred == in->arm_pred) ? 1 : 0;
-    xil_printf("@JSON {\"cmd\":\"%s\",\"idx\":%u,\"mode\":%d,\"truth\":%u,\"y_true\":%u,"
+    xil_printf("@JSON {\"cmd\":\"%s\",\"idx\":%u,\"mode\":%d,\"sw0\":%u,\"sw_hi\":%u,\"truth\":%u,\"y_true\":%u,"
                "\"pred8\":%d,\"pred4\":%d,\"pl_pred\":%u,\"arm_pred\":%u,"
                "\"cycles8\":%u,\"cycles4\":%u,\"pl_cycles\":%u,\"parity\":%s,"
                "\"max_logit\":%d,\"logits\":[%d,%d,%d,%d,%d,%d],"
@@ -397,7 +399,7 @@ static void print_json_run(const char *cmd, uint32_t idx, int mode_8b, uint8_t y
                "\"leds\":%u,\"dsp\":0,\"dsp0\":%u,\"magic\":\"0x%04X\","
                "\"regs\":{\"status\":\"0x%08X\",\"prediction\":\"0x%08X\",\"cycle_cnt\":%u,"
                "\"total\":%u,\"correct\":%u,\"cyc4\":%u,\"cyc8\":%u,\"config\":\"0x%08X\"}}\r\n",
-               cmd, (unsigned)idx, mode_8b, (unsigned)y_true, (unsigned)y_true,
+               cmd, (unsigned)idx, mode_8b, (unsigned)sw0, (unsigned)sw_hi, (unsigned)y_true, (unsigned)y_true,
                mode_8b ? (int)in->pl_pred : -1, mode_8b ? -1 : (int)in->pl_pred,
                (unsigned)in->pl_pred, (unsigned)in->arm_pred,
                (unsigned)c8, (unsigned)c4, (unsigned)in->pl_cycles, parity_ok ? "true" : "false",
