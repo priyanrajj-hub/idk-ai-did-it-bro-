@@ -1,0 +1,34 @@
+{
+  "ps4_bitserial_top": {
+    "LUT": 2005,
+    "FF": 812,
+    "BRAM36": 9,
+    "BRAM18": 10,
+    "DSP48E1": 0,
+    "LATCH": 0
+  },
+  "bit_serial_pe_array": {
+    "LUT": 866,
+    "FF": 416,
+    "BRAM36": 0,
+    "BRAM18": 0,
+    "DSP48E1": 0,
+    "LATCH": 0
+  },
+  "mac_baseline_lut": {
+    "LUT": 2653,
+    "FF": 416,
+    "BRAM36": 0,
+    "BRAM18": 0,
+    "DSP48E1": 0,
+    "LATCH": 0
+  },
+  "mac_baseline_dsp": {
+    "LUT": 2,
+    "FF": 0,
+    "BRAM36": 0,
+    "BRAM18": 0,
+    "DSP48E1": 16,
+    "LATCH": 0
+  }
+}

@@ -15,7 +15,7 @@
 | Phase 4 | Verification (`tb/`) — Self-checking unit & 2947-sample system TBs | DONE | All 5 unit TBs + sys VCD + Icarus 20 + Verilator 2,947x2 (8b 94.88% @ 18,544 cyc, 4b 95.22% @ 9,312 cyc, 1.991x, 0 mismatches) + Vivado `xsim` PASS |
 | Phase 5 | Implementation (`vivado/`) — BD, synth, impl, DSP=0 & timing gate | DONE | Bitstream + XSA built at 100 MHz (`WNS = +0.439 ns`, `Fmax = 104.59 MHz`), **0 DSP48E1**, **0 Latches**, 2,883 LUTs (5.42%), 2,708 FFs, 24 BRAM (17.14%); OOC PE16 uses 2.66x fewer LUTs and 3.00x lower dynamic power than LUT-MAC |
 | Phase 6 | PS Bare-Metal SW (`sw/`) — AXI-DMA/Lite driver, ARM baseline, UART | DONE | Built `sw/build/ps4_demo_app.elf` (627,008 B) via Vitis 2026.1 headless CLI; verified `xparameters.h` (`PS4=0x40000000`, `DMA=0x40400000`, `GPIO=0x41200000`); ARM vs PL UART timer awaiting board capture |
-| Phase 7 | Benchmarks & 7-slide PPT (`docs/`, `reports/`) | IN PROGRESS | Generating `BENCHMARKS.md`, benchmark charts, and `PS4_BitSerial_ZedRush_Final.pptx` from measured reports |
+| Phase 7 | Benchmarks & 7-slide PPT (`docs/`, `reports/`) | DONE | Generated `reports/BENCHMARKS.md`, benchmark charts (`docs/charts/*.png`), `docs/QA_CHEATSHEET.md`, and `docs/PS4_BitSerial_ZedRush_Final.pptx` strictly from observed reports (board UART/ARM numbers marked `pending` until live run) |
 
 ## Done
 - **Phase 0:** Cloned repo, scaffolded directories, installed `torch 2.16.0+cpu`, `cocotb 2.1.0`, `pyserial`, `gh`, Open VSX extensions, and official Digilent `Zedboard-Master.xdc`.
@@ -25,9 +25,10 @@
 - **Phase 4:** Verified all 5 unit TBs (Icarus), 1-sample VCD + waveform plots, 20-sample system TB (Icarus & Vivado `xsim`), and all 2,947 UCI HAR vectors in both 8b (`94.88%` @ `18,544` cyc) and 4b (`95.22%` @ `9,312` cyc, `1.991x` speedup, `0 mismatches`) in Verilator C++.
 - **Phase 5:** Packaged custom IP (`ps4_bitserial_top`), synthesized & implemented Zynq7 BD + custom IP at 100 MHz (`WNS = +0.439 ns`, `Fmax = 104.59 MHz`), verified **0 DSP48E1** and **0 Latches**, exported `.bit` and `.xsa`, and completed OOC PE16 vs LUT-MAC/DSP-MAC area & power benchmarks.
 - **Phase 6:** Built bare-metal ARM Cortex-A9 ELF (`sw/build/ps4_demo_app.elf`, 627,008 B) via Vitis 2026.1 headless CLI, verified `xparameters.h` peripheral bindings (`0x40000000` / `0x40400000` / `0x41200000`), and prepared `sw/uart_capture.py`.
+- **Phase 7:** Generated `reports/BENCHMARKS.md`, `docs/charts/bench_accuracy.png`, `docs/charts/bench_cycles_and_area.png`, `docs/QA_CHEATSHEET.md`, and the 7-slide presentation `docs/PS4_BitSerial_ZedRush_Final.pptx`.
 
 ## In Progress
-- **Phase 7:** Building final measured `reports/BENCHMARKS.md`, benchmark charts, and 7-slide PPT (`docs/PS4_BitSerial_ZedRush_Final.pptx`).
+- None (all software, RTL, simulation, Vivado bitstream/XSA, Vitis ELF, and PPTX deliverables built and verified; only physical ZedBoard UART capture via `sw/uart_capture.py` remains pending hardware connection).
 
 ## Blocked
 - None.
