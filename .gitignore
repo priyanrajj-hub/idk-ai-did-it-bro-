@@ -30,3 +30,8 @@ sw/build/
 *.elf
 *.bit
 *.xsa
+
+# Local secrets for Judge RAG (NEVER commit API keys)
+.env
+*.env
+judge_rag/.env
