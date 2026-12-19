@@ -19,7 +19,9 @@ If you have Vitis 2026.1 open at **"Create Platform Component -> Select hardware
 ```text
 C:\ps4_vitis_bench_ws
 ```
-In Vitis 2026.1 simply click **`File -> Open Workspace`** and pick **`C:\ps4_vitis_bench_ws`** to inspect or run `ps_only_bench`, `pl_only_bench`, and `ps4_demo_app` directly.
+In Vitis 2026.1 simply click **`File -> Set Workspace ...`** (`Ctrl+K, Ctrl+O`), pick **`C:\ps4_vitis_bench_ws`**, and inspect/run `ps_only_bench`, `pl_only_bench`, and `ps4_demo_app` directly.
+
+![Vitis Unified IDE 2026.1 Benchmarks Workspace](screenshots/21_vitis_2026_1_benchmarks_workspace.png)
 
 ---
 

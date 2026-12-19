@@ -75,6 +75,12 @@ Every number below is read directly from generated verification files — zero i
 | :---: | :---: |
 | ![Vivado Synthesis Utilization 0 DSP48E1](docs/screenshots/17_vivado_synth_dsp0_reports.png) | ![Vivado Power Summary 1.757 W](docs/screenshots/19_vivado_power_summary_1757w.png) |
 
+| Vitis Unified IDE `2026.1` Standalone Benchmarks Workspace (`-O2`) | Live JTAG Hardware Manager Programmed (`xc7z020_1`) |
+| :---: | :---: |
+| ![Vitis 2026.1 Benchmarks Workspace](docs/screenshots/21_vitis_2026_1_benchmarks_workspace.png) | ![Vivado Hardware Manager Programmed](docs/screenshots/20_vivado_hw_manager_programmed.png) |
+
+> Full isolated **PS**, **PL**, and **C** instructions & Vitis ELF sizes: [`docs/VITIS_PS_PL_C_BENCHMARKS.md`](docs/VITIS_PS_PL_C_BENCHMARKS.md)
+
 ### 3. Quantitative Benchmarks & Cycle-Accurate Waveforms
 
 | Golden & RTL Accuracy (`N = 2,947` UCI HAR) | 4-bit vs 8-bit Cycles & `16-PE` LUT Area Comparison |
