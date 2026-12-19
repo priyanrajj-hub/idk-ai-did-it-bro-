@@ -57,7 +57,7 @@
 
   .kpi { background:var(--card2); border:1px solid var(--border); border-radius:9px; padding:10px 12px; }
   .kpi .lbl { font-size:0.69rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted); font-weight:700; }
-  .kpi .val { font-size:1.22rem; font-weight:800; color:#fff; margin-top:3px; font-family:ui-monospace,monospace; }
+  .kpi .val { font-size:1.05rem; font-weight:800; color:#fff; margin-top:3px; font-family:ui-monospace,monospace; overflow-wrap:anywhere; }
   .kpi .hint { font-size:0.73rem; color:#86efac; margin-top:2px; }
 
   label { font-size:0.72rem; color:var(--muted); display:block; margin-bottom:3px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; }
@@ -83,7 +83,7 @@
     display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;
   }
   .pred-big { font-size:1.55rem; font-weight:900; color:#86efac; letter-spacing:0.01em; }
-  .bar-row { display:grid; grid-template-columns:150px 1fr 82px; align-items:center; gap:8px; margin:5px 0; font-size:0.79rem; }
+  .bar-row { display:grid; grid-template-columns:168px 1fr 88px; align-items:center; gap:8px; margin:5px 0; font-size:0.78rem; }
   .bar-track { height:14px; background:#050912; border:1px solid #1e293b; border-radius:5px; overflow:hidden; }
   .bar-fill { height:100%; background:linear-gradient(90deg,#2563eb,#06b6d4); transition:width .18s; }
   .bar-fill.win { background:linear-gradient(90deg,#15803d,#22c55e); }
@@ -227,10 +227,10 @@
           </div>
 
           <div class="grid4" style="margin-bottom:10px;">
-            <div class="kpi"><div class="lbl">Ground Truth</div><div class="val" id="trueLbl" style="font-size:0.92rem;">-</div><div class="hint" id="trueIdx">#0</div></div>
-            <div class="kpi"><div class="lbl">8-bit Pred (SW0=1)</div><div class="val" id="pred8Lbl" style="font-size:0.92rem;">-</div><div class="hint" id="pred8Meta">18,544 cyc</div></div>
-            <div class="kpi"><div class="lbl">4-bit Pred (SW0=0)</div><div class="val" id="pred4Lbl" style="font-size:0.92rem;">-</div><div class="hint" id="pred4Meta">9,312 cyc</div></div>
-            <div class="kpi"><div class="lbl">PL Cycles Saved</div><div class="val" style="font-size:0.92rem;color:var(--cyan);">1.991&times;</div><div class="hint">0 DSP48 Slices</div></div>
+            <div class="kpi"><div class="lbl">Ground Truth</div><div class="val" id="trueLbl" style="font-size:0.78rem;">-</div><div class="hint" id="trueIdx">#0</div></div>
+            <div class="kpi"><div class="lbl">8-bit Pred (SW0=1)</div><div class="val" id="pred8Lbl" style="font-size:0.78rem;">-</div><div class="hint" id="pred8Meta">18,544 cyc</div></div>
+            <div class="kpi"><div class="lbl">4-bit Pred (SW0=0)</div><div class="val" id="pred4Lbl" style="font-size:0.78rem;">-</div><div class="hint" id="pred4Meta">9,312 cyc</div></div>
+            <div class="kpi"><div class="lbl">PL Cycles Saved</div><div class="val" style="font-size:0.9rem;color:var(--cyan);">1.991&times;</div><div class="hint">0 DSP48 Slices</div></div>
           </div>
 
           <h3>6-Class Softmax &amp; Quantized Hardware Logits</h3>
