@@ -112,19 +112,20 @@ def _table(slide, x: float, y: float, w: float, h: float, rows: list[list[str]],
         for c, val in enumerate(row):
             cell = tbl.cell(r, c)
             cell.text = str(val)
-            p = cell.text_frame.paragraphs[0]
-            p.font.size = Pt(font_pt)
-            if r == 0:
-                cell.fill.solid()
-                cell.fill.fore_color.rgb = NAVY
-                p.font.bold = True
-                p.font.color.rgb = WHITE
-            else:
-                cell.fill.solid()
-                cell.fill.fore_color.rgb = CARD_BG if r % 2 == 1 else RGBColor(0xF1, 0xF5, 0xF9)
-                p.font.color.rgb = NAVY
-                if c == 0:
+            for p_idx, p in enumerate(cell.text_frame.paragraphs):
+                p.font.size = Pt(font_pt)
+                if r == 0:
                     p.font.bold = True
+                    p.font.color.rgb = WHITE
+                else:
+                    p.font.color.rgb = NAVY
+                    if c == 0 and p_idx == 0:
+                        p.font.bold = True
+            cell.fill.solid()
+            if r == 0:
+                cell.fill.fore_color.rgb = NAVY
+            else:
+                cell.fill.fore_color.rgb = CARD_BG if r % 2 == 1 else RGBColor(0xF1, 0xF5, 0xF9)
 
 
 def main() -> int:
