@@ -177,12 +177,14 @@ try {
     assert.equal(goldPred4[idx], cls, `golden pred4 mismatch at idx ${idx}`);
   }
 
-  // (b) Verify Glossary tab & Bit-Serial 3 x 11 = 33 walkthrough exist in index.html
+  // (b) Verify Glossary tab, Bit-Serial 3 x 11 = 33 walkthrough, Hologram & Hardware Terminal exist in index.html
   assert.ok(indexHtml.includes('data-tab="glossary"'), "Missing Glossary nav tab");
   assert.ok(indexHtml.includes('id="tab-glossary"'), "Missing #tab-glossary pane");
   assert.ok(indexHtml.includes('id="glossarySearch"'), "Missing #glossarySearch input");
   assert.ok(indexHtml.includes('id="walkSlider"'), "Missing #walkSlider for 3 x 11 = 33 walkthrough");
   assert.ok(/3\s*(&times;|×|x)\s*11\s*=\s*33/.test(indexHtml), "Missing 3 × 11 = 33 walkthrough text");
+  assert.ok(indexHtml.includes('id="holoCanvas"') && indexHtml.includes('id="holoCard"'), "Missing PS 4 Hologram canvas");
+  assert.ok(indexHtml.includes('id="uartTerminalCard"') && indexHtml.includes('term-cmd-chip'), "Missing interactive UART terminal UI");
 
   const bench = await (await fetch(`${base}/api/benchmark`, {
     method: "POST",
@@ -322,6 +324,8 @@ try {
       window.__PS4_MOCK_SERIAL__ = { requestPort: async () => mockPort, addEventListener: () => {} };
       await window.connectWebSerial();
       const s3 = document.getElementById("topConnBadge").textContent;
+      const holoConnected = document.body.classList.contains("board-connected") && document.getElementById("holoLinkTag").textContent.includes("ZEDBOARD LIVE");
+      const termConnected = document.getElementById("termConnPill").textContent.includes("LIVE USB-UART");
       await window.wsSend("BOTH 0");
       await new Promise((r) => setTimeout(r, 80));
       const wsSpeed = document.getElementById("wsSpeedup").textContent;
@@ -337,11 +341,13 @@ try {
       await window.connectWebSerial();
       const s5 = document.getElementById("topConnBadge").textContent;
       await window.wsDisconnect();
-      return { s1, s2, s3, wsSpeed, wsBothCyc, s4, s5, written };
+      return { s1, s2, s3, holoConnected, termConnected, wsSpeed, wsBothCyc, s4, s5, written };
     });
     assert.ok(wsReport.s1.includes("No Port Selected"), wsReport.s1);
     assert.ok(wsReport.s2.includes("Permission Denied"), wsReport.s2);
     assert.ok(wsReport.s3.includes("115200"), wsReport.s3);
+    assert.equal(wsReport.holoConnected, true, "Hologram did not lock into ZedBoard live mode");
+    assert.equal(wsReport.termConnected, true, "Terminal pill did not switch to LIVE USB-UART");
     assert.ok(wsReport.wsSpeed.includes("35.9x"), wsReport.wsSpeed);
     assert.ok(wsReport.wsBothCyc.includes("19106") && wsReport.wsBothCyc.includes("9874"), wsReport.wsBothCyc);
     assert.ok(wsReport.s4.includes("Disconnected"), wsReport.s4);

@@ -8,16 +8,17 @@
 <link rel="stylesheet" href="/fonts/fonts.css" />
 <style>
   :root {
-    --bg: #0b0c0e;
-    --surface: #121417;
-    --surface-2: #181b20;
-    --well: #07080a;
-    --border: #24272e;
-    --border-hi: #343943;
+    --bg: #07090d;
+    --surface: #101319;
+    --surface-2: #171b24;
+    --well: #06080b;
+    --border: #222733;
+    --border-hi: #343d4f;
     --text: #f4f4f5;
     --text-2: #a1a1aa;
     --muted: #71717a;
     --emerald: #10b981;
+    --cyan: #22d3ee;
     --amber: #f59e0b;
     --red: #ef4444;
     --font-disp: "Space Grotesk", system-ui, sans-serif;
@@ -28,36 +29,61 @@
   html, body {
     margin: 0;
     background: var(--bg);
+    background-image:
+      radial-gradient(circle at 18% 0%, rgba(16,185,129,0.06), transparent 42%),
+      radial-gradient(circle at 85% 12%, rgba(34,211,238,0.05), transparent 38%),
+      linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
     color: var(--text);
     font-family: var(--font-sans);
     font-size: 13px;
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
   }
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: var(--well); }
+  ::-webkit-scrollbar-thumb { background: #262c38; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #374151; }
+
+  body.board-connected .pcb-deck {
+    border-color: rgba(16,185,129,0.55);
+    border-top: 2px solid var(--emerald);
+    box-shadow: 0 0 28px rgba(16,185,129,0.12);
+  }
+  body.board-connected .holo-card {
+    border-color: rgba(34,211,238,0.58);
+    box-shadow: 0 0 32px rgba(16,185,129,0.16), inset 0 0 28px rgba(34,211,238,0.06);
+  }
+  body.board-connected .status-badge {
+    border-color: rgba(16,185,129,0.55);
+    background: rgba(16,185,129,0.09);
+    color: #ecfdf5;
+  }
 
   /* Precision Top Instrument Header */
   .topbar {
-    min-height: 50px;
-    padding: 6px 22px;
+    min-height: 48px;
+    padding: 6px 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 8px;
     background: var(--well);
     border-bottom: 1px solid var(--border);
   }
-  .brand { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
+  .brand { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
   .brand h1 {
     margin: 0;
     font-family: var(--font-disp);
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 600;
     letter-spacing: -0.02em;
     color: var(--text);
   }
   .brand .spec {
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: 10px;
     color: var(--muted);
   }
 
@@ -75,9 +101,9 @@
     border: none;
     color: var(--text-2);
     font-family: var(--font-sans);
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 500;
-    padding: 5px 12px;
+    padding: 5px 9px;
     border-radius: 4px;
     cursor: pointer;
     transition: background .12s, color .12s;
@@ -450,6 +476,277 @@
   .tag-err { color: var(--red); font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
   a.dl { color: var(--text-2); text-decoration: none; border-bottom: 1px dotted var(--muted); font-family: var(--font-mono); font-size: 11px; }
   a.dl:hover { color: var(--text); }
+
+  /* Active Activity Chip & Top Bar Polish */
+  .topbar {
+    background: rgba(6, 8, 11, 0.92);
+    backdrop-filter: blur(10px);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .dock {
+    background: rgba(11, 14, 19, 0.94);
+    backdrop-filter: blur(6px);
+  }
+  .chip.is-active {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(16, 185, 129, 0.65);
+    color: #ecfdf5;
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.18);
+  }
+
+  /* Live Kinetic Activity Hologram Viewport */
+  .holo-card {
+    position: relative;
+    background: linear-gradient(180deg, #071117 0%, #05080d 100%);
+    border: 1px solid rgba(34, 211, 238, 0.28);
+    border-radius: 7px;
+    padding: 11px 12px;
+    margin-bottom: 14px;
+    overflow: hidden;
+    transition: border-color .22s, box-shadow .22s;
+  }
+  .holo-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .holo-title {
+    font-family: var(--font-disp);
+    font-size: 12px;
+    font-weight: 600;
+    color: #cffafe;
+    letter-spacing: 0.02em;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .holo-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan);
+    animation: holoPulse 1.8s ease-in-out infinite;
+  }
+  body.board-connected .holo-dot {
+    background: var(--emerald);
+    box-shadow: 0 0 12px var(--emerald);
+  }
+  @keyframes holoPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.82); }
+  }
+  .holo-link-pill {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    background: rgba(34, 211, 238, 0.08);
+    color: #67e8f9;
+    white-space: nowrap;
+  }
+  body.board-connected .holo-link-pill {
+    border-color: rgba(16, 185, 129, 0.65);
+    background: rgba(16, 185, 129, 0.16);
+    color: #6ee7b7;
+  }
+  .holo-stage {
+    position: relative;
+    height: 220px;
+    border-radius: 6px;
+    border: 1px solid rgba(34, 211, 238, 0.2);
+    background: radial-gradient(ellipse at 50% 82%, rgba(16, 185, 129, 0.14), rgba(6, 11, 16, 0.96) 68%);
+    overflow: hidden;
+  }
+  .holo-stage canvas {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: transparent;
+    display: block;
+  }
+  .holo-scanlines {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(34, 211, 238, 0.03) 0px,
+      rgba(34, 211, 238, 0.03) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  }
+  .holo-hud-tl, .holo-hud-tr, .holo-hud-bl {
+    position: absolute;
+    pointer-events: none;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    line-height: 1.35;
+    padding: 4px 7px;
+    border-radius: 4px;
+    background: rgba(5, 9, 13, 0.74);
+    border: 1px solid rgba(34, 211, 238, 0.22);
+    backdrop-filter: blur(4px);
+    max-width: 46%;
+  }
+  .holo-hud-tl { top: 8px; left: 8px; color: #ecfeff; }
+  .holo-hud-tr { top: 8px; right: 8px; text-align: right; color: #a7f3d0; }
+  .holo-hud-bl { bottom: 8px; left: 8px; color: #94a3b8; font-size: 9.5px; }
+  .holo-pipe {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-top: 9px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(34, 211, 238, 0.14);
+    font-family: var(--font-mono);
+    font-size: 10px;
+  }
+  .pipe-step {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(15, 23, 34, 0.85);
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    color: #cbd5e1;
+    transition: border-color .2s, color .2s, background .2s;
+  }
+  .pipe-step.lit {
+    border-color: rgba(16, 185, 129, 0.6);
+    background: rgba(16, 185, 129, 0.13);
+    color: #6ee7b7;
+  }
+  .pipe-arr { color: var(--muted); font-size: 10px; }
+  .holo-pose-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .holo-pose-btns { display: flex; flex-wrap: wrap; gap: 4px; }
+  .holo-pose-btn {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 3px 7px;
+    background: rgba(9, 13, 18, 0.9);
+    border: 1px solid rgba(51, 65, 85, 0.65);
+    color: var(--text-2);
+    border-radius: 4px;
+  }
+  .holo-pose-btn.active {
+    border-color: rgba(34, 211, 238, 0.75);
+    background: rgba(34, 211, 238, 0.14);
+    color: #ecfeff;
+  }
+
+  /* Pro Interactive FPGA Terminal Card */
+  .term-card {
+    background: #0a0d12;
+    border: 1px solid #263042;
+    border-top: 2px solid var(--cyan);
+  }
+  .term-window {
+    border: 1px solid #1e2633;
+    border-radius: 6px;
+    background: #05070a;
+    overflow: hidden;
+  }
+  .term-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 10px;
+    background: #0d1117;
+    border-bottom: 1px solid #1c2330;
+  }
+  .term-dots { display: inline-flex; align-items: center; gap: 5px; }
+  .term-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .term-title { font-family: var(--font-mono); font-size: 10.5px; color: #cbd5e1; margin-left: 4px; }
+  .term-actions { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .term-mini-btn {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 2px 6px;
+    background: #131820;
+    border: 1px solid #293241;
+    color: var(--text-2);
+    border-radius: 4px;
+  }
+  .term-mini-btn.on { border-color: rgba(16,185,129,0.55); color: #6ee7b7; }
+  .term-quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 6px 8px;
+    background: #080b10;
+    border-bottom: 1px solid #181f2c;
+  }
+  .term-cmd-chip {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 3px 7px;
+    background: #10151e;
+    border: 1px solid #253042;
+    color: #93c5fd;
+    border-radius: 4px;
+  }
+  .term-cmd-chip:hover { border-color: var(--cyan); color: #ecfeff; background: rgba(34,211,238,0.1); }
+  .uart-term {
+    border: none;
+    border-radius: 0;
+    padding: 9px 11px;
+    height: 196px;
+    font-size: 11px;
+    line-height: 1.5;
+    background: #05070a;
+    color: #a7f3d0;
+  }
+  .term-line { display: block; word-break: break-word; }
+  .term-line.tx { color: #67e8f9; }
+  .term-line.rx { color: #6ee7b7; }
+  .term-line.emu { color: #fcd34d; }
+  .term-line.err { color: #fca5a5; }
+  .term-line.sys { color: #94a3b8; }
+  .term-prompt-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    background: #0a0e14;
+    border-top: 1px solid #1a212e;
+  }
+  .term-prompt {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--emerald);
+    white-space: nowrap;
+  }
+  .term-prompt-wrap input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    padding: 3px 4px;
+    color: #f8fafc;
+  }
+  @media (max-width: 720px) {
+    .holo-stage { height: 195px; }
+    .holo-hud-tl, .holo-hud-tr { font-size: 9px; max-width: 49%; }
+    .holo-hud-bl { display: none; }
+    .uart-term { height: 170px; }
+    .term-prompt { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -500,12 +797,12 @@
 
   <div class="grp">
     <span class="lbl-inline">Activity</span>
-    <button class="chip" onclick="jumpSample(79)">Walk</button>
-    <button class="chip" onclick="jumpSample(133)">Upstairs</button>
-    <button class="chip" onclick="jumpSample(109)">Downstairs</button>
-    <button class="chip" onclick="jumpSample(31)">Sit</button>
-    <button class="chip" onclick="jumpSample(0)">Stand</button>
-    <button class="chip" onclick="jumpSample(55)">Lay</button>
+    <button class="chip act-chip" data-act="0" onclick="jumpSample(79)">Walk</button>
+    <button class="chip act-chip" data-act="1" onclick="jumpSample(133)">Upstairs</button>
+    <button class="chip act-chip" data-act="2" onclick="jumpSample(109)">Downstairs</button>
+    <button class="chip act-chip" data-act="3" onclick="jumpSample(31)">Sit</button>
+    <button class="chip act-chip" data-act="4" onclick="jumpSample(0)">Stand</button>
+    <button class="chip act-chip" data-act="5" onclick="jumpSample(55)">Lay</button>
 
     <span class="lbl-inline" style="margin-left:8px;">Noise &sigma;=<span id="noiseLbl" class="mono-num">0.00</span></span>
     <input id="noiseSlider" type="range" min="0" max="0.20" step="0.02" value="0" style="width:82px;accent-color:#f59e0b;" oninput="document.getElementById('noiseLbl').textContent=Number(this.value).toFixed(2)" onchange="runInfer()" />
@@ -558,6 +855,43 @@
                 </div>
               </div>
               <div class="time-sub" style="margin-top:5px;">HW specs &amp; cycles: <span id="metricsProvTag" class="pill-tag">loading...</span></div>
+            </div>
+          </div>
+
+          <!-- LIVE PS 4 KINETIC ACTIVITY HOLOGRAM -->
+          <div id="holoCard" class="holo-card">
+            <div class="holo-head">
+              <div class="holo-title">
+                <span class="holo-dot"></span>
+                <span>PS 4 Kinetic Activity Hologram &middot; Real-Time Classification Projector</span>
+              </div>
+              <span id="holoLinkTag" class="holo-link-pill">CLOUD PREVIEW · CONNECT BOARD FOR SILICON LOCK</span>
+            </div>
+            <div class="holo-stage">
+              <canvas id="holoCanvas"></canvas>
+              <div class="holo-scanlines"></div>
+              <div id="holoClassHud" class="holo-hud-tl">CLASS: WALKING (0) &middot; Initializing</div>
+              <div id="holoMetaHud" class="holo-hud-tr">0 DSP48E1 &middot; 100 MHz PL</div>
+              <div id="holoProblemHud" class="holo-hud-bl">PS 4: MAC-Free Bit-Serial Neural Computation Engine (UCI HAR 561 &rarr; 64 &rarr; 6)</div>
+            </div>
+            <div id="holoPipeStrip" class="holo-pipe">
+              <span class="pipe-step lit">561 IMU int8</span><span class="pipe-arr">&rarr;</span>
+              <span class="pipe-step lit">AXIS DMA MM2S</span><span class="pipe-arr">&rarr;</span>
+              <span class="pipe-step lit">Bit-Plane Serializer</span><span class="pipe-arr">&rarr;</span>
+              <span class="pipe-step lit">16 PEs (Shift-Add, 0 DSP)</span><span class="pipe-arr">&rarr;</span>
+              <span class="pipe-step lit" id="holoPipeOut">26b Acc + ArgMax</span>
+            </div>
+            <div class="holo-pose-bar">
+              <span class="panel-sub" id="holoPoseStatus">Auto-following live prediction</span>
+              <div class="holo-pose-btns">
+                <button type="button" class="holo-pose-btn active" data-pose="auto" onclick="setHoloOverride('auto')">Follow Live</button>
+                <button type="button" class="holo-pose-btn" data-pose="0" onclick="setHoloOverride(0)">Test Walk</button>
+                <button type="button" class="holo-pose-btn" data-pose="1" onclick="setHoloOverride(1)">Test Walk Up</button>
+                <button type="button" class="holo-pose-btn" data-pose="2" onclick="setHoloOverride(2)">Down</button>
+                <button type="button" class="holo-pose-btn" data-pose="3" onclick="setHoloOverride(3)">Sit</button>
+                <button type="button" class="holo-pose-btn" data-pose="4" onclick="setHoloOverride(4)">Stand</button>
+                <button type="button" class="holo-pose-btn" data-pose="5" onclick="setHoloOverride(5)">Lay</button>
+              </div>
             </div>
           </div>
 
@@ -628,6 +962,47 @@
           </table>
         </div>
 
+        <!-- PRO HARDWARE TERMINAL CONSOLE -->
+        <div id="uartTerminalCard" class="panel term-card">
+          <div class="panel-hd" style="margin-bottom:10px;">
+            <h2 class="panel-title">ZedBoard Interactive Hardware Terminal</h2>
+            <span id="termPktStats" class="panel-sub">TX 0 &middot; RX 0</span>
+          </div>
+          <div class="term-window">
+            <div class="term-bar">
+              <div class="term-dots">
+                <span class="term-dot" style="background:#ef4444;"></span>
+                <span class="term-dot" style="background:#f59e0b;"></span>
+                <span class="term-dot" style="background:#10b981;"></span>
+                <span class="term-title">ttyPS0 &middot; UART 115200 8N1 &middot; @JSON</span>
+              </div>
+              <div class="term-actions">
+                <span id="termConnPill" class="pill-tag">CLOUD-EMU</span>
+                <button type="button" id="termAutoBtn" class="term-mini-btn on" onclick="toggleTermAutoScroll()">Auto &darr;</button>
+                <button type="button" class="term-mini-btn" onclick="copyUartLog(this)">Copy</button>
+                <button type="button" class="term-mini-btn" onclick="clearUartLog()">Clear</button>
+              </div>
+            </div>
+            <div class="term-quick">
+              <button type="button" class="term-cmd-chip" onclick="execTermCommand('PING')">PING</button>
+              <button type="button" class="term-cmd-chip" onclick="execTermCommand('STATUS')">STATUS</button>
+              <button type="button" class="term-cmd-chip" onclick="execTermCommand('REGS')">REGS</button>
+              <button type="button" class="term-cmd-chip" onclick="execTermCommand('BOTH 79')">BOTH 79 (Walk)</button>
+              <button type="button" class="term-cmd-chip" onclick="execTermCommand('INFER 133 1')">INFER 133 (Upstairs)</button>
+              <button type="button" class="term-cmd-chip" onclick="execTermCommand('SET MODE 1')">SW0=8b</button>
+              <button type="button" class="term-cmd-chip" onclick="execTermCommand('SET MODE 0')">SW0=4b</button>
+              <button type="button" class="term-cmd-chip" onclick="execTermCommand('BURST 50')">BURST 50</button>
+              <button type="button" class="term-cmd-chip" onclick="execTermCommand('HELP')">HELP</button>
+            </div>
+            <div id="uartLog" class="uart-term"></div>
+            <div class="term-prompt-wrap">
+              <span class="term-prompt">ps4@zedboard:~$</span>
+              <input id="uartManualCmd" type="text" placeholder="Type PING, STATUS, REGS, INFER 133 1, BOTH 79, BURST 50, HELP..." onkeydown="handleTermKey(event)" />
+              <button type="button" class="btn-em" onclick="sendManualUart()">Send</button>
+            </div>
+          </div>
+        </div>
+
         <div class="panel">
           <div class="panel-hd">
             <h2 class="panel-title">Module 2 &middot; Bit-Plane PE Scope</h2>
@@ -643,13 +1018,6 @@
             <thead><tr><th>b</th><th>bit</th><th>Plane</th><th>Op</th><th>W &lt;&lt; b</th><th>Delta</th><th>26b Acc</th></tr></thead>
             <tbody id="traceBody"></tbody>
           </table>
-
-          <div class="sec-hd"><span>UART J14 Console (115200 8N1)</span><span class="panel-sub">@JSON protocol</span></div>
-          <div id="uartLog" class="uart-term">Console ready. Click Connect ZedBoard for WebSerial hardware telemetry, or run local app/server.py.</div>
-          <div class="uart-cmd-row">
-            <input id="uartManualCmd" type="text" placeholder="Type command (PING, STATUS, RUN 10 1, BOTH 55, BURST 50 0)..." onkeydown="if(event.key==='Enter')sendManualUart()" />
-            <button onclick="sendManualUart()">Send</button>
-          </div>
         </div>
 
         <div class="panel">
@@ -1011,6 +1379,9 @@ function renderInference(d, src = 'Cloud') {
   const r8 = d.results['8b'], r4 = d.results['4b'], p = r8 || r4;
   const cm = getCycleMeta();
   renderDipSwitches(d.idx, SW0_MODE);
+  document.querySelectorAll('.act-chip').forEach((btn) => {
+    btn.classList.toggle('is-active', Number(btn.dataset.act) === p.pred_class);
+  });
   const conf = (p.softmax[p.pred_class] * 100).toFixed(1);
   document.getElementById('predBannerText').textContent = `${fmtAct(p.pred_label)} (${conf}%)`;
   document.getElementById('predBannerSub').textContent = `Vector #${d.idx} · Truth: ${fmtAct(d.true_label)} · Class ${p.pred_class}`;
@@ -1129,6 +1500,9 @@ function renderInference(d, src = 'Cloud') {
 
   drawScope(d.x8 || d.x4 || []);
   renderTrace();
+  if (typeof syncHoloFromInference === 'function') {
+    syncHoloFromInference(d, p, src, liveOk && !boardBad);
+  }
 
   const tb = document.getElementById('eventLogBody');
   const tr = document.createElement('tr');
@@ -1196,8 +1570,21 @@ function renderTrace() {
 function setSerialState(stateLabel, isLive = false) {
   document.getElementById('topConnBadge').textContent = stateLabel;
   document.getElementById('connDot').classList.toggle('live', isLive);
+  document.body.classList.toggle('board-connected', isLive);
   document.getElementById('btnWsDisc').style.display = isLive ? 'inline-block' : 'none';
   document.getElementById('btnWsConn').textContent = isLive ? 'Reconnect' : 'Connect ZedBoard';
+  const holoLink = document.getElementById('holoLinkTag');
+  if (holoLink) {
+    holoLink.textContent = isLive
+      ? 'ZEDBOARD LIVE · SILICON PL LOCK (115200 8N1)'
+      : 'CLOUD PREVIEW · CONNECT BOARD FOR SILICON LOCK';
+  }
+  const termPill = document.getElementById('termConnPill');
+  if (termPill) {
+    termPill.textContent = isLive ? 'LIVE USB-UART 115200' : 'CLOUD-EMU';
+    termPill.style.color = isLive ? 'var(--emerald)' : 'var(--text-2)';
+    termPill.style.borderColor = isLive ? 'rgba(16,185,129,0.55)' : 'var(--border)';
+  }
 }
 
 function getSerialApi() {
@@ -1271,10 +1658,72 @@ async function wsDisconnect(reason = 'Disconnected (Cloud Fallback)') {
   appendUartLog(`[WebSerial] ${reason}`);
 }
 
-function appendUartLog(line) {
+let termTxCount = 0, termRxCount = 0, termAutoScroll = true;
+const termHistory = [];
+let termHistPos = -1;
+
+function updateTermStats() {
+  const el = document.getElementById('termPktStats');
+  if (el) el.textContent = `TX ${termTxCount} · RX ${termRxCount}`;
+}
+
+function classifyTermLine(raw) {
+  const s = String(raw || '').trim();
+  if (s.startsWith('> ')) return 'tx';
+  if (s.startsWith('@JSON') || s.startsWith('{')) return 'rx';
+  if (s.startsWith('[CLOUD-EMU]') || s.includes('FALLBACK')) return 'emu';
+  if (/error|fail|mismatch|denied/i.test(s)) return 'err';
+  return 'sys';
+}
+
+function appendUartLog(line, forcedKind = null) {
   const box = document.getElementById('uartLog');
-  box.textContent = (box.textContent + '\n' + line).split('\n').slice(-40).join('\n').trim();
-  box.scrollTop = box.scrollHeight;
+  if (!box) return;
+  const txt = String(line ?? '');
+  const kind = forcedKind || classifyTermLine(txt);
+  if (kind === 'tx') termTxCount++;
+  else if (kind === 'rx') termRxCount++;
+  updateTermStats();
+
+  const row = document.createElement('div');
+  row.className = `term-line ${kind}`;
+  const ts = new Date().toTimeString().slice(0, 8);
+  row.textContent = `[${ts}] ${txt}\n`;
+  box.appendChild(row);
+  while (box.children.length > 80) box.removeChild(box.firstChild);
+  if (termAutoScroll) box.scrollTop = box.scrollHeight;
+}
+
+function clearUartLog() {
+  const box = document.getElementById('uartLog');
+  if (box) box.innerHTML = '';
+  termTxCount = 0;
+  termRxCount = 0;
+  updateTermStats();
+  appendUartLog('[SYS] Terminal buffer cleared. Type HELP for commands.', 'sys');
+}
+
+function toggleTermAutoScroll() {
+  termAutoScroll = !termAutoScroll;
+  const btn = document.getElementById('termAutoBtn');
+  if (btn) btn.classList.toggle('on', termAutoScroll);
+  if (termAutoScroll) {
+    const box = document.getElementById('uartLog');
+    if (box) box.scrollTop = box.scrollHeight;
+  }
+}
+
+async function copyUartLog(btnEl) {
+  const box = document.getElementById('uartLog');
+  if (!box) return;
+  try {
+    await navigator.clipboard.writeText(box.textContent || '');
+    if (btnEl) {
+      const old = btnEl.textContent;
+      btnEl.textContent = 'Copied!';
+      setTimeout(() => { btnEl.textContent = old; }, 1100);
+    }
+  } catch (_) {}
 }
 
 async function syncUiFromBoardEvent(obj) {
@@ -1331,6 +1780,10 @@ function applyBoardTelemetry(obj) {
     document.getElementById('wsArmUs').textContent = Number.isFinite(armUs) ? armUs.toFixed(1) + ' us' : 'n/a';
     document.getElementById('wsSpeedup').textContent = Number.isFinite(spd) && spd > 0 ? spd.toFixed(1) + 'x' : 'n/a';
     document.getElementById('wsMatchInfo').textContent = predTxt;
+    const pCls = Number(primary?.pred);
+    if (Number.isFinite(pCls) && typeof setHoloBoardLive === 'function') {
+      setHoloBoardLive(pCls, primary?.cyc ?? '-', (SW0_MODE === '4b') ? 4 : 8, obj.parity !== false, obj);
+    }
     return;
   }
 
@@ -1348,6 +1801,10 @@ function applyBoardTelemetry(obj) {
     document.getElementById('wsArmUs').textContent = armUs.toFixed(1) + ' us';
     document.getElementById('wsSpeedup').textContent = spd.toFixed(1) + 'x';
     document.getElementById('wsMatchInfo').textContent = `T=${obj.truth ?? obj.y_true ?? obj.true ?? '?'} PL=${obj.pl_pred ?? (obj.pred8 >= 0 ? obj.pred8 : obj.pred4) ?? '?'}`;
+    const flatPred = Number(obj.pl_pred ?? (obj.pred8 >= 0 ? obj.pred8 : obj.pred4));
+    if (Number.isFinite(flatPred) && typeof setHoloBoardLive === 'function') {
+      setHoloBoardLive(flatPred, cyc, obj.mode === 0 ? 4 : 8, obj.parity !== false, obj);
+    }
   }
 }
 
@@ -1391,10 +1848,108 @@ async function wsSendCurrent(kind) {
   const idx = Number(document.getElementById('sampleIdx').value||0);
   return await wsSend(kind === 'BOTH' ? `BOTH ${idx}` : `infer idx ${idx} ${SW0_MODE==='4b'?0:1}`);
 }
+async function runTerminalVirtualCmd(cmdRaw) {
+  const cmd = cmdRaw.trim();
+  const up = cmd.toUpperCase();
+  appendUartLog(`> ${cmd}`, 'tx');
+  if (up === 'CLEAR' || up === 'CLS') { clearUartLog(); return; }
+  if (up === 'HELP' || up === '?') {
+    appendUartLog('[CLOUD-EMU] Supported UART commands: PING | STATUS | REGS | BOTH <idx> | INFER <idx> <0|1> | SET MODE <0|1|SW0> | BURST <n> | SWEEP | CLEAR', 'emu');
+    return;
+  }
+  if (up === 'PING') {
+    const h = await fetch('/api/health').then(r => r.json()).catch(() => ({ ok: false }));
+    appendUartLog(`[CLOUD-EMU] PONG · /api/health ok=${!!h.ok} n_test_vectors=${h.n_test_vectors ?? 'pending'} (connect ZedBoard COM port for physical board replies)`, 'emu');
+    return;
+  }
+  if (up === 'STATUS' || up === 'REGS') {
+    const cm = getCycleMeta();
+    const dsp = METRICS?.gates?.dsp48_used ?? 'pending';
+    const wns = METRICS?.gates?.wns_ns ?? 'pending';
+    const regs = [...document.querySelectorAll('#axiRegBody tr')].map(tr =>
+      [...tr.children].map(td => td.textContent.replace(/\s+/g, ' ').trim()).join(' ')
+    ).join(' | ');
+    appendUartLog(`[CLOUD-EMU] STATUS mode=${SW0_MODE} dsp48=${dsp}/220 wns=${wns}ns cyc8=${cm.c8} cyc4=${cm.c4}`, 'emu');
+    if (up === 'REGS' && regs) appendUartLog(`[CLOUD-EMU] AXI4-Lite: ${regs}`, 'emu');
+    return;
+  }
+  const modeMatch = up.match(/^SET\s+MODE\s+(0|1|SW0|8B|4B)$/);
+  if (modeMatch) {
+    const tok = modeMatch[1];
+    const next = (tok === '0' || tok === '4B') ? '4b' : '8b';
+    setSw0Mode(next);
+    appendUartLog(`[CLOUD-EMU] SW0 precision switched to ${next === '8b' ? '1 (8-bit W8A8)' : '0 (4-bit W4A4)'}`, 'emu');
+    return;
+  }
+  const bothMatch = up.match(/^(?:BOTH|RUN|INFER(?:\s+IDX)?)\s+(\d+)(?:\s+(0|1))?$/);
+  if (bothMatch) {
+    const idx = Math.max(0, Math.min(2946, Number(bothMatch[1])));
+    const mBit = bothMatch[2];
+    document.getElementById('sampleIdx').value = String(idx);
+    if (mBit === '0') SW0_MODE = '4b';
+    else if (mBit === '1') SW0_MODE = '8b';
+    else if (up.startsWith('BOTH')) SW0_MODE = 'both';
+    document.getElementById('sw0ModeSel').value = SW0_MODE;
+    await runInfer();
+    const r = LAST_INFER?.results?.['8b'] || LAST_INFER?.results?.['4b'];
+    appendUartLog(`[CLOUD-EMU] @JSON {"cmd":"${up.startsWith('BOTH') ? 'BOTH' : 'INFER'}","idx":${idx},"pred":${r?.pred_class ?? '?'},"label":"${fmtAct(r?.pred_label)}","cyc":${r?.cycles ?? '?'}}`, 'emu');
+    return;
+  }
+  const burstMatch = up.match(/^(BURST|SWEEP)(?:\s+(\d+))?/);
+  if (burstMatch) {
+    const n = burstMatch[1] === 'SWEEP' ? 300 : Math.min(2947, Math.max(10, Number(burstMatch[2] || 50)));
+    document.getElementById('benchN').value = String([50, 100, 300, 1000, 2947].includes(n) ? n : 50);
+    await runBenchmarkUI();
+    appendUartLog(`[CLOUD-EMU] Batch ${n} vectors executed -> inspect Confusion Matrix / KPI strip (or connect ZedBoard for PL burst)`, 'emu');
+    return;
+  }
+  appendUartLog(`[CLOUD-EMU] Unrecognized command "${cmd}". Type HELP or connect physical ZedBoard over WebSerial.`, 'err');
+}
+
+async function execTermCommand(cmd) {
+  const clean = String(cmd || '').trim();
+  if (!clean) return;
+  termHistory.unshift(clean);
+  if (termHistory.length > 40) termHistory.pop();
+  termHistPos = -1;
+  if (wsWriter) {
+    const up = clean.toUpperCase();
+    if (up === 'CLEAR' || up === 'CLS') { clearUartLog(); return; }
+    await wsSend(clean);
+  } else {
+    await runTerminalVirtualCmd(clean);
+  }
+}
+
+function handleTermKey(event) {
+  const inp = document.getElementById('uartManualCmd');
+  if (!inp) return;
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    sendManualUart();
+  } else if (event.key === 'ArrowUp') {
+    if (termHistory.length && termHistPos + 1 < termHistory.length) {
+      event.preventDefault();
+      termHistPos++;
+      inp.value = termHistory[termHistPos];
+    }
+  } else if (event.key === 'ArrowDown') {
+    event.preventDefault();
+    if (termHistPos > 0) {
+      termHistPos--;
+      inp.value = termHistory[termHistPos];
+    } else {
+      termHistPos = -1;
+      inp.value = '';
+    }
+  }
+}
+
 function sendManualUart() {
   const inp = document.getElementById('uartManualCmd');
   const cmd = inp.value.trim(); if (!cmd) return;
-  inp.value = ''; wsSend(cmd);
+  inp.value = '';
+  execTermCommand(cmd);
 }
 
 // --------------------------------------------------------------------------
@@ -1929,8 +2484,422 @@ async function init() {
   sel.innerHTML = Object.keys(OVERVIEW.code_excerpts || {}).map(k=>`<option value="${k}">${k}</option>`).join('');
   renderCodeExcerpt();
   await runInfer();
+  if (typeof initHoloEngine === 'function') initHoloEngine();
+  appendUartLog('[SYS] Console ready. Connect ZedBoard (115200 8N1) for silicon @JSON telemetry or click terminal command pills.', 'sys');
 }
 init();
+
+// --------------------------------------------------------------------------
+// PS 4 Live Kinetic Activity Hologram Engine (60 FPS Canvas Vector Projector)
+// --------------------------------------------------------------------------
+const HOLO_STATE = {
+  autoCls: 0,
+  overrideCls: null,
+  label: 'WALKING',
+  conf: '99.9',
+  cycles: '19106',
+  modeBits: 8,
+  parityOk: true,
+  src: 'Cloud',
+  pulseBoost: 0,
+  t: 0,
+  rafId: null,
+};
+
+const HOLO_CLASS_NAMES = [
+  'WALKING',
+  'WALKING_UPSTAIRS',
+  'WALKING_DOWNSTAIRS',
+  'SITTING',
+  'STANDING',
+  'LAYING',
+];
+
+function setHoloOverride(mode) {
+  HOLO_STATE.overrideCls = mode === 'auto' ? null : Number(mode);
+  document.querySelectorAll('.holo-pose-btn').forEach((b) => {
+    b.classList.toggle('active', String(b.dataset.pose) === String(mode));
+  });
+  const stEl = document.getElementById('holoPoseStatus');
+  if (stEl) {
+    stEl.textContent = mode === 'auto'
+      ? 'Auto-following live prediction'
+      : `Previewing hologram pose: ${fmtAct(HOLO_CLASS_NAMES[Number(mode)])}`;
+  }
+  HOLO_STATE.pulseBoost = 1.0;
+  updateHoloHud();
+}
+
+function syncHoloFromInference(d, p, src, parityOk) {
+  HOLO_STATE.autoCls = Number(p.pred_class ?? 0);
+  HOLO_STATE.label = p.pred_label || HOLO_CLASS_NAMES[HOLO_STATE.autoCls] || 'WALKING';
+  HOLO_STATE.conf = ((p.softmax?.[HOLO_STATE.autoCls] ?? 1) * 100).toFixed(1);
+  HOLO_STATE.cycles = p.cycles ?? '-';
+  HOLO_STATE.modeBits = p.mode_bits ?? (SW0_MODE === '4b' ? 4 : 8);
+  HOLO_STATE.parityOk = parityOk !== false;
+  HOLO_STATE.src = src || 'Cloud';
+  HOLO_STATE.pulseBoost = 1.0;
+  updateHoloHud();
+}
+
+function setHoloBoardLive(clsIdx, cycles, modeBits, parityOk, rawObj = null) {
+  const c = Math.max(0, Math.min(5, Number(clsIdx) || 0));
+  HOLO_STATE.autoCls = c;
+  HOLO_STATE.label = HOLO_CLASS_NAMES[c];
+  HOLO_STATE.cycles = cycles ?? HOLO_STATE.cycles;
+  HOLO_STATE.modeBits = modeBits || 8;
+  HOLO_STATE.parityOk = parityOk !== false;
+  HOLO_STATE.src = 'ZedBoard';
+  HOLO_STATE.pulseBoost = 1.0;
+
+  // Sync hero readout & dock highlight cleanly with real board predictions
+  const actNice = fmtAct(HOLO_CLASS_NAMES[c]);
+  const bTxt = document.getElementById('predBannerText');
+  if (bTxt) bTxt.textContent = `${actNice} (ZedBoard PL)`;
+  if (rawObj) {
+    const idxNum = Number(rawObj.idx);
+    const truthNum = Number(rawObj.truth ?? rawObj.y_true ?? rawObj.true);
+    if (Number.isFinite(idxNum) && idxNum >= 0 && idxNum < 2947) {
+      document.getElementById('sampleIdx').value = String(idxNum);
+      renderDipSwitches(idxNum, modeBits === 4 ? '4b' : '8b');
+    }
+    const bSub = document.getElementById('predBannerSub');
+    if (bSub && Number.isFinite(idxNum)) {
+      const tNice = Number.isFinite(truthNum) ? fmtAct(HOLO_CLASS_NAMES[truthNum] || truthNum) : '-';
+      bSub.textContent = `Vector #${idxNum} · Truth: ${tNice} · Class ${c} (Live PL)`;
+    }
+    const srcEl = document.getElementById('predSrcTag');
+    if (srcEl) srcEl.textContent = 'ZedBoard UART (Live PL)';
+    const tLbl = document.getElementById('trueLbl');
+    if (tLbl && Number.isFinite(truthNum)) tLbl.textContent = fmtAct(HOLO_CLASS_NAMES[truthNum] || truthNum);
+    const tIdx = document.getElementById('trueIdx');
+    if (tIdx && Number.isFinite(idxNum)) tIdx.textContent = `#${idxNum}`;
+    const okMatch = Number.isFinite(truthNum) ? (c === truthNum) : (parityOk !== false);
+    const targetId = modeBits === 4 ? 'pred4Lbl' : 'pred8Lbl';
+    const metaId = modeBits === 4 ? 'pred4Meta' : 'pred8Meta';
+    const pEl = document.getElementById(targetId);
+    const mEl = document.getElementById(metaId);
+    if (pEl) {
+      pEl.textContent = actNice;
+      pEl.style.color = okMatch ? 'var(--emerald)' : 'var(--red)';
+    }
+    if (mEl) mEl.textContent = `${okMatch ? 'Match' : 'Miss'} · ${cycles ?? '-'} cyc`;
+  }
+  document.querySelectorAll('.act-chip').forEach((btn) => {
+    btn.classList.toggle('is-active', Number(btn.dataset.act) === c);
+  });
+  updateHoloHud();
+}
+
+function updateHoloHud() {
+  const activeCls = HOLO_STATE.overrideCls !== null ? HOLO_STATE.overrideCls : HOLO_STATE.autoCls;
+  const actName = fmtAct(HOLO_CLASS_NAMES[activeCls] || HOLO_STATE.label).toUpperCase();
+  const cueMap = ['LEVEL GAIT', 'ASCENDING STAIRS ▲', 'DESCENDING STAIRS ▼', 'SEATED POSTURE', 'UPRIGHT STANCE', 'SUPINE RECLINE'];
+  const tl = document.getElementById('holoClassHud');
+  if (tl) {
+    const modeTag = HOLO_STATE.overrideCls !== null ? 'POSE TEST' : `${HOLO_STATE.conf}% CONF`;
+    tl.innerHTML = `<strong>${escapeHtml(actName)} (${activeCls})</strong><br>${escapeHtml(cueMap[activeCls] || '')} · ${escapeHtml(modeTag)}`;
+  }
+  const dsp = METRICS?.gates?.dsp48_used;
+  const dspTxt = dsp === 0 ? '0/220 DSP48' : 'DSP check';
+  const tr = document.getElementById('holoMetaHud');
+  if (tr) {
+    const boardTag = document.body.classList.contains('board-connected') ? 'ZEDBOARD PL' : 'CLOUD EMU';
+    tr.innerHTML = `<strong>${boardTag} · SW0=${HOLO_STATE.modeBits}b</strong><br>${escapeHtml(String(HOLO_STATE.cycles))} cyc · ${dspTxt}`;
+  }
+  const pipeOut = document.getElementById('holoPipeOut');
+  if (pipeOut) {
+    pipeOut.textContent = `ArgMax -> ${fmtAct(HOLO_CLASS_NAMES[activeCls])}`;
+  }
+}
+
+function drawHoloBone(ctx, x1, y1, x2, y2, glowCol, coreCol, lw = 4.2) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = glowCol;
+  ctx.lineWidth = lw + 4;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.strokeStyle = coreCol;
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawHoloJoint(ctx, x, y, r, glowCol, coreCol) {
+  ctx.save();
+  ctx.fillStyle = glowCol;
+  ctx.beginPath();
+  ctx.arc(x, y, Math.max(1, r + 2.4), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = coreCol;
+  ctx.beginPath();
+  ctx.arc(x, y, Math.max(1, r), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function renderHoloFrame() {
+  const cv = document.getElementById('holoCanvas');
+  if (!cv) return;
+  const rectW = cv.clientWidth || 0;
+  const rectH = cv.clientHeight || 0;
+  if (rectW < 24 || rectH < 24) {
+    HOLO_STATE.rafId = requestAnimationFrame(renderHoloFrame);
+    return;
+  }
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.floor(rectW * dpr);
+  const h = Math.floor(rectH * dpr);
+  if (cv.width !== w || cv.height !== h) {
+    cv.width = w;
+    cv.height = h;
+  }
+
+  const ctx = cv.getContext('2d');
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  const cw = rectW, ch = rectH;
+  ctx.clearRect(0, 0, cw, ch);
+
+  const isBoard = document.body.classList.contains('board-connected');
+  const is4b = HOLO_STATE.modeBits === 4;
+  HOLO_STATE.t += is4b ? 0.055 : 0.04;
+  HOLO_STATE.pulseBoost = Math.max(0, HOLO_STATE.pulseBoost - 0.025);
+  const t = HOLO_STATE.t;
+  const cls = HOLO_STATE.overrideCls !== null ? HOLO_STATE.overrideCls : HOLO_STATE.autoCls;
+
+  const primary = isBoard ? '#10b981' : (is4b ? '#f59e0b' : '#22d3ee');
+  const glow = isBoard ? 'rgba(16,185,129,0.28)' : (is4b ? 'rgba(245,158,11,0.26)' : 'rgba(34,211,238,0.25)');
+  const core = isBoard ? '#a7f3d0' : (is4b ? '#fde68a' : '#cffafe');
+
+  const cx = cw * 0.5;
+  const baseY = ch * 0.84;
+
+  // 1. Volumetric holographic projection cone rising from emitter disc
+  const coneGrad = ctx.createLinearGradient(0, baseY + 10, 0, ch * 0.14);
+  coneGrad.addColorStop(0, isBoard ? 'rgba(16,185,129,0.22)' : 'rgba(34,211,238,0.16)');
+  coneGrad.addColorStop(1, 'rgba(34,211,238,0.0)');
+  ctx.fillStyle = coneGrad;
+  ctx.beginPath();
+  ctx.moveTo(cx - 88, baseY + 6);
+  ctx.lineTo(cx + 88, baseY + 6);
+  ctx.lineTo(cx + 155, ch * 0.12);
+  ctx.lineTo(cx - 155, ch * 0.12);
+  ctx.closePath();
+  ctx.fill();
+
+  // 2. Rotating emitter rings on projector pad
+  [1, 0.72, 0.44].forEach((s, idx) => {
+    ctx.save();
+    ctx.strokeStyle = idx === 0 ? primary : glow;
+    ctx.lineWidth = idx === 0 ? 1.8 : 1.1;
+    ctx.setLineDash(idx === 1 ? [10, 8] : []);
+    ctx.lineDashOffset = (idx % 2 ? -1 : 1) * t * 18;
+    ctx.beginPath();
+    ctx.ellipse(cx, baseY + 6, Math.max(4, 118 * s), Math.max(2, 16 * s), 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // 3. Class-specific holographic environment (stairs / treadmill / chair / cot)
+  if (cls === 1 || cls === 2) {
+    // Staircase wireframe for WALKING_UPSTAIRS (1) and WALKING_DOWNSTAIRS (2)
+    const dir = cls === 1 ? 1 : -1;
+    const stepShift = (t * 0.9) % 1;
+    const stepW = 42, stepH = 17;
+    ctx.save();
+    ctx.strokeStyle = primary;
+    ctx.lineWidth = 1.6;
+    for (let s = -4; s <= 4; s++) {
+      const k = s - stepShift;
+      const sx = cx + k * stepW;
+      const sy = baseY - (dir === 1 ? k : -k) * stepH - 18;
+      if (sy < ch * 0.18 || sy > baseY + 14) continue;
+      // Draw tread + riser with neon sheen
+      ctx.fillStyle = isBoard ? 'rgba(16,185,129,0.12)' : 'rgba(34,211,238,0.10)';
+      ctx.fillRect(sx - stepW * 0.5, sy, stepW, 4);
+      ctx.beginPath();
+      ctx.moveTo(sx - stepW * 0.5, sy);
+      ctx.lineTo(sx + stepW * 0.5, sy);
+      ctx.lineTo(sx + stepW * 0.5, sy + (dir === 1 ? -stepH : stepH));
+      ctx.stroke();
+    }
+    // Floating directional chevrons (^ or v)
+    ctx.font = '700 13px "JetBrains Mono", monospace';
+    ctx.fillStyle = core;
+    for (let i = 0; i < 3; i++) {
+      const py = ch * 0.68 - ((t * 28 + i * 34) % 95);
+      const yDraw = cls === 1 ? py : (ch * 0.25 + ((t * 28 + i * 34) % 95));
+      ctx.globalAlpha = 0.72;
+      ctx.fillText(cls === 1 ? '▲' : '▼', cx - 108, yDraw);
+      ctx.fillText(cls === 1 ? '▲' : '▼', cx + 96, yDraw);
+    }
+    ctx.restore();
+  } else if (cls === 0) {
+    // Perspective horizontal treadmill lines for WALKING
+    ctx.save();
+    ctx.strokeStyle = glow;
+    ctx.lineWidth = 1.2;
+    const off = (t * 22) % 32;
+    for (let x = cx - 140 - off; x <= cx + 140; x += 32) {
+      ctx.beginPath();
+      ctx.moveTo(x, baseY + 2);
+      ctx.lineTo(cx + (x - cx) * 0.55, baseY - 12);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (cls === 3) {
+    // Holographic wireframe bench for SITTING
+    ctx.save();
+    ctx.strokeStyle = primary;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cx - 32, baseY - 34, 46, 5);
+    ctx.beginPath();
+    ctx.moveTo(cx - 30, baseY - 29); ctx.lineTo(cx - 30, baseY + 2);
+    ctx.moveTo(cx + 12, baseY - 29); ctx.lineTo(cx + 12, baseY + 2);
+    ctx.moveTo(cx - 30, baseY - 34); ctx.lineTo(cx - 34, baseY - 76);
+    ctx.stroke();
+    ctx.restore();
+  } else if (cls === 5) {
+    // Holographic cot platform for LAYING
+    ctx.save();
+    ctx.strokeStyle = primary;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cx - 88, baseY - 20, 176, 6);
+    ctx.beginPath();
+    ctx.moveTo(cx - 76, baseY - 14); ctx.lineTo(cx - 76, baseY + 3);
+    ctx.moveTo(cx + 76, baseY - 14); ctx.lineTo(cx + 76, baseY + 3);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 4. Articulated Skeletal Pose Kinematics
+  let head, neck, hip, shL, shR, elL, elR, wrL, wrR, knL, knR, ftL, ftR;
+  if (cls === 0 || cls === 1 || cls === 2) {
+    const cyc = t * (cls === 0 ? 2.2 : 2.0);
+    const bounce = Math.abs(Math.cos(cyc)) * (cls === 0 ? 4 : 6);
+    const lean = cls === 1 ? 7 : cls === 2 ? -5 : 4;
+    const baseHipY = baseY - (cls === 1 ? 66 : cls === 2 ? 60 : 58) - bounce;
+
+    hip = [cx - 4, baseHipY];
+    neck = [hip[0] + lean, baseHipY - 38];
+    head = [neck[0] + lean * 0.45, neck[1] - 15];
+
+    const phaseA = cyc;
+    const phaseB = cyc + Math.PI;
+    const legLiftA = cls === 1 ? Math.max(0, Math.sin(phaseA)) * 18 : cls === 2 ? Math.max(0, -Math.sin(phaseA)) * 12 : Math.max(0, Math.sin(phaseA)) * 9;
+    const legLiftB = cls === 1 ? Math.max(0, Math.sin(phaseB)) * 18 : cls === 2 ? Math.max(0, -Math.sin(phaseB)) * 12 : Math.max(0, Math.sin(phaseB)) * 9;
+
+    const strideX = cls === 0 ? 24 : 20;
+    const climbY = cls === 1 ? -10 : cls === 2 ? 10 : 0;
+    knL = [hip[0] + Math.sin(phaseA) * 16 + 4, hip[1] + 24 - legLiftA * 0.6];
+    ftL = [hip[0] + Math.sin(phaseA) * strideX, baseY - legLiftA + Math.sin(phaseA) * climbY * 0.5];
+    knR = [hip[0] + Math.sin(phaseB) * 16 + 4, hip[1] + 24 - legLiftB * 0.6];
+    ftR = [hip[0] + Math.sin(phaseB) * strideX, baseY - legLiftB + Math.sin(phaseB) * climbY * 0.5];
+
+    shL = [neck[0] - 4, neck[1] + 4];
+    shR = [neck[0] + 4, neck[1] + 4];
+    elL = [shL[0] + Math.sin(phaseB) * 15 - 2, shL[1] + 19];
+    wrL = [elL[0] + Math.sin(phaseB) * 14 + 6, elL[1] + 12 - Math.max(0, Math.sin(phaseB)) * 8];
+    elR = [shR[0] + Math.sin(phaseA) * 15 - 2, shR[1] + 19];
+    wrR = [elR[0] + Math.sin(phaseA) * 14 + 6, elR[1] + 12 - Math.max(0, Math.sin(phaseA)) * 8];
+  } else if (cls === 3) {
+    // SITTING
+    const breath = Math.sin(t * 1.4) * 1.5;
+    hip = [cx - 8, baseY - 38];
+    neck = [cx - 12, baseY - 78 + breath];
+    head = [cx - 10, baseY - 94 + breath];
+    knL = [cx + 22, baseY - 36];
+    knR = [cx + 26, baseY - 34];
+    ftL = [cx + 24, baseY - 1];
+    ftR = [cx + 30, baseY + 1];
+    shL = [neck[0], neck[1] + 4]; shR = [neck[0] + 4, neck[1] + 4];
+    elL = [neck[0] + 10, neck[1] + 22]; wrL = [cx + 22, baseY - 40];
+    elR = [neck[0] + 14, neck[1] + 22]; wrR = [cx + 26, baseY - 38];
+  } else if (cls === 5) {
+    // LAYING
+    const breath = Math.sin(t * 1.2) * 1.8;
+    head = [cx - 64, baseY - 32];
+    neck = [cx - 46, baseY - 28];
+    hip = [cx - 2, baseY - 26 - breath * 0.4];
+    knL = [cx + 32, baseY - 31];
+    ftL = [cx + 68, baseY - 24];
+    knR = [cx + 34, baseY - 27];
+    ftR = [cx + 70, baseY - 22];
+    shL = [neck[0] + 2, neck[1] - 2 - breath]; shR = [neck[0] + 4, neck[1] + 2];
+    elL = [cx - 22, baseY - 28 - breath]; wrL = [cx + 2, baseY - 27];
+    elR = [cx - 20, baseY - 24]; wrR = [cx + 4, baseY - 24];
+  } else {
+    // STANDING (4)
+    const sway = Math.sin(t * 1.1) * 1.5;
+    const breath = Math.sin(t * 1.5) * 1.4;
+    hip = [cx + sway * 0.5, baseY - 56];
+    neck = [cx + sway, baseY - 96 + breath];
+    head = [cx + sway, baseY - 112 + breath];
+    knL = [cx - 10, baseY - 28]; ftL = [cx - 12, baseY + 1];
+    knR = [cx + 10, baseY - 28]; ftR = [cx + 12, baseY + 1];
+    shL = [neck[0] - 12, neck[1] + 4]; shR = [neck[0] + 12, neck[1] + 4];
+    elL = [shL[0] - 5, shL[1] + 20]; wrL = [elL[0] - 2, elL[1] + 18];
+    elR = [shR[0] + 5, shR[1] + 20]; wrR = [elR[0] + 2, elR[1] + 18];
+  }
+
+  // Draw limbs back-to-front
+  drawHoloBone(ctx, hip[0], hip[1], knR[0], knR[1], glow, primary, 3.6);
+  drawHoloBone(ctx, knR[0], knR[1], ftR[0], ftR[1], glow, primary, 3.2);
+  drawHoloBone(ctx, shR[0], shR[1], elR[0], elR[1], glow, primary, 3.0);
+  drawHoloBone(ctx, elR[0], elR[1], wrR[0], wrR[1], glow, primary, 2.7);
+
+  // Spine + Shoulders + Head
+  drawHoloBone(ctx, hip[0], hip[1], neck[0], neck[1], glow, core, 4.6);
+  drawHoloBone(ctx, shL[0], shL[1], shR[0], shR[1], glow, core, 3.8);
+
+  // Front limbs
+  drawHoloBone(ctx, hip[0], hip[1], knL[0], knL[1], glow, core, 3.8);
+  drawHoloBone(ctx, knL[0], knL[1], ftL[0], ftL[1], glow, core, 3.4);
+  drawHoloBone(ctx, shL[0], shL[1], elL[0], elL[1], glow, core, 3.2);
+  drawHoloBone(ctx, elL[0], elL[1], wrL[0], wrL[1], glow, core, 2.9);
+
+  // Holographic Skull Wireframe Ring + Joint Nodes
+  ctx.save();
+  ctx.strokeStyle = core;
+  ctx.lineWidth = 2.2;
+  ctx.shadowColor = primary;
+  ctx.shadowBlur = 10 + HOLO_STATE.pulseBoost * 10;
+  ctx.beginPath();
+  ctx.arc(head[0], head[1], 8.5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  [neck, hip, knL, knR, ftL, ftR, wrL, wrR].forEach((pt) => drawHoloJoint(ctx, pt[0], pt[1], 2.6, glow, core));
+
+  // Rising telemetry energy particles when ZedBoard is LIVE or pulseBoost active
+  const pCount = isBoard ? 14 : 6;
+  ctx.save();
+  for (let i = 0; i < pCount; i++) {
+    const px = cx + Math.sin(t * 0.9 + i * 1.7) * (65 + (i % 3) * 18);
+    const py = baseY - ((t * (isBoard ? 36 : 22) + i * 19) % Math.max(40, ch * 0.72));
+    ctx.fillStyle = core;
+    ctx.globalAlpha = 0.25 + 0.45 * (py / baseY);
+    ctx.fillRect(px, py, 2, 4);
+  }
+  ctx.restore();
+
+  ctx.restore();
+  HOLO_STATE.rafId = requestAnimationFrame(renderHoloFrame);
+}
+
+function initHoloEngine() {
+  updateHoloHud();
+  if (HOLO_STATE.rafId) cancelAnimationFrame(HOLO_STATE.rafId);
+  HOLO_STATE.rafId = requestAnimationFrame(renderHoloFrame);
+}
 </script>
 </body>
 </html>
