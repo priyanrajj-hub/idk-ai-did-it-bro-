@@ -26,7 +26,7 @@ webtalk*
 clockInfo.txt
 *.pb
 
-# Bare-metal ELF binaries/objects & compiled app binaries
+# Bare-metal ELF binaries/objects & compiled app binaries (un-ignore release/ deliverables)
 sw/build/
 app/bin/
 *.o
@@ -35,6 +35,12 @@ app/bin/
 *.xsa
 *.bin
 BOOT.BIN
+!release/
+!release/*
+!release/*.bit
+!release/*.xsa
+!release/*.elf
+!release/BOOT.BIN
 
 # Local secrets & Vercel CLI state (NEVER commit API keys or link metadata)
 .env

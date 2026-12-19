@@ -4,14 +4,14 @@
 
 Abbreviations used here: **HIL** (Hardware-in-the-Loop, automated test against the real board), **JTAG** (Joint Test Action Group programming port `J17`), **UART** (Universal Asynchronous Receiver-Transmitter serial port `J14`), **SD** (Secure Digital memory card), **ELF** (Executable and Linkable Format ARM program), **XSA** (Xilinx Support Archive hardware handoff), **BOOT.BIN** (Zynq SD-card boot image), **SW0** (slide switch 0), **LD0..LD7** (user LEDs), **DSP48E1** (hardware multiplier slice).
 
-> **Note:** `.bit`, `.xsa`, `.elf`, and `BOOT.BIN` are gitignored. Generate them on the lab PC first using [RUN_ON_LAB_PC.md](RUN_ON_LAB_PC.md).
+> **Prebuilt Release Binaries:** Pre-built `ps4_system_wrapper.bit`, `ps4_system_wrapper.xsa`, `ps4_demo_app.elf`, `BOOT.BIN`, and `SHA256SUMS.txt` are committed directly under `release/` (see `release/README.md`). You can also rebuild them from source on a Vivado/Vitis host via [RUN_ON_LAB_PC.md](RUN_ON_LAB_PC.md).
 
 ## 1. Cables and Jumpers
 1. Set `VADJ` jumper `J18` to **`1V8`** (required for the switches and buttons in `vivado/xdc/zedboard_ps4.xdc`).
 2. Keep power switch `SW8` **`OFF`**.
 3. Pick your boot mode:
    - **JTAG (easiest for live debugging):** Set `JP7..JP11` all to **`GND`**.
-   - **SD Card (standalone):** Copy `sw/build/BOOT.BIN` to a FAT32 microSD card, insert in `J12`, set `JP9` (`MIO4`) and `JP10` (`MIO5`) to **`3V3`**, others **`GND`**.
+   - **SD Card (standalone):** Copy `release/BOOT.BIN` to a FAT32 microSD card, insert in `J12`, set `JP9` (`MIO4`) and `JP10` (`MIO5`) to **`3V3`**, others **`GND`**.
 4. Plug `12V / 5A` power into `J20`, micro-USB #1 into **`J17` (`PROG`)**, and micro-USB #2 into **`J14` (`UART`)**.
 5. Flip `SW8` **`ON`**. Green power light `LD13` turns on.
 

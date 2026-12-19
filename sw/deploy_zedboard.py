@@ -16,10 +16,11 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-BIT_PATH = ROOT / "reports" / "ps4_system_wrapper.bit"
-XSA_PATH = ROOT / "reports" / "ps4_system_wrapper.xsa"
-ELF_PATH = ROOT / "sw" / "build" / "ps4_demo_app.elf"
-BOOT_BIN = ROOT / "sw" / "build" / "BOOT.BIN"
+REL = ROOT / "release"
+BIT_PATH = (ROOT / "reports" / "ps4_system_wrapper.bit") if (ROOT / "reports" / "ps4_system_wrapper.bit").is_file() else (REL / "ps4_system_wrapper.bit")
+XSA_PATH = (ROOT / "reports" / "ps4_system_wrapper.xsa") if (ROOT / "reports" / "ps4_system_wrapper.xsa").is_file() else (REL / "ps4_system_wrapper.xsa")
+ELF_PATH = (ROOT / "sw" / "build" / "ps4_demo_app.elf") if (ROOT / "sw" / "build" / "ps4_demo_app.elf").is_file() else (REL / "ps4_demo_app.elf")
+BOOT_BIN = (ROOT / "sw" / "build" / "BOOT.BIN") if (ROOT / "sw" / "build" / "BOOT.BIN").is_file() else (REL / "BOOT.BIN")
 
 
 def _extract_ps7_init(xsa_path: Path, dest_dir: Path) -> Path:

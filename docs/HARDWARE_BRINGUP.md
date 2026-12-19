@@ -2,11 +2,12 @@
 
 **Target Hardware:** Digilent ZedBoard (`xc7z020clg484-1`) + Windows/Linux Laptop  
 **Platform Mandate:** ZedBoard + laptop only (no external sensors, Pmods, cameras, FMC, or second board).  
-**Pre-Built Outputs (after `make impl` + `make fw` — gitignored, regenerate on the lab PC per `docs/RUN_ON_LAB_PC.md`):**  
-- PL Bitstream: `reports/ps4_system_wrapper.bit`  
-- Hardware Handoff: `reports/ps4_system_wrapper.xsa`  
-- ARM Bare-Metal ELF (`-O2`): `sw/build/ps4_demo_app.elf`  
-- SD Card Image: `sw/build/BOOT.BIN`
+**Pre-Built Tracked Release Binaries (`release/` — or rebuilt in `reports/` & `sw/build/` via `make impl` + `make fw`):**  
+- PL Bitstream: `release/ps4_system_wrapper.bit` (also generated in `reports/ps4_system_wrapper.bit`)  
+- Hardware Handoff: `release/ps4_system_wrapper.xsa` (also generated in `reports/ps4_system_wrapper.xsa`)  
+- ARM Bare-Metal ELF (`-O2`): `release/ps4_demo_app.elf` (also generated in `sw/build/ps4_demo_app.elf`)  
+- SD Card Image: `release/BOOT.BIN` (also generated in `sw/build/BOOT.BIN`)  
+- Checksums: `release/SHA256SUMS.txt`
 
 ---
 
@@ -14,7 +15,7 @@
 - **Option A — JTAG Bring-Up (Recommended for live hackathon debugging):**
   1. Set ZedBoard mode jumpers `JP7..JP11` to **Cascaded JTAG Boot**: all `JP7`, `JP8`, `JP9`, `JP10`, `JP11` connected to **`GND`** (Cascade / Independent JTAG mode per Digilent ZedBoard Reference Manual).
 - **Option B — Standalone SD Card Boot:**
-  1. Format a microSD card as **FAT32** and copy `sw/build/BOOT.BIN` to its root directory (`/`).
+  1. Format a microSD card as **FAT32** and copy `release/BOOT.BIN` to its root directory (`/`).
   2. Insert microSD card into ZedBoard slot `J12`.
   3. Set `JP7..JP11` to **SD Card Boot**: `MIO4` (`JP9`) = `3V3`, `MIO5` (`JP10`) = `3V3`, `MIO2/3/6` (`JP7/8/11`) = `GND`.
 - Ensure **`VADJ SELECT` jumper (`J18`)** is at **`1V8`** (default `1.8V`, required by `LVCMOS18` constraints on `SW0..SW7` and `BTN[4:0]` in `vivado/xdc/zedboard_ps4.xdc`).
@@ -45,7 +46,7 @@
   ```
 - **OR Manual Vivado Hardware Manager + XSDB Method:**
   1. Open **Vivado 2026.1** (launch `vivado` from your install's `bin/` directory) -> **Open Hardware Manager** -> **Open Target** -> **Auto Connect**.
-  2. Click **Program Device** -> select `reports/ps4_system_wrapper.bit` -> **Program** (blue `DONE` LED `LD12` illuminates on ZedBoard).
+  2. Click **Program Device** -> select `release/ps4_system_wrapper.bit` -> **Program** (blue `DONE` LED `LD12` illuminates on ZedBoard).
   3. Run **Xilinx XSDB** (`xsdb` from your Vitis 2026.1 install's `bin/` directory) and execute:
      ```tcl
      connect
@@ -53,7 +54,7 @@
      source ps7_init.tcl
      ps7_init
      ps7_post_config
-     dow sw/build/ps4_demo_app.elf
+     dow release/ps4_demo_app.elf
      con
      ```
 

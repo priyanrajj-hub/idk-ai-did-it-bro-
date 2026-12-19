@@ -1,6 +1,12 @@
 # PS 4: MAC-Free Bit-Serial Neural Computation Engine — Master Proof Makefile
-PYTHON ?= python3
-NODE   ?= node
+ifeq ($(OS),Windows_NT)
+  PYTHON ?= python
+  IS_WIN := 1
+else
+  PYTHON ?= python3
+  IS_WIN := 0
+endif
+NODE ?= node
 # Set OFFLINE_NO_VIVADO=1 only when explicitly skipping Vivado/Vitis targets (impl, fw)
 OFFLINE_NO_VIVADO ?= 0
 
@@ -10,7 +16,7 @@ OFFLINE_NO_VIVADO ?= 0
 all: golden sim synth impl fw hil-mock docs site-data test-site report
 	@echo "=== PS4 MAKE ALL PASSED (golden + sim + synth + impl + fw + hil-mock + docs + site-data + test-site + report) ==="
 
-# All gates runnable on a Linux/macOS host without Vivado/Vitis or a plugged-in ZedBoard
+# All gates runnable without Vivado/Vitis or a plugged-in ZedBoard
 check-local: golden sim synth hil-mock docs site-data test-site report
 	@echo "=== PS4 MAKE CHECK-LOCAL PASSED ==="
 
@@ -19,8 +25,11 @@ golden:
 	$(PYTHON) golden/export_review1_vectors.py
 	$(PYTHON) -m pytest -v golden/test_golden.py
 
-# Always runs iverilog + Verilator 2,947x2; gracefully skips xsim if Vivado is absent
+# Runs Icarus + Verilator 2,947x2, plus xsim when Vivado is present
 sim:
+ifeq ($(IS_WIN),1)
+	$(PYTHON) -c "import shutil, subprocess, sys; t='all' if (shutil.which('vivado') or shutil.which('xvlog') or __import__('pathlib').Path(r'E:\2026.1\Vivado\bin\xsim.bat').exists()) else 'iverilog'; sys.exit(subprocess.call([sys.executable,'-u','tb/run_sims.py','--tool',t,'--samples','20']) or (0 if t=='all' else subprocess.call([sys.executable,'-u','tb/run_sims.py','--tool','verilator','--samples','20'])))"
+else
 	@if command -v vivado >/dev/null 2>&1 || command -v xvlog >/dev/null 2>&1; then \
 		$(PYTHON) -u tb/run_sims.py --tool all --samples 20; \
 	else \
@@ -28,24 +37,25 @@ sim:
 		$(PYTHON) -u tb/run_sims.py --tool iverilog --samples 20; \
 		$(PYTHON) -u tb/run_sims.py --tool verilator --samples 20; \
 	fi
+endif
 
 synth:
 	$(PYTHON) vivado/tcl/run_yosys_check.py
 
 impl:
-	@if [ "$(OFFLINE_NO_VIVADO)" = "1" ]; then \
-		echo "[impl] SKIPPED (OFFLINE_NO_VIVADO=1): Vivado host required to rebuild bitstream/XSA."; \
-	else \
-		$(PYTHON) -u vivado/tcl/run_vivado_batch.py; \
-	fi
+ifeq ($(OFFLINE_NO_VIVADO),1)
+	@echo "[impl] SKIPPED (OFFLINE_NO_VIVADO=1): Vivado host required to rebuild bitstream/XSA."
+else
+	$(PYTHON) -u vivado/tcl/run_vivado_batch.py
+endif
 
 fw:
-	@if [ "$(OFFLINE_NO_VIVADO)" = "1" ]; then \
-		echo "[fw] SKIPPED (OFFLINE_NO_VIVADO=1): Vitis/XSCT host required to rebuild ELF/BOOT.BIN."; \
-	else \
-		$(PYTHON) -u sw/build_sw.py && \
-		$(PYTHON) -c "from pathlib import Path; b=Path('sw/build'); assert (b/'ps4_demo_app.elf').is_file() and (b/'BOOT.BIN').is_file(), 'Missing ELF or BOOT.BIN!'; print('FW GATE OK: ELF + BOOT.BIN verified')"; \
-	fi
+ifeq ($(OFFLINE_NO_VIVADO),1)
+	@echo "[fw] SKIPPED (OFFLINE_NO_VIVADO=1): Vitis/XSCT host required to rebuild ELF/BOOT.BIN."
+else
+	$(PYTHON) -u sw/build_sw.py
+	$(PYTHON) -c "from pathlib import Path; b=Path('sw/build'); assert (b/'ps4_demo_app.elf').is_file() and (b/'BOOT.BIN').is_file(), 'Missing ELF or BOOT.BIN!'; print('FW GATE OK: ELF + BOOT.BIN verified')"
+endif
 
 hil:
 	$(PYTHON) tools/hil_test.py $(if $(PORT),--port $(PORT)) $(if $(SAMPLES),--samples $(SAMPLES))
