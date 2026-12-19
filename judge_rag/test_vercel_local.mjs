@@ -16,6 +16,7 @@ import { GET as overviewGET } from "./api/overview.mjs";
 import { GET as sampleGET } from "./api/sample.mjs";
 import { POST as inferPOST } from "./api/infer.mjs";
 import { POST as benchPOST } from "./api/benchmark.mjs";
+import { POST as importEvalPOST } from "./api/import_eval.mjs";
 import { POST as askPOST } from "./api/ask.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -24,6 +25,7 @@ const PUB = path.join(HERE, "public");
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".png": "image/png",
+  ".txt": "text/plain; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".js": "application/javascript; charset=utf-8",
 };
@@ -47,6 +49,7 @@ const srv = http.createServer(async (req, res) => {
     else if (u.pathname === "/api/sample") webResp = await sampleGET(webReq);
     else if (u.pathname === "/api/infer") webResp = await inferPOST(webReq);
     else if (u.pathname === "/api/benchmark") webResp = await benchPOST(webReq);
+    else if (u.pathname === "/api/import_eval") webResp = await importEvalPOST(webReq);
     else if (u.pathname === "/api/ask") webResp = await askPOST(webReq);
 
     if (webResp) {
@@ -127,7 +130,14 @@ try {
     await page.waitForSelector("#flowStrip");
     await page.click('[data-tab="live"]');
     await page.waitForSelector("#trueLbl");
-    await page.waitForTimeout(250);
+    await page.click("#btnReal30");
+    await page.waitForSelector("#importRowBody tr");
+    const impTxt1 = await page.textContent("#importKpis");
+    assert.ok(impTxt1.includes("100.00%"), impTxt1);
+    await page.click("#btnRaw12");
+    await page.waitForTimeout(350);
+    const impTxt2 = await page.textContent("#importKpis");
+    assert.ok(impTxt2.includes("83.33%"), impTxt2);
     await page.click('[data-tab="swhw"]');
     await page.waitForTimeout(200);
     await page.click('[data-tab="bench"]');

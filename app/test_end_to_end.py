@@ -115,7 +115,15 @@ def test_end_to_end_studio_server() -> None:
         assert sum(sum(row) for row in bench["cm8"]) == 100
         assert sum(sum(row) for row in bench["cm4"]) == 100
 
-        # 6. Integrated RAG offline query
+        # 6. Imported real UCI HAR float dataset -> Verilator RTL + C baseline
+        f30 = (ROOT / "judge_rag" / "public" / "samples" / "uci_har_real_30_features.txt").read_text().splitlines()
+        l30 = [int(x) for x in (ROOT / "judge_rag" / "public" / "samples" / "uci_har_real_30_labels.txt").read_text().split()]
+        rows30 = [[float(v) for v in ln.split()] for ln in f30 if ln.strip()]
+        imp = _post_json(f"{base}/api/import_eval", {"rows_float": rows30, "labels": l30})
+        assert imp["n_samples"] == 30 and imp["backend"] == "rtl_verilator"
+        assert imp["mismatches_hw_vs_sw"] == 0 and imp["mode8"]["acc_pct"] == 100.0
+
+        # 7. Integrated RAG offline query
         rag = _post_json(f"{base}/api/rag/ask", {
             "question": "How do you guarantee 0 DSP48E1 slices?",
             "mode": "fast",

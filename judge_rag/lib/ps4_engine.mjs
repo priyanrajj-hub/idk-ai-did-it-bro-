@@ -11,6 +11,62 @@ const N_CLS = PACK.n_classes; // 6
 const ACC_MIN = -(1 << 25); // -33,554,432
 const ACC_MAX = (1 << 25) - 1; // +33,554,431
 
+let IMU_CAL = null;
+
+function f16ToF32(h) {
+  const s = (h & 0x8000) ? -1 : 1;
+  const e = (h >> 10) & 0x1f;
+  const f = h & 0x3ff;
+  if (e === 0) return s * Math.pow(2, -14) * (f / 1024);
+  if (e === 31) return f ? NaN : s * Infinity;
+  return s * Math.pow(2, e - 15) * (1 + f / 1024);
+}
+
+function getImuCalibrator() {
+  if (IMU_CAL) return IMU_CAL;
+  const raw = JSON.parse(gunzipSync(readFileSync(new URL("../data/imu_calibrator.json.gz", import.meta.url))).toString("utf8"));
+  const muBuf = Buffer.from(raw.mu_b64, "base64");
+  const sdBuf = Buffer.from(raw.sd_b64, "base64");
+  const wBuf = Buffer.from(raw.w_map_f16_b64, "base64");
+  const mu = new Float32Array(raw.n_raw_features);
+  const sd = new Float32Array(raw.n_raw_features);
+  for (let i = 0; i < raw.n_raw_features; i++) {
+    mu[i] = muBuf.readFloatLE(i * 4);
+    sd[i] = sdBuf.readFloatLE(i * 4);
+  }
+  const nRows = raw.n_raw_features + 1;
+  const wMap = new Float32Array(nRows * N_FEAT);
+  for (let i = 0; i < nRows * N_FEAT; i++) {
+    wMap[i] = f16ToF32(wBuf.readUInt16LE(i * 2));
+  }
+  IMU_CAL = { nRaw: raw.n_raw_features, mu, sd, wMap };
+  return IMU_CAL;
+}
+
+export function roundHalfEven(val) {
+  const sign = val < 0 ? -1 : 1;
+  const a = Math.abs(val);
+  const f = Math.floor(a);
+  const d = a - f;
+  let r;
+  if (d > 0.5) r = f + 1;
+  else if (d < 0.5) r = f;
+  else r = f % 2 === 0 ? f : f + 1;
+  return sign * r;
+}
+
+export function quantizeFloatRow(rowFloat, bits) {
+  const scale = bits === 8 ? 128.0 : 8.0;
+  const qmin = bits === 8 ? -128 : -8;
+  const qmax = bits === 8 ? 127 : 7;
+  const out = new Int8Array(N_FEAT);
+  for (let i = 0; i < N_FEAT; i++) {
+    const v = Number(rowFloat[i]) || 0;
+    out[i] = clamp(roundHalfEven(v * scale), qmin, qmax);
+  }
+  return out;
+}
+
 function decodeI8(b64) {
   const buf = Buffer.from(b64, "base64");
   return new Int8Array(buf.buffer, buf.byteOffset, buf.byteLength);
@@ -363,5 +419,280 @@ export function runBatchBenchmark(nSamples = 300) {
     },
     cm8,
     cm4,
+  };
+}
+
+function resampleTo128x6(win) {
+  const T = win.length;
+  const out = Array.from({ length: 128 }, () => new Float64Array(6));
+  if (T === 128) {
+    for (let t = 0; t < 128; t++) {
+      for (let c = 0; c < 6; c++) out[t][c] = Number(win[t][c]) || 0;
+    }
+    return out;
+  }
+  for (let t = 0; t < 128; t++) {
+    const pos = T <= 1 ? 0 : (t * (T - 1)) / 127;
+    const lo = Math.floor(pos);
+    const hi = Math.min(T - 1, lo + 1);
+    const f = pos - lo;
+    for (let c = 0; c < 6; c++) {
+      out[t][c] = (1 - f) * (Number(win[lo][c]) || 0) + f * (Number(win[hi][c]) || 0);
+    }
+  }
+  return out;
+}
+
+function percentileSorted(sorted, q) {
+  const idx = (sorted.length - 1) * q;
+  const lo = Math.floor(idx);
+  const hi = Math.ceil(idx);
+  const f = idx - lo;
+  return sorted[lo] * (1 - f) + sorted[hi] * f;
+}
+
+function pushStats3(sig128x3, outArr) {
+  const N = 128;
+  const cols = [new Float64Array(N), new Float64Array(N), new Float64Array(N)];
+  let sma = 0;
+  for (let t = 0; t < N; t++) {
+    sma += Math.abs(sig128x3[t][0]) + Math.abs(sig128x3[t][1]) + Math.abs(sig128x3[t][2]);
+    for (let a = 0; a < 3; a++) cols[a][t] = sig128x3[t][a];
+  }
+  const mns = [], sds = [], mds = [], mxs = [], mis = [], ens = [], iqrs = [];
+  for (let a = 0; a < 3; a++) {
+    const arr = cols[a];
+    let s = 0, s2 = 0, mnV = Infinity, mxV = -Infinity;
+    for (let t = 0; t < N; t++) {
+      const v = arr[t];
+      s += v; s2 += v * v;
+      if (v < mnV) mnV = v;
+      if (v > mxV) mxV = v;
+    }
+    const mean = s / N;
+    const varV = Math.max(0, s2 / N - mean * mean);
+    const sorted = Array.from(arr).sort((x, y) => x - y);
+    const med = (sorted[63] + sorted[64]) * 0.5;
+    const devs = sorted.map((x) => Math.abs(x - med)).sort((x, y) => x - y);
+    const mad = (devs[63] + devs[64]) * 0.5;
+    const iqr = percentileSorted(sorted, 0.75) - percentileSorted(sorted, 0.25);
+    mns.push(mean); sds.push(Math.sqrt(varV)); mds.push(mad);
+    mxs.push(mxV); mis.push(mnV); ens.push(s2 / N); iqrs.push(iqr);
+  }
+  outArr.push(...mns, ...sds, ...mds, ...mxs, ...mis, sma / N, ...ens, ...iqrs);
+}
+
+function pushStats3Flex(sigKx3, outArr) {
+  const K = sigKx3.length;
+  const cols = [new Float64Array(K), new Float64Array(K), new Float64Array(K)];
+  let sma = 0;
+  for (let t = 0; t < K; t++) {
+    sma += Math.abs(sigKx3[t][0]) + Math.abs(sigKx3[t][1]) + Math.abs(sigKx3[t][2]);
+    for (let a = 0; a < 3; a++) cols[a][t] = sigKx3[t][a];
+  }
+  const mns = [], sds = [], mds = [], mxs = [], mis = [], ens = [], iqrs = [];
+  for (let a = 0; a < 3; a++) {
+    const arr = cols[a];
+    let s = 0, s2 = 0, mnV = Infinity, mxV = -Infinity;
+    for (let t = 0; t < K; t++) {
+      const v = arr[t];
+      s += v; s2 += v * v;
+      if (v < mnV) mnV = v;
+      if (v > mxV) mxV = v;
+    }
+    const mean = s / K;
+    const varV = Math.max(0, s2 / K - mean * mean);
+    const sorted = Array.from(arr).sort((x, y) => x - y);
+    const mid = sorted.length >> 1;
+    const med = sorted.length % 2 ? sorted[mid] : 0.5 * (sorted[mid - 1] + sorted[mid]);
+    const devs = sorted.map((x) => Math.abs(x - med)).sort((x, y) => x - y);
+    const mad = devs.length % 2 ? devs[mid] : 0.5 * (devs[mid - 1] + devs[mid]);
+    const iqr = percentileSorted(sorted, 0.75) - percentileSorted(sorted, 0.25);
+    mns.push(mean); sds.push(Math.sqrt(varV)); mds.push(mad);
+    mxs.push(mxV); mis.push(mnV); ens.push(s2 / K); iqrs.push(iqr);
+  }
+  outArr.push(...mns, ...sds, ...mds, ...mxs, ...mis, sma / K, ...ens, ...iqrs);
+}
+
+function pushStats1(mag128, outArr) {
+  const N = 128;
+  let s = 0, s2 = 0, mnV = Infinity, mxV = -Infinity;
+  for (let t = 0; t < N; t++) {
+    const v = mag128[t];
+    s += v; s2 += v * v;
+    if (v < mnV) mnV = v;
+    if (v > mxV) mxV = v;
+  }
+  const mean = s / N;
+  const sd = Math.sqrt(Math.max(0, s2 / N - mean * mean));
+  outArr.push(mean, sd, mxV, mnV, s2 / N);
+}
+
+function fftMagsBins1to31(sig128x3) {
+  const N = 128;
+  const out = Array.from({ length: 31 }, () => new Float64Array(3));
+  for (let k = 1; k <= 31; k++) {
+    const step = (-2 * Math.PI * k) / N;
+    for (let a = 0; a < 3; a++) {
+      let re = 0, im = 0;
+      for (let t = 0; t < N; t++) {
+        const ang = step * t;
+        const x = sig128x3[t][a];
+        re += x * Math.cos(ang);
+        im += x * Math.sin(ang);
+      }
+      out[k - 1][a] = Math.hypot(re, im);
+    }
+  }
+  return out;
+}
+
+export function extractRaw6ImuTo561Float(rawWin) {
+  const cal = getImuCalibrator();
+  const w128 = resampleTo128x6(rawWin);
+  const ta = Array.from({ length: 128 }, (_, t) => [w128[t][0], w128[t][1], w128[t][2]]);
+  const bg = Array.from({ length: 128 }, (_, t) => [w128[t][3], w128[t][4], w128[t][5]]);
+
+  const alpha = 0.0363;
+  let g = [ta[0][0], ta[0][1], ta[0][2]];
+  const ga = Array.from({ length: 128 }, () => [0, 0, 0]);
+  for (let t = 0; t < 128; t++) {
+    for (let a = 0; a < 3; a++) {
+      g[a] = (1 - alpha) * g[a] + alpha * ta[t][a];
+      ga[t][a] = g[a];
+    }
+  }
+  for (let t = 127; t >= 0; t--) {
+    for (let a = 0; a < 3; a++) {
+      g[a] = (1 - alpha) * g[a] + alpha * ta[t][a];
+      ga[t][a] = 0.5 * (ga[t][a] + g[a]);
+    }
+  }
+
+  const ba = Array.from({ length: 128 }, (_, t) => [ta[t][0] - ga[t][0], ta[t][1] - ga[t][1], ta[t][2] - ga[t][2]]);
+  const baj = Array.from({ length: 128 }, (_, t) => t === 0 ? [0, 0, 0] : [ba[t][0] - ba[t - 1][0], ba[t][1] - ba[t - 1][1], ba[t][2] - ba[t - 1][2]]);
+  const bgj = Array.from({ length: 128 }, (_, t) => t === 0 ? [0, 0, 0] : [bg[t][0] - bg[t - 1][0], bg[t][1] - bg[t - 1][1], bg[t][2] - bg[t - 1][2]]);
+  const mag3 = (s) => s.map(([x, y, z]) => Math.hypot(x, y, z));
+
+  const feat = [];
+  pushStats3(ba, feat);
+  pushStats3(ga, feat);
+  pushStats3(baj, feat);
+  pushStats3(bg, feat);
+  pushStats3(bgj, feat);
+  pushStats1(mag3(ba), feat);
+  pushStats1(mag3(ga), feat);
+  pushStats1(mag3(bg), feat);
+  pushStats3Flex(fftMagsBins1to31(ba), feat);
+  pushStats3Flex(fftMagsBins1to31(bg), feat);
+
+  const norm = new Float64Array(cal.nRaw + 1);
+  for (let i = 0; i < cal.nRaw; i++) norm[i] = (feat[i] - cal.mu[i]) / cal.sd[i];
+  norm[cal.nRaw] = 1.0;
+
+  const out561 = new Array(N_FEAT);
+  for (let col = 0; col < N_FEAT; col++) {
+    let s = 0;
+    for (let r = 0; r <= cal.nRaw; r++) s += norm[r] * cal.wMap[r * N_FEAT + col];
+    out561[col] = s < -1 ? -1 : s > 1 ? 1 : s;
+  }
+  return out561;
+}
+
+export function evalImportedBatch({ rowsFloat = null, rowsX8 = null, rowsRawImu = null, labels = null }) {
+  const t0 = performance.now();
+  let floatRows = rowsFloat ? rowsFloat.slice() : null;
+  let sourceType = rowsRawImu ? "raw_imu_128x6" : rowsFloat ? "uci_har_561_float" : "quantized_int8";
+  if (rowsRawImu && rowsRawImu.length) {
+    floatRows = rowsRawImu.map((win) => extractRaw6ImuTo561Float(win));
+  }
+
+  const n = floatRows ? floatRows.length : (rowsX8 ? rowsX8.length : 0);
+  if (!n) throw new Error("No valid rows provided in import payload.");
+
+  const hasLabels = Array.isArray(labels) && labels.length === n;
+  const cm8 = hasLabels ? Array.from({ length: N_CLS }, () => new Array(N_CLS).fill(0)) : null;
+  const cm4 = hasLabels ? Array.from({ length: N_CLS }, () => new Array(N_CLS).fill(0)) : null;
+  let ok8 = 0, ok4 = 0, mismatches = 0;
+  const classCounts8 = new Array(N_CLS).fill(0);
+  const classCounts4 = new Array(N_CLS).fill(0);
+  const rowsOut = [];
+  let firstVector8 = null, firstVector4 = null;
+
+  for (let i = 0; i < n; i++) {
+    let yt = 0;
+    if (hasLabels) {
+      let lv = Math.trunc(Number(labels[i]));
+      // Support both 1..6 (raw UCI HAR y_test.txt) and 0..5
+      if (lv >= 1 && lv <= 6 && !labels.includes(0)) lv -= 1;
+      yt = clamp(lv, 0, 5);
+    }
+    let x8, x4;
+    if (floatRows) {
+      x8 = quantizeFloatRow(floatRows[i], 8);
+      x4 = quantizeFloatRow(floatRows[i], 4);
+    } else {
+      x8 = Int8Array.from(rowsX8[i], (v) => clamp(Math.trunc(Number(v) || 0), -128, 127));
+      x4 = Int8Array.from(x8, (v) => clamp(roundHalfEven(v / 16.0), -8, 7));
+    }
+    if (i === 0) {
+      firstVector8 = Array.from(x8);
+      firstVector4 = Array.from(x4);
+    }
+
+    const r8 = inferBitSerialAndSW(x8, "8b", yt);
+    const r4 = inferBitSerialAndSW(x4, "4b", yt);
+    if (!r8.hw_vs_sw_exact || !r4.hw_vs_sw_exact) mismatches += 1;
+    classCounts8[r8.pred_class] += 1;
+    classCounts4[r4.pred_class] += 1;
+    if (hasLabels) {
+      cm8[yt][r8.pred_class] += 1;
+      cm4[yt][r4.pred_class] += 1;
+      if (r8.correct) ok8 += 1;
+      if (r4.correct) ok4 += 1;
+    }
+    if (rowsOut.length < 150) {
+      rowsOut.push({
+        row: i,
+        true_class: hasLabels ? yt : null,
+        true_label: hasLabels ? PACK.classes[yt] : null,
+        pred8: r8.pred_class,
+        pred8_label: r8.pred_label,
+        conf8: Math.round(r8.softmax[r8.pred_class] * 1000) / 10,
+        pred4: r4.pred_class,
+        pred4_label: r4.pred_label,
+        conf4: Math.round(r4.softmax[r4.pred_class] * 1000) / 10,
+        hw_vs_sw_exact: r8.hw_vs_sw_exact && r4.hw_vs_sw_exact,
+      });
+    }
+  }
+
+  return {
+    n_samples: n,
+    source_type: sourceType,
+    has_labels: hasLabels,
+    elapsed_ms: Math.round((performance.now() - t0) * 10) / 10,
+    classes: PACK.classes,
+    speedup_8b_to_4b: 1.991,
+    mismatches_hw_vs_sw: mismatches,
+    mode8: {
+      correct: hasLabels ? ok8 : null,
+      acc_pct: hasLabels ? Math.round((10000 * ok8) / n) / 100 : null,
+      cycles: 18544,
+      pl_us: 185.44,
+      class_counts: classCounts8,
+    },
+    mode4: {
+      correct: hasLabels ? ok4 : null,
+      acc_pct: hasLabels ? Math.round((10000 * ok4) / n) / 100 : null,
+      cycles: 9312,
+      pl_us: 93.12,
+      class_counts: classCounts4,
+    },
+    cm8,
+    cm4,
+    rows: rowsOut,
+    first_x8: firstVector8,
+    first_x4: firstVector4,
   };
 }

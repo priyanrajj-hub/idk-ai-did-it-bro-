@@ -49,17 +49,24 @@ export async function POST(request) {
       x4 = quantizeFloatVectorTo4b(sample.x8, noise);
     }
 
+    let trueClass = sample.true_class;
+    let trueLabel = sample.true_label;
+    if (Number.isFinite(Number(req?.true_class))) {
+      trueClass = Math.max(0, Math.min(5, Math.trunc(Number(req.true_class))));
+      trueLabel = MODEL_PACK.classes[trueClass];
+    }
+
     const modes = mode === "both" ? ["8b", "4b"] : [mode === "4b" ? "4b" : "8b"];
     const results = {};
     for (const m of modes) {
       const vec = m === "8b" ? x8 : x4;
-      results[m] = inferBitSerialAndSW(vec, m, sample.true_class, traceFeature, traceNeuron);
+      results[m] = inferBitSerialAndSW(vec, m, trueClass, traceFeature, traceNeuron);
     }
 
     const out = {
       idx: sample.idx,
-      true_class: sample.true_class,
-      true_label: sample.true_label,
+      true_class: trueClass,
+      true_label: trueLabel,
       backend: "vercel_bitserial_exact",
       noise_std: noiseStd,
       x8,

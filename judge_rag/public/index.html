@@ -294,6 +294,64 @@
       </div>
     </div>
 
+    <div class="card" style="border-color:var(--cyan);">
+      <h2>
+        <span>Import Real Dataset File (UCI HAR <code>X_test.txt</code> / CSV / <code>128&times;6</code> Raw IMU) OR Live Hold-in-Hand Motion Sensor</span>
+        <span class="row" style="gap:8px;font-size:0.78rem;">
+          <a href="/samples/uci_har_real_30_features.txt" download style="color:#67e8f9;">Download Real X_test (30 rows)</a>
+          <a href="/samples/uci_har_real_30_labels.txt" download style="color:#67e8f9;">Download y_test Labels</a>
+          <a href="/samples/uci_har_real_12_raw_imu.json" download style="color:#67e8f9;">Download Raw 128&times;6 IMU JSON</a>
+        </span>
+      </h2>
+      <div class="grid2">
+        <div class="step-box">
+          <h3>1. Upload or One-Click Load Real Dataset</h3>
+          <div class="row" style="margin-bottom:8px;">
+            <button class="green" id="btnReal30" onclick="runBuiltinFloatSample()">Load &amp; Test Real X_test (30&times;561 Floats)</button>
+            <button class="amber" id="btnRaw12" onclick="runBuiltinRawImu()">Load &amp; Test Real 128&times;6 Raw IMU (12 windows)</button>
+          </div>
+          <div class="row" style="margin-bottom:8px;">
+            <div>
+              <label>Features File (<code>.txt/.csv/.json</code>: N&times;561 floats OR 128&times;6 IMU)</label>
+              <input id="fileFeatures" type="file" accept=".txt,.csv,.json" />
+            </div>
+            <div>
+              <label>Optional Labels File (<code>y_test.txt</code>: 1..6)</label>
+              <input id="fileLabels" type="file" accept=".txt,.csv" />
+            </div>
+            <button class="primary" onclick="runUploadedDataset()">Evaluate Uploaded Dataset</button>
+          </div>
+          <div id="importProgress" class="muted" style="font-size:0.77rem;">Supports full 2,947-row <code>X_test.txt</code> (auto-chunked cleanly) or raw accelerometer+gyro windows.</div>
+        </div>
+
+        <div class="step-box">
+          <h3>2. Live Hold-in-Hand Phone / IMU Sensor Test (HTTPS <code>DeviceMotionEvent</code>)</h3>
+          <p class="muted" style="margin:0 0 8px;font-size:0.76rem;">
+            Open <strong>https://ps4-judge-rag.vercel.app</strong> on a phone/tablet in your hand and tap Start &mdash; streams real 3-axis accelerometer + gyro through our calibrated <code>128&times;6 &rarr; 561</code> DSP pipeline into the bit-serial engine (+ WebSerial ZedBoard if attached).
+          </p>
+          <div class="row" style="margin-bottom:8px;">
+            <button class="primary" id="btnImuStart" onclick="startLiveHandSensor()">Start Hold-in-Hand Live Test</button>
+            <button onclick="stopLiveHandSensor()">Stop</button>
+            <span id="imuStatusBadge" class="pill">Idle (tap Start on phone with motion sensor)</span>
+          </div>
+          <canvas id="imuLiveCanvas" height="72"></canvas>
+        </div>
+      </div>
+
+      <div id="importResultsBox" style="display:none;margin-top:12px;">
+        <div id="importKpis" class="grid4" style="margin-bottom:10px;"></div>
+        <div class="grid2">
+          <div id="importCmWrap"></div>
+          <div style="max-height:240px;overflow:auto;">
+            <table>
+              <thead><tr><th>Row</th><th>True Activity</th><th>8-bit Pred</th><th>4-bit Pred</th><th>HW==SW</th><th>Inspect</th></tr></thead>
+              <tbody id="importRowBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="grid2">
       <div class="card zed-chassis">
         <h2>
@@ -971,6 +1029,258 @@ async function ask() {
   document.getElementById('cites').innerHTML = (d.citations || []).map(c =>
     `<div class="step-box" style="margin-top:8px;"><div style="font-size:0.79rem;font-weight:700;color:#93c5fd;">${c.path} &mdash; ${c.title} (score ${c.score})</div><div class="muted" style="font-family:ui-monospace,monospace;font-size:0.74rem;white-space:pre-wrap;margin-top:4px;">${c.excerpt.replace(/</g,'&lt;')}</div></div>`
   ).join('');
+}
+
+async function runBuiltinFloatSample() {
+  document.getElementById('importProgress').textContent = 'Fetching real 30x561 float UCI HAR sample + labels...';
+  const [ft, lt] = await Promise.all([
+    fetch('/samples/uci_har_real_30_features.txt').then(r => r.text()),
+    fetch('/samples/uci_har_real_30_labels.txt').then(r => r.text()),
+  ]);
+  const rows = parseFloatMatrixText(ft);
+  const labels = lt.trim().split(/\s+/).filter(Boolean).map(Number);
+  await executeImportedEval({ rowsFloat: rows, labels, title: 'Real UCI HAR X_test (30 balanced float samples)' });
+}
+
+async function runBuiltinRawImu() {
+  document.getElementById('importProgress').textContent = 'Fetching real 12x128x6 Inertial Signals windows...';
+  const d = await fetch('/samples/uci_har_real_12_raw_imu.json').then(r => r.json());
+  const rowsRaw = d.samples.map(s => s.window);
+  const labels = d.samples.map(s => s.true_class);
+  await executeImportedEval({ rowsRawImu: rowsRaw, labels, title: 'Real UCI HAR Raw 128x6 Acc+Gyro Windows' });
+}
+
+function parseFloatMatrixText(txt) {
+  return txt.trim().split(/\r?\n/).map(ln => ln.trim()).filter(Boolean)
+    .map(ln => ln.split(/[\s,;]+/).map(Number));
+}
+
+async function runUploadedDataset() {
+  const fInput = document.getElementById('fileFeatures');
+  const lInput = document.getElementById('fileLabels');
+  if (!fInput.files || !fInput.files[0]) {
+    alert('Choose a dataset file (.txt, .csv, or .json) first, or click one of the built-in real sample buttons.');
+    return;
+  }
+  const featTxt = await fInput.files[0].text();
+  let labels = null;
+  if (lInput.files && lInput.files[0]) {
+    const lt = await lInput.files[0].text();
+    labels = lt.trim().split(/[\s,;]+/).filter(Boolean).map(Number);
+  }
+  const trimmed = featTxt.trim();
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    const obj = JSON.parse(trimmed);
+    const samples = Array.isArray(obj) ? obj : (obj.samples || []);
+    if (samples.length && samples[0].window) {
+      await executeImportedEval({
+        rowsRawImu: samples.map(s => s.window),
+        labels: labels || (samples[0].true_class !== undefined ? samples.map(s => s.true_class) : null),
+        title: fInput.files[0].name
+      });
+      return;
+    }
+    if (Array.isArray(obj.rows_float)) {
+      await executeImportedEval({ rowsFloat: obj.rows_float, labels: labels || obj.labels || null, title: fInput.files[0].name });
+      return;
+    }
+  }
+  const mat = parseFloatMatrixText(trimmed);
+  if (!mat.length) { alert('File contained no numeric rows.'); return; }
+  const cols = mat[0].length;
+  if (cols === 561) {
+    await executeImportedEval({ rowsFloat: mat, labels, title: fInput.files[0].name });
+  } else if (cols === 6 && mat.length >= 32) {
+    // Chunk raw 6-channel [ax,ay,az,gx,gy,gz] CSV into overlapping 128-row windows (or 1 window if <192)
+    const wins = [];
+    for (let s = 0; s + 128 <= mat.length; s += 128) wins.push(mat.slice(s, s + 128));
+    if (!wins.length) wins.push(mat);
+    await executeImportedEval({ rowsRawImu: wins, labels: null, title: fInput.files[0].name });
+  } else {
+    alert(`Unsupported column count ${cols}. Expected 561-feature UCI HAR rows or 6-channel raw IMU (ax,ay,az,gx,gy,gz).`);
+  }
+}
+
+let LAST_IMPORTED_ROWS_RAW = null;
+async function executeImportedEval({ rowsFloat = null, rowsRawImu = null, labels = null, title = 'Imported Dataset' }) {
+  const prog = document.getElementById('importProgress');
+  const rowsSrc = rowsFloat || rowsRawImu;
+  const isRaw = !!rowsRawImu;
+  const chunkSz = isRaw ? 25 : 200;
+  const total = rowsSrc.length;
+  const hasLabels = Array.isArray(labels) && labels.length === total;
+
+  let normLabels = null;
+  if (hasLabels) {
+    const rawL = labels.map(v => Math.trunc(Number(v)));
+    const shift1 = Math.min(...rawL) >= 1 && Math.max(...rawL) <= 6 && !rawL.includes(0);
+    normLabels = rawL.map(v => Math.max(0, Math.min(5, shift1 ? v - 1 : v)));
+  }
+
+  let ok8 = 0, ok4 = 0, mism = 0, done = 0, msTotal = 0;
+  const cm8 = hasLabels ? Array.from({ length: 6 }, () => new Array(6).fill(0)) : null;
+  const allRows = [];
+  let classes = ['WALKING','WALKING_UPSTAIRS','WALKING_DOWNSTAIRS','SITTING','STANDING','LAYING'];
+  LAST_IMPORTED_ROWS_RAW = { rowsFloat, rowsRawImu, normLabels };
+
+  for (let start = 0; start < total; start += chunkSz) {
+    const end = Math.min(total, start + chunkSz);
+    prog.textContent = `Live evaluating ${title}: rows ${end}/${total} on Bit-Serial HW+SW engine...`;
+    const body = isRaw
+      ? { rows_raw_imu: rowsRawImu.slice(start, end), labels: hasLabels ? normLabels.slice(start, end) : null }
+      : { rows_float: rowsFloat.slice(start, end), labels: hasLabels ? normLabels.slice(start, end) : null };
+    const r = await fetch('/api/import_eval', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json();
+    if (d.error) { prog.textContent = 'Error: ' + d.error; return; }
+    classes = d.classes || classes;
+    msTotal += d.elapsed_ms || 0;
+    mism += d.mismatches_hw_vs_sw || 0;
+    done = end;
+    if (hasLabels) {
+      ok8 += d.mode8.correct || 0;
+      ok4 += d.mode4.correct || 0;
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) cm8[i][j] += d.cm8[i][j];
+    }
+    for (const row of (d.rows || [])) {
+      if (allRows.length < 150) allRows.push({ ...row, row: start + row.row, first_x8: row.row === 0 ? d.first_x8 : null });
+    }
+    if (start === 0 && d.first_x8) {
+      await loadCustomVectorIntoTwin(d.first_x8, hasLabels ? normLabels[0] : 0);
+    }
+  }
+
+  prog.textContent = `Completed ${done} imported samples from "${title}" in ${Math.round(msTotal * 10) / 10} ms (${mism} HW==SW mismatches).`;
+  document.getElementById('importResultsBox').style.display = 'block';
+  document.getElementById('importKpis').innerHTML = `
+    <div class="kpi"><div class="lbl">Imported Samples</div><div class="val">${done}</div><div class="hint">${isRaw ? 'Raw 128x6 -> 561' : 'Exact 561 Float -> QAT'}</div></div>
+    <div class="kpi"><div class="lbl">8-bit Result</div><div class="val" style="color:var(--blue);">${hasLabels ? ((100 * ok8 / done).toFixed(2) + '%') : (allRows[0]?.pred8_label || '-')}</div><div class="hint">${hasLabels ? `${ok8}/${done} @ 18,544 cyc` : '18,544 cyc (185.44 us)'}</div></div>
+    <div class="kpi"><div class="lbl">4-bit Result</div><div class="val" style="color:var(--green);">${hasLabels ? ((100 * ok4 / done).toFixed(2) + '%') : (allRows[0]?.pred4_label || '-')}</div><div class="hint">${hasLabels ? `${ok4}/${done} @ 9,312 cyc` : '9,312 cyc (93.12 us)'}</div></div>
+    <div class="kpi"><div class="lbl">Exactness &amp; Speedup</div><div class="val" style="color:var(--cyan);">1.991&times;</div><div class="hint">${mism} HW-vs-SW mismatches</div></div>
+  `;
+  document.getElementById('importCmWrap').innerHTML = cm8 ? ('<h3>Imported Dataset Confusion Matrix (8-bit)</h3>' + renderCM(cm8, classes)) : '<div class="muted">No labels file supplied — showing live 8-bit &amp; 4-bit predictions.</div>';
+  document.getElementById('importRowBody').innerHTML = allRows.map((row) => `
+    <tr>
+      <td class="num">${row.row}</td>
+      <td>${row.true_label || '&mdash;'}</td>
+      <td style="color:${row.true_class === null || row.pred8 === row.true_class ? '#86efac' : '#fca5a5'}">${row.pred8_label}</td>
+      <td style="color:${row.true_class === null || row.pred4 === row.true_class ? '#86efac' : '#fca5a5'}">${row.pred4_label}</td>
+      <td>${row.hw_vs_sw_exact ? 'YES' : 'NO'}</td>
+      <td><button class="chip" onclick="inspectImportedRow(${row.row})">Inspect on HW</button></td>
+    </tr>
+  `).join('');
+}
+
+async function inspectImportedRow(rowIdx) {
+  if (!LAST_IMPORTED_ROWS_RAW) return;
+  const { rowsFloat, rowsRawImu, normLabels } = LAST_IMPORTED_ROWS_RAW;
+  const body = rowsRawImu
+    ? { rows_raw_imu: [rowsRawImu[rowIdx]], labels: normLabels ? [normLabels[rowIdx]] : null }
+    : { rows_float: [rowsFloat[rowIdx]], labels: normLabels ? [normLabels[rowIdx]] : null };
+  const d = await fetch('/api/import_eval', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
+  if (d.first_x8) {
+    await loadCustomVectorIntoTwin(d.first_x8, normLabels ? normLabels[rowIdx] : 0);
+  }
+}
+
+async function loadCustomVectorIntoTwin(x8Vec, trueClass = 0) {
+  const tf = Number(document.getElementById('traceFeat').value || 0);
+  const tn = Number(document.getElementById('traceNeuron').value || 0);
+  const d = await fetch('/api/infer', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idx: 0, mode: SW0_MODE, custom_x8: x8Vec, true_class: trueClass, trace_feature: tf, trace_neuron: tn })
+  }).then(r => r.json());
+  LAST_INFER = d;
+  if (wsWriter && document.getElementById('backendSel').value === 'webserial') {
+    const mBit = SW0_MODE === '4b' ? 0 : 1;
+    const vec = mBit ? d.x8 : d.x4;
+    await wsSend(`VEC ${mBit} ${d.true_class} ${vec.join(',')}`);
+  }
+  renderInference(d);
+}
+
+// Live Hold-in-Hand Smartphone IMU Stream (DeviceMotionEvent)
+let imuActive = false;
+let imuBuffer = [];
+let imuTimer = null;
+let imuHandler = null;
+
+async function startLiveHandSensor() {
+  if (imuActive) return;
+  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+    try {
+      const perm = await DeviceMotionEvent.requestPermission();
+      if (perm !== 'granted') { alert('Motion sensor permission denied.'); return; }
+    } catch (e) { alert('Motion sensor error: ' + e); return; }
+  }
+  imuBuffer = [];
+  imuActive = true;
+  document.getElementById('imuStatusBadge').className = 'pill green';
+  document.getElementById('imuStatusBadge').textContent = 'Listening to hold-in-hand IMU... (move phone)';
+
+  imuHandler = (ev) => {
+    const a = ev.accelerationIncludingGravity || ev.acceleration;
+    const r = ev.rotationRate;
+    if (!a || (a.x === null && a.y === null && a.z === null)) return;
+    const gDiv = 9.80665;
+    const radScale = Math.PI / 180.0;
+    const sample = [
+      (a.x || 0) / gDiv, (a.y || 0) / gDiv, (a.z || 0) / gDiv,
+      ((r && r.alpha) || 0) * radScale, ((r && r.beta) || 0) * radScale, ((r && r.gamma) || 0) * radScale,
+    ];
+    imuBuffer.push(sample);
+    if (imuBuffer.length > 128) imuBuffer.shift();
+    drawLiveImuCanvas();
+  };
+  window.addEventListener('devicemotion', imuHandler);
+
+  setTimeout(() => {
+    if (imuActive && imuBuffer.length === 0) {
+      document.getElementById('imuStatusBadge').className = 'pill amber';
+      document.getElementById('imuStatusBadge').textContent = 'No physical motion sensor on this device (open HTTPS URL on a phone or use Real Raw 128x6 Test!)';
+    }
+  }, 1500);
+
+  imuTimer = setInterval(async () => {
+    if (!imuActive || imuBuffer.length < 24) return;
+    const win = imuBuffer.slice(-128);
+    document.getElementById('imuStatusBadge').textContent = `Streaming live (${win.length} frames) -> Bit-Serial...`;
+    const d = await fetch('/api/import_eval', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rows_raw_imu: [win] })
+    }).then(r => r.json());
+    if (d.rows && d.rows[0]) {
+      document.getElementById('imuStatusBadge').className = 'pill green';
+      document.getElementById('imuStatusBadge').textContent = `LIVE: 8b=${d.rows[0].pred8_label} | 4b=${d.rows[0].pred4_label}`;
+      if (d.first_x8) await loadCustomVectorIntoTwin(d.first_x8, d.rows[0].pred8);
+    }
+  }, 1400);
+}
+
+function stopLiveHandSensor() {
+  imuActive = false;
+  if (imuHandler) { window.removeEventListener('devicemotion', imuHandler); imuHandler = null; }
+  if (imuTimer) { clearInterval(imuTimer); imuTimer = null; }
+  document.getElementById('imuStatusBadge').className = 'pill';
+  document.getElementById('imuStatusBadge').textContent = 'Stopped';
+}
+
+function drawLiveImuCanvas() {
+  const cv = document.getElementById('imuLiveCanvas');
+  const ctx = cv.getContext('2d');
+  const w = cv.width = cv.clientWidth || 500;
+  const h = cv.height = 72;
+  ctx.fillStyle = '#060a14'; ctx.fillRect(0, 0, w, h);
+  const colors = ['#22c55e', '#38bdf8', '#f59e0b'];
+  for (let a = 0; a < 3; a++) {
+    ctx.strokeStyle = colors[a]; ctx.lineWidth = 1.4; ctx.beginPath();
+    for (let i = 0; i < imuBuffer.length; i++) {
+      const x = (i / Math.max(1, imuBuffer.length - 1)) * w;
+      const y = h / 2 - Math.max(-2, Math.min(2, imuBuffer[i][a])) * (h * 0.22);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
 }
 
 async function init() {

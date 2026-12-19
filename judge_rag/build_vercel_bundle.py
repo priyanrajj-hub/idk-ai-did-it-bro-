@@ -1,9 +1,11 @@
 """
 Build compact data & visual asset bundle inside judge_rag/ so the Vercel
-production deployment serves the complete end-to-end PS 4 Web Application
-(hardware + software architecture explorer, bit-exact integer inference +
-2,947-sample confusion matrices, WebSerial ZedBoard live telemetry, diagrams,
-waveforms, and Judge Q&A RAG).
+production deployment serves the complete end-to-end PS 4 Web Application:
+  - model_pack.json (W8A8 & W4A4 quantized parameters + reports + source snippets)
+  - test_vectors.bin.gz (all 2,947 quantized UCI HAR vectors + true labels)
+  - imu_calibrator.json.gz (calibrated 6-channel raw 128x6 IMU -> 561-feature mapper)
+  - public/samples/ (real UCI HAR float X_test/y_test snippet + raw 128x6 IMU samples)
+  - public/assets/ (architecture & simulation waveform PNGs)
 """
 
 from __future__ import annotations
@@ -19,7 +21,9 @@ ROOT = Path(__file__).resolve().parent.parent
 JRAG = ROOT / "judge_rag"
 DATA_DIR = JRAG / "data"
 ASSET_DIR = JRAG / "public" / "assets"
+SAMPLE_DIR = JRAG / "public" / "samples"
 GVEC_DIR = ROOT / "golden" / "vectors"
+UCI_DIR = ROOT / "golden" / "data" / "UCI HAR Dataset"
 
 CLASSES = [
     "WALKING",
@@ -83,11 +87,127 @@ def _excerpt(rel_path: str, max_lines: int = 95) -> str:
     return "\n".join(lines[:max_lines]) + f"\n// ... ({len(lines) - max_lines} more lines in repo: {rel_path})"
 
 
+def _load_raw6(split: str) -> np.ndarray:
+    d = UCI_DIR / split / "Inertial Signals"
+    chans = []
+    for name in ("total_acc_x", "total_acc_y", "total_acc_z", "body_gyro_x", "body_gyro_y", "body_gyro_z"):
+        chans.append(np.loadtxt(d / f"{name}_{split}.txt", dtype=np.float32))
+    return np.stack(chans, axis=-1)
+
+
+def _extract_6ch_features(win: np.ndarray) -> np.ndarray:
+    """Exact same 169 statistical + spectral features implemented in JS for raw 128x6 IMU."""
+    ta = win[:, :, 0:3]
+    bg = win[:, :, 3:6]
+    ga = np.zeros_like(ta)
+    g = ta[:, 0, :].copy()
+    alpha = 0.0363
+    for t in range(ta.shape[1]):
+        g = (1.0 - alpha) * g + alpha * ta[:, t, :]
+        ga[:, t, :] = g
+    for t in range(ta.shape[1] - 1, -1, -1):
+        g = (1.0 - alpha) * g + alpha * ta[:, t, :]
+        ga[:, t, :] = 0.5 * (ga[:, t, :] + g)
+    ba = ta - ga
+    baj = np.diff(ba, axis=1, prepend=ba[:, :1, :])
+    bgj = np.diff(bg, axis=1, prepend=bg[:, :1, :])
+
+    def stats3(s: np.ndarray) -> np.ndarray:
+        mn = s.mean(axis=1)
+        sd = s.std(axis=1)
+        med = np.median(s, axis=1, keepdims=True)
+        md = np.median(np.abs(s - med), axis=1)
+        mx = s.max(axis=1)
+        mi = s.min(axis=1)
+        sma = np.abs(s).sum(axis=2).mean(axis=1, keepdims=True)
+        en = (s ** 2).mean(axis=1)
+        iqr = np.percentile(s, 75, axis=1) - np.percentile(s, 25, axis=1)
+        return np.concatenate([mn, sd, md, mx, mi, sma, en, iqr], axis=1)
+
+    def stats1(m: np.ndarray) -> np.ndarray:
+        mn = m.mean(axis=1, keepdims=True)
+        sd = m.std(axis=1, keepdims=True)
+        mx = m.max(axis=1, keepdims=True)
+        mi = m.min(axis=1, keepdims=True)
+        en = (m ** 2).mean(axis=1, keepdims=True)
+        return np.concatenate([mn, sd, mx, mi, en], axis=1)
+
+    def mag(s: np.ndarray) -> np.ndarray:
+        return np.sqrt((s ** 2).sum(axis=2))
+
+    fba = np.abs(np.fft.rfft(ba, axis=1))[:, 1:32, :]
+    fbg = np.abs(np.fft.rfft(bg, axis=1))[:, 1:32, :]
+    return np.concatenate([
+        stats3(ba), stats3(ga), stats3(baj), stats3(bg), stats3(bgj),
+        stats1(mag(ba)), stats1(mag(ga)), stats1(mag(bg)),
+        stats3(fba), stats3(fbg),
+    ], axis=1)
+
+
+def _build_raw_imu_and_samples() -> None:
+    if not (UCI_DIR / "test" / "X_test.txt").is_file():
+        print("[bundle] Skipping raw UCI HAR export (golden/data/UCI HAR Dataset not present locally)")
+        return
+
+    SAMPLE_DIR.mkdir(parents=True, exist_ok=True)
+    x_tr = np.loadtxt(UCI_DIR / "train" / "X_train.txt", dtype=np.float32)
+    x_te = np.loadtxt(UCI_DIR / "test" / "X_test.txt", dtype=np.float32)
+    y_te = np.loadtxt(UCI_DIR / "test" / "y_test.txt", dtype=np.int64) - 1  # 0..5
+
+    r_tr = _load_raw6("train")
+    r_te = _load_raw6("test")
+
+    # 1. Calibrate compact 6-channel raw 128x6 IMU -> 561 feature mapper using train only
+    f_tr = _extract_6ch_features(r_tr)
+    mu = f_tr.mean(axis=0).astype(np.float32)
+    sd = (f_tr.std(axis=0) + 1e-6).astype(np.float32)
+    A = np.hstack([((f_tr - mu) / sd), np.ones((len(f_tr), 1), dtype=np.float32)])
+    eye = np.eye(A.shape[1], dtype=np.float64)
+    eye[-1, -1] = 0.0
+    w_map = np.linalg.solve(A.astype(np.float64).T @ A.astype(np.float64) + 50.0 * eye,
+                            A.astype(np.float64).T @ x_tr.astype(np.float64)).astype(np.float16)
+
+    cal_payload = {
+        "n_raw_features": int(f_tr.shape[1]),
+        "mu_b64": base64.b64encode(mu.astype("<f4").tobytes()).decode("ascii"),
+        "sd_b64": base64.b64encode(sd.astype("<f4").tobytes()).decode("ascii"),
+        "w_map_f16_b64": base64.b64encode(w_map.astype("<f2").tobytes()).decode("ascii"),
+    }
+    cal_gz = DATA_DIR / "imu_calibrator.json.gz"
+    cal_gz.write_bytes(gzip.compress(json.dumps(cal_payload).encode("utf-8"), compresslevel=9))
+
+    # 2. Export real 30-row UCI HAR float sample file (5 balanced test rows per activity class)
+    picked: list[int] = []
+    for c in range(6):
+        idxs = np.where(y_te == c)[0][:5]
+        picked.extend(int(i) for i in idxs)
+    feat_lines = [" ".join(f"{float(v):.6f}" for v in x_te[i]) for i in picked]
+    lbl_lines = [str(int(y_te[i]) + 1) for i in picked]
+    (SAMPLE_DIR / "uci_har_real_30_features.txt").write_text("\n".join(feat_lines) + "\n", encoding="utf-8")
+    (SAMPLE_DIR / "uci_har_real_30_labels.txt").write_text("\n".join(lbl_lines) + "\n", encoding="utf-8")
+
+    # 3. Export real 12-row raw 128x6 accelerometer+gyro Inertial Signals pack (2 per activity class)
+    raw_picked: list[int] = []
+    for c in range(6):
+        idxs = np.where(y_te == c)[0][:2]
+        raw_picked.extend(int(i) for i in idxs)
+    raw_items = [
+        {
+            "test_idx": i,
+            "true_class": int(y_te[i]),
+            "true_label": CLASSES[int(y_te[i])],
+            "window": np.round(r_te[i], 5).tolist(),
+        }
+        for i in raw_picked
+    ]
+    (SAMPLE_DIR / "uci_har_real_12_raw_imu.json").write_text(json.dumps({"samples": raw_items}), encoding="utf-8")
+    print(f"[bundle] Exported IMU calibrator {cal_gz} ({cal_gz.stat().st_size:,} B) + real float/raw samples in {SAMPLE_DIR}")
+
+
 def main() -> int:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     ASSET_DIR.mkdir(parents=True, exist_ok=True)
 
-    # 1. Copy verified architecture & waveform diagrams into public/assets/
     assets_to_copy = [
         ROOT / "docs" / "block_diagram.png",
         ROOT / "docs" / "waveforms" / "waveform_4b_vs_8b.png",
@@ -99,7 +219,6 @@ def main() -> int:
         if src.is_file():
             shutil.copy2(src, ASSET_DIR / src.name)
 
-    # 2. Pack all 2,947 UCI HAR quantized test vectors (y_true + x8 + x4) into gzipped binary
     x8 = np.array(
         [_parse_signed_hex(s, 8) for s in (GVEC_DIR / "test_x_8b_all.mem").read_text().splitlines() if s.strip()],
         dtype=np.int8,
@@ -120,7 +239,6 @@ def main() -> int:
     vec_gz = DATA_DIR / "test_vectors.bin.gz"
     vec_gz.write_bytes(gzip.compress(raw_blob, compresslevel=9))
 
-    # 3. Build model_pack.json with quantized weights, verified reports, architecture metadata & source excerpts
     model_pack = {
         "n_test": 2947,
         "n_features": 561,
@@ -146,6 +264,8 @@ def main() -> int:
     }
     pack_path = DATA_DIR / "model_pack.json"
     pack_path.write_text(json.dumps(model_pack), encoding="utf-8")
+
+    _build_raw_imu_and_samples()
 
     print(
         f"Built Vercel bundle: {pack_path} ({pack_path.stat().st_size:,} B), "

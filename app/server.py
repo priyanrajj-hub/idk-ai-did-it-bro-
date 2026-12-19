@@ -633,6 +633,9 @@ def make_handler(state: StudioState):
             if path == "/api/benchmark":
                 self._handle_benchmark(req)
                 return
+            if path == "/api/import_eval":
+                self._handle_import_eval(req)
+                return
             if path == "/api/uart/connect":
                 try:
                     res = state.uart.connect(str(req.get("port", "")), int(req.get("baud", 115200)))
@@ -806,6 +809,104 @@ def make_handler(state: StudioState):
             res["backend"] = "rtl_verilator"
             res["classes"] = ACTIVITY_LABELS
             self._send_json(res)
+
+        def _handle_import_eval(self, req: dict[str, Any]) -> None:
+            rows_float = req.get("rows_float")
+            rows_x8 = req.get("rows_x8")
+            labels = req.get("labels")
+            if rows_float and isinstance(rows_float, list):
+                arr_f = np.array(rows_float, dtype=np.float32)
+                if arr_f.ndim != 2 or arr_f.shape[1] != 561:
+                    self._send_json({"error": f"Expected Nx561 float matrix, got {arr_f.shape}"}, 400)
+                    return
+                x8_mat = np.clip(np.round(arr_f * 128.0), -128, 127).astype(np.int16)
+                x4_mat = np.clip(np.round(arr_f * 8.0), -8, 7).astype(np.int16)
+                src_type = "uci_har_561_float"
+            elif rows_x8 and isinstance(rows_x8, list):
+                x8_mat = np.clip(np.array(rows_x8, dtype=np.int16), -128, 127)
+                if x8_mat.ndim != 2 or x8_mat.shape[1] != 561:
+                    self._send_json({"error": f"Expected Nx561 int8 matrix, got {x8_mat.shape}"}, 400)
+                    return
+                x4_mat = np.clip(np.round(x8_mat.astype(np.float32) / 16.0), -8, 7).astype(np.int16)
+                src_type = "quantized_int8"
+            else:
+                self._send_json({"error": "Provide rows_float (Nx561) or rows_x8 (Nx561)"}, 400)
+                return
+
+            n = int(x8_mat.shape[0])
+            has_labels = isinstance(labels, list) and len(labels) == n
+            norm_labels: list[int] = []
+            if has_labels:
+                raw_lbls = [int(v) for v in labels]
+                shift_one = (min(raw_lbls) >= 1 and max(raw_lbls) <= 6 and 0 not in raw_lbls)
+                norm_labels = [max(0, min(5, v - 1 if shift_one else v)) for v in raw_lbls]
+
+            cm8 = np.zeros((6, 6), dtype=int) if has_labels else None
+            cm4 = np.zeros((6, 6), dtype=int) if has_labels else None
+            ok8 = 0
+            ok4 = 0
+            mismatches = 0
+            rows_out = []
+
+            t0 = time.perf_counter()
+            for i in range(n):
+                yt = norm_labels[i] if has_labels else 0
+                v8 = x8_mat[i]
+                v4 = x4_mat[i]
+                py8 = infer_sample_bitserial(v8, state.data.params_8b)
+                py4 = infer_sample_bitserial(v4, state.data.params_4b)
+
+                p8 = int(py8["pred"])
+                p4 = int(py4["pred"])
+                rtl_ok = True
+                if state.backends.rtl_ready:
+                    r8 = state.backends.infer_rtl(v8, 1, yt)
+                    r4 = state.backends.infer_rtl(v4, 0, yt)
+                    rtl_ok = (int(r8["pred_class"]) == p8 and int(r4["pred_class"]) == p4)
+                    p8, p4 = int(r8["pred_class"]), int(r4["pred_class"])
+
+                c_ok = True
+                if state.backends.c_ready:
+                    c8 = state.backends.infer_c(v8, 1)
+                    c4 = state.backends.infer_c(v4, 0)
+                    c_ok = (int(c8["pred_class"]) == p8 and int(c4["pred_class"]) == p4)
+
+                if not (rtl_ok and c_ok):
+                    mismatches += 1
+                if has_labels:
+                    cm8[yt, p8] += 1
+                    cm4[yt, p4] += 1
+                    if p8 == yt:
+                        ok8 += 1
+                    if p4 == yt:
+                        ok4 += 1
+                if len(rows_out) < 150:
+                    rows_out.append({
+                        "row": i,
+                        "true_class": yt if has_labels else None,
+                        "true_label": ACTIVITY_LABELS[yt] if has_labels else None,
+                        "pred8": p8,
+                        "pred8_label": ACTIVITY_LABELS[p8],
+                        "pred4": p4,
+                        "pred4_label": ACTIVITY_LABELS[p4],
+                        "hw_vs_sw_exact": rtl_ok and c_ok,
+                    })
+
+            elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+            self._send_json({
+                "n_samples": n,
+                "backend": "rtl_verilator" if state.backends.rtl_ready else "python_golden",
+                "source_type": src_type,
+                "has_labels": has_labels,
+                "elapsed_ms": elapsed_ms,
+                "classes": ACTIVITY_LABELS,
+                "mismatches_hw_vs_sw": mismatches,
+                "mode8": {"correct": ok8 if has_labels else None, "acc_pct": round(100.0 * ok8 / n, 2) if has_labels else None, "cycles": 18544},
+                "mode4": {"correct": ok4 if has_labels else None, "acc_pct": round(100.0 * ok4 / n, 2) if has_labels else None, "cycles": 9312},
+                "cm8": cm8.tolist() if cm8 is not None else None,
+                "cm4": cm4.tolist() if cm4 is not None else None,
+                "rows": rows_out,
+            })
 
     return StudioHandler
 
