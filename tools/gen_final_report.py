@@ -123,6 +123,7 @@ def main() -> int:
     golden = _load(ROOT / "golden" / "results.json")
     hil = _load(REP / "hil.json")
     c_bench = _load(REP / "bench_c_standalone.json")
+    vitis_cmp = _load(REP / "vitis_components_summary.json")
     imu = _load(REP / "imu_validation.json")
 
     if not (metrics and summary and golden and sims):
@@ -337,6 +338,18 @@ def main() -> int:
         f"| **Hardware / DSP48** | Laptop x86 CPU | ARM PS7 only (`{fi['power'].get('ps7_w', 'pending')} W` est.) | **`0 / 220` DSP48E1**, `{pe16['util']['LUT']['used']}` LUT (`PE16`), `WNS +{g['wns_ns']} ns` | **`0 / 220` DSP48E1**, `{fi['util']['LUT']['used']}` LUT (`{fi['util']['LUT']['pct']}%`), `{fi['util']['BRAM36']['used']}` BRAM36, `{fi['power']['total_w']} W` est. |",
         "",
     ])
+    if vitis_cmp and vitis_cmp.get("components"):
+        bench_lines.extend([
+            f"## 8. Vitis 2026.1 All Components & Connection Links (`{vitis_cmp.get('workspace', 'C:\\ps4_vitis_all_ws')}`)",
+            "| Vitis Component | Optimization | Role / Hardware Link Covered | `.text` (B) | Total `dec` (B) | `.elf` Size (B) |",
+            "|---|---|---|---|---|---|",
+        ])
+        for row in vitis_cmp["components"]:
+            elf_sz = f"{row['elf_bytes']:,}" if row.get("elf_bytes") else "in plat"
+            bench_lines.append(
+                f"| `{row['component']}` | `{row.get('opt_flag', '-O2')}` | {row.get('role', '')} | {row['text_bytes']:,} | {row['dec_bytes']:,} | {elf_sz} |"
+            )
+        bench_lines.append("")
     (REP / "BENCHMARKS.md").write_text("\n".join(bench_lines), encoding="utf-8")
 
     # -------------------------------------------------------------------------

@@ -10,87 +10,11 @@
  */
 
 #include <stdint.h>
-#include <stdio.h>
-#include "xil_io.h"
-#include "xil_cache.h"
 #include "xil_printf.h"
-#include "xparameters.h"
-#include "xiltimer.h"
-#include "sleep.h"
 #include "model_data.h"
-
-#ifdef XPAR_CPU_CORE_CLOCK_FREQ_HZ
-#define PS4_GTIMER_HZ ((uint64_t)(XPAR_CPU_CORE_CLOCK_FREQ_HZ) / 2ULL)
-#else
-#define PS4_GTIMER_HZ (666666687ULL / 2ULL)
-#endif
-
-#ifndef PS4_CORE_BASEADDR
-#  if defined(XPAR_PS4_CORE_0_BASEADDR)
-#    define PS4_CORE_BASEADDR XPAR_PS4_CORE_0_BASEADDR
-#  elif defined(XPAR_PS4_BITSERIAL_TOP_0_BASEADDR)
-#    define PS4_CORE_BASEADDR XPAR_PS4_BITSERIAL_TOP_0_BASEADDR
-#  else
-#    define PS4_CORE_BASEADDR 0x40000000U
-#  endif
-#endif
-
-#ifndef AXIDMA_BASEADDR
-#  if defined(XPAR_XAXIDMA_0_BASEADDR)
-#    define AXIDMA_BASEADDR XPAR_XAXIDMA_0_BASEADDR
-#  elif defined(XPAR_AXI_DMA_0_BASEADDR)
-#    define AXIDMA_BASEADDR XPAR_AXI_DMA_0_BASEADDR
-#  else
-#    define AXIDMA_BASEADDR 0x40400000U
-#  endif
-#endif
-
-#define GTIMER_CTRL_ADDR    0xF8F00208U
-#define PS4_REG_CTRL        0x00U
-#define PS4_REG_STATUS      0x04U
-#define PS4_REG_PREDICTION  0x08U
-#define PS4_REG_CYCLE_CNT   0x0CU
-#define PS4_REG_CYC_4B_LAST 0x18U
-#define PS4_REG_CYC_8B_LAST 0x1CU
-
-#define DMACR_OFFSET        0x00U
-#define DMASR_OFFSET        0x04U
-#define SA_OFFSET           0x18U
-#define LENGTH_OFFSET       0x28U
-#define DMA_FRAME_BYTES     564U /* 141 x 32-bit AXIS beats */
+#include "ps4_hw_drivers.h"
 
 static uint8_t dma_tx_buf[DMA_FRAME_BYTES] __attribute__((aligned(64)));
-
-static inline uint32_t ps4_read(uint32_t off) { return Xil_In32(PS4_CORE_BASEADDR + off); }
-static inline void ps4_write(uint32_t off, uint32_t val) { Xil_Out32(PS4_CORE_BASEADDR + off, val); }
-
-static void dma_mm2s_init(void) {
-    Xil_Out32(AXIDMA_BASEADDR + DMACR_OFFSET, 0x00000004U);
-    while (Xil_In32(AXIDMA_BASEADDR + DMACR_OFFSET) & 0x00000004U) { }
-    Xil_Out32(AXIDMA_BASEADDR + DMACR_OFFSET, 0x00000001U);
-}
-
-static int dma_send_vector(const int8_t *vec561) {
-    for (uint32_t i = 0U; i < PS4_N_IN1; ++i) {
-        dma_tx_buf[i] = (uint8_t)vec561[i];
-    }
-    dma_tx_buf[561] = 0U;
-    dma_tx_buf[562] = 0U;
-    dma_tx_buf[563] = 0U;
-    Xil_DCacheFlushRange((UINTPTR)dma_tx_buf, DMA_FRAME_BYTES);
-    Xil_Out32(AXIDMA_BASEADDR + SA_OFFSET, (uint32_t)(UINTPTR)dma_tx_buf);
-    Xil_Out32(AXIDMA_BASEADDR + LENGTH_OFFSET, DMA_FRAME_BYTES);
-
-    uint32_t guard = 20000000U;
-    while (1) {
-        uint32_t sr = Xil_In32(AXIDMA_BASEADDR + DMASR_OFFSET);
-        if (sr & 0x00000770U) { dma_mm2s_init(); return -3; }
-        if (sr & 0x00001000U) break;
-        if (--guard == 0U)    { dma_mm2s_init(); return -1; }
-    }
-    Xil_Out32(AXIDMA_BASEADDR + DMASR_OFFSET, 0x00001000U);
-    return 0;
-}
 
 static uint32_t run_pl_mode(int mode_8b, const char *tag) {
     uint32_t ctrl_base = 0x02U | ((mode_8b ? 1U : 0U) << 2);
@@ -107,16 +31,9 @@ static uint32_t run_pl_mode(int mode_8b, const char *tag) {
         ps4_write(PS4_REG_CTRL, ctrl_base | 0x80U | (((uint32_t)y_true & 0x7U) << 4));
         XTime t0, t1;
         XTime_GetTime(&t0);
-        if (dma_send_vector(vec) != 0) {
-            xil_printf("ERR: AXI-DMA failure on vector %u\r\n", (unsigned)idx);
+        if (ps4_dma_send_vector(dma_tx_buf, vec) != 0 || ps4_wait_done(ctrl_base) != 0) {
+            xil_printf("ERR: AXI-DMA/PL failure on vector %u\r\n", (unsigned)idx);
             return 0U;
-        }
-        uint32_t guard = 20000000U;
-        while ((ps4_read(PS4_REG_STATUS) & 0x02U) == 0U) {
-            if (--guard == 0U) {
-                xil_printf("ERR: PL done timeout on vector %u\r\n", (unsigned)idx);
-                return 0U;
-            }
         }
         XTime_GetTime(&t1);
 
@@ -148,9 +65,8 @@ static uint32_t run_pl_mode(int mode_8b, const char *tag) {
 }
 
 int main(void) {
-    usleep(1);
-    Xil_Out32(GTIMER_CTRL_ADDR, 0x00000001U);
-    dma_mm2s_init();
+    ps4_gtimer_start();
+    ps4_dma_init();
 
     uint32_t st    = ps4_read(PS4_REG_STATUS);
     uint32_t magic = (st >> 16) & 0xFFFFU;

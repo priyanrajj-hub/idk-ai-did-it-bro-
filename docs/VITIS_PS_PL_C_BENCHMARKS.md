@@ -15,11 +15,11 @@ If you have Vitis 2026.1 open at **"Create Platform Component -> Select hardware
    ```
 3. Click **`Next`** -> choose OS **`standalone`**, Processor **`ps7_cortexa9_0`** -> **`Finish`**.
 
-**Even faster shortcut:** A pre-built Vitis 2026.1 workspace containing the platform **`ps4_zed_plat`** and all **three standalone `-O2` applications** is already generated at:
+**Even faster shortcut:** A complete Vitis 2026.1 workspace containing platform **`ps4_zed_plat`** and all **five `-O2` benchmark/connection apps** (`ps_only_bench`, `pl_only_bench`, `conn_periph_bench`, `all_benchmarks_suite`, `ps4_demo_app`) + `VITIS_ALL_BENCHMARKS_TABLE.md` is already built at:
 ```text
-C:\ps4_vitis_bench_ws
+C:\ps4_vitis_all_ws
 ```
-In Vitis 2026.1 simply click **`File -> Set Workspace ...`** (`Ctrl+K, Ctrl+O`), pick **`C:\ps4_vitis_bench_ws`**, and inspect/run `ps_only_bench`, `pl_only_bench`, and `ps4_demo_app` directly.
+In Vitis 2026.1 click **`File -> Set Workspace ...`** (`Ctrl+K, Ctrl+O`) and pick **`C:\ps4_vitis_all_ws`**.
 
 ![Vitis Unified IDE 2026.1 Benchmarks Workspace](screenshots/21_vitis_2026_1_benchmarks_workspace.png)
 
@@ -57,7 +57,7 @@ Uses `sw/ps_only_bench.c` (`sw/build/ps_only_bench.elf`), which runs ONLY `ps4_c
    ```powershell
    python -u sw/build_vitis_benchmarks.py
    ```
-2. Or in Vitis Unified IDE (`C:\ps4_vitis_bench_ws`): right-click **`ps_only_bench`** -> **Run** (over JTAG `J17 PROG`, while monitoring `J14` UART at `115200 8N1`).
+2. Or in Vitis Unified IDE (`C:\ps4_vitis_all_ws`): right-click **`ps_only_bench`** -> **Run** (over JTAG `J17 PROG`, while monitoring `J14` UART at `115200 8N1`).
 3. **What passes:** UART prints `@JSON {"bench":"ps_only","mode":"W8A8",...,"golden_exact":300,"pl_used":false}` and same for `W4A4`.
 
 ### C. Test the PL (FPGA Core) Alone (No ARM Neural Math)
@@ -73,10 +73,15 @@ Two independent checks isolate the PL hardware completely:
 
 2. **On-Board PL-Only Benchmark via Vitis (`sw/pl_only_bench.c` -> `pl_only_bench.elf`):**
    - Contains **zero** software MLP math — only streams `564`-byte DMA packets to `ps4_core_0` and reads `PS4_REG_STATUS`, `PS4_REG_PREDICTION`, and `PS4_REG_CYCLE_CNT`.
-   - In Vitis IDE (`C:\ps4_vitis_bench_ws`): right-click **`pl_only_bench`** -> **Run** (ensure `ps4_system_wrapper.bit` is programmed on FPGA!).
+   - In Vitis IDE (`C:\ps4_vitis_all_ws`): right-click **`pl_only_bench`** -> **Run** (ensure `ps4_system_wrapper.bit` is programmed on FPGA!).
    - **What passes:** `Magic=0x5053 (OK)`, `0-DSP48 Flag=1`, `BitExact=300/300` in both `W8A8` (`19,106 cyc` = `191.0 us`) and `W4A4` (`9,874 cyc` = `98.7 us`), `8b/4b Ratio = 1.93x`.
 
-### D. Prove Combined PS + PL Accelerator on Live ZedBoard (`BOOT.BIN` + `COM14`)
+### D. Test All Peripherals, Connections & Full Comparison Inside Vitis (`conn_periph_bench` & `all_benchmarks_suite`)
+- **`sw/conn_periph_bench.c` (`conn_periph_bench.elf`):** Benchmarks every Zynq PS <-> PL hardware link (`AXI4-Lite GP0` `0x4000_0000`, `AXI-DMA MM2S -> HP0` `0x4040_0000`, `AXI-GPIO` `0x4120_0000`, `PS7 DDR3 + D-Cache Flush`, `UART1`, `Global Timer`).
+- **`sw/all_benchmarks_suite.c` (`all_benchmarks_suite.elf`):** Runs Connection Checks -> Just PS (`-O2`) -> Just PL -> Whole System back-to-back and prints the unified comparison table directly to UART / Vitis Terminal.
+- **Full component size table:** See [`reports/VITIS_WORKSPACE_TABLE.md`](../reports/VITIS_WORKSPACE_TABLE.md) & [`reports/vitis_components_summary.json`](../reports/vitis_components_summary.json).
+
+### E. Prove Combined PS + PL Accelerator on Live ZedBoard (`BOOT.BIN` + `COM14`)
 If you already booted from SD card `release/BOOT.BIN` (no `J17` JTAG cable needed), verify the live board over `J14` UART (`COM14`):
 ```powershell
 python tools/hil_test.py --port COM14 --samples 50 --sw0-check

@@ -33,6 +33,8 @@ TARGET_FILES = [
     ("docs/VITIS_PS_PL_C_BENCHMARKS.md", "Standalone PS, PL & C Implementation Benchmarks (Vitis 2026.1 Guide)"),
     ("reports/FINAL_REPORT.md", "Master Requirement-to-Proof Verification Report"),
     ("reports/BENCHMARKS.md", "Measured Benchmarks (Vivado, Yosys, OOC MAC, 4b vs 8b)"),
+    ("reports/VITIS_WORKSPACE_TABLE.md", "Vitis 2026.1 All Components, Peripherals & 4-Way Benchmarks Table"),
+    ("reports/vitis_components_summary.json", "Compiled Vitis 2026.1 ELF Sections and Roles"),
     ("reports/summary.json", "Vivado Post-Impl Hard Gates, OOC Comparison & Timing Sim Summary"),
     ("reports/imu_validation.json", "128x6 Raw IMU Feature Extractor Validation Against UCI HAR"),
     ("reports/dsp_check.txt", "Vivado & Yosys 0-DSP48 & 0-Latch Proof"),

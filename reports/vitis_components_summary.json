@@ -1,0 +1,65 @@
+{
+  "workspace": "C:\\ps4_vitis_all_ws",
+  "components": [
+    {
+      "component": "fsbl",
+      "elf_bytes": 581812,
+      "text_bytes": 90941,
+      "data_bytes": 9012,
+      "bss_bytes": 76332,
+      "dec_bytes": 176285,
+      "opt_flag": "BSP default",
+      "role": "First Stage Boot Loader (Zynq PS7 init + bitstream loader)"
+    },
+    {
+      "component": "ps_only_bench",
+      "elf_bytes": 584556,
+      "text_bytes": 440385,
+      "data_bytes": 1436,
+      "bss_bytes": 23028,
+      "dec_bytes": 464849,
+      "opt_flag": "-O2",
+      "role": "Just PS Alone: ARM Cortex-A9 -O2 C MLP benchmark (Zero PL/DMA)"
+    },
+    {
+      "component": "pl_only_bench",
+      "elf_bytes": 629080,
+      "text_bytes": 371433,
+      "data_bytes": 1436,
+      "bss_bytes": 23616,
+      "dec_bytes": 396485,
+      "opt_flag": "-O2",
+      "role": "Just PL Alone: FPGA bit-serial accelerator benchmark (Zero ARM math)"
+    },
+    {
+      "component": "conn_periph_bench",
+      "elf_bytes": 630432,
+      "text_bytes": 371793,
+      "data_bytes": 1436,
+      "bss_bytes": 23616,
+      "dec_bytes": 396845,
+      "opt_flag": "-O2",
+      "role": "All Peripherals & Connections: AXI4-Lite, AXI-DMA HP0, AXI-GPIO, DDR3, UART1, Global Timer"
+    },
+    {
+      "component": "all_benchmarks_suite",
+      "elf_bytes": 635592,
+      "text_bytes": 446593,
+      "data_bytes": 1436,
+      "bss_bytes": 23616,
+      "dec_bytes": 471645,
+      "opt_flag": "-O2",
+      "role": "All-in-One Vitis Suite: PS vs PL vs Whole System + Connection Table on UART"
+    },
+    {
+      "component": "ps4_demo_app",
+      "elf_bytes": 686220,
+      "text_bytes": 458985,
+      "data_bytes": 1444,
+      "bss_bytes": 28352,
+      "dec_bytes": 488781,
+      "opt_flag": "-O2",
+      "role": "Full Production ZedBoard App: Live SW[7:0] / BTN[4:0] / LD[7:0] / WebSerial @JSON"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # PS 4 Benchmarks — Observed Results
 
-_Generated on `2026-12-20 04:20:43` by `tools/gen_final_report.py` from live JSON/log artifacts._
+_Generated on `2026-12-20 04:27:38` by `tools/gen_final_report.py` from live JSON/log artifacts._
 
 ## 1. Resource Utilization & 100 MHz Timing Closure (xc7z020clg484-1)
 | Metric | Vivado 2026.1 Post-Impl (Full SoC w/ PS7+DMA+GPIO+IP) | Yosys `Yosys 0.71+140` `synth_xilinx` (Standalone `ps4_bitserial_top`) |
@@ -54,3 +54,13 @@ _Generated on `2026-12-20 04:20:43` by `tools/gen_final_report.py` from live JSO
 | **Speedup vs. ZedBoard ARM PS** | Laptop x86 CPU | 1.00x (baseline) | **1.22x (`8b`) / 2.36x (`4b`)** | **1.18x (`8b`) / 2.23x (`4b`)** |
 | **Accuracy / Bit-Exact** | `8b: 295/300 (98.33%)` / `4b: 293/300 (97.67%)` (`0` mismatch) | Bit-exact match (`0` mismatch) | **`8b: 94.88%`, `4b: 95.22%` (`N=2947`, `0/5,894` mismatch)** | **`50/50` HIL (`COM14`, `0` mismatch)** |
 | **Hardware / DSP48** | Laptop x86 CPU | ARM PS7 only (`1.539 W` est.) | **`0 / 220` DSP48E1**, `578` LUT (`PE16`), `WNS +1.413 ns` | **`0 / 220` DSP48E1**, `2879` LUT (`5.41%`), `24.5` BRAM36, `1.757 W` est. |
+
+## 8. Vitis 2026.1 All Components & Connection Links (`C:\ps4_vitis_all_ws`)
+| Vitis Component | Optimization | Role / Hardware Link Covered | `.text` (B) | Total `dec` (B) | `.elf` Size (B) |
+|---|---|---|---|---|---|
+| `fsbl` | `BSP default` | First Stage Boot Loader (Zynq PS7 init + bitstream loader) | 90,941 | 176,285 | 581,812 |
+| `ps_only_bench` | `-O2` | Just PS Alone: ARM Cortex-A9 -O2 C MLP benchmark (Zero PL/DMA) | 440,385 | 464,849 | 584,556 |
+| `pl_only_bench` | `-O2` | Just PL Alone: FPGA bit-serial accelerator benchmark (Zero ARM math) | 371,433 | 396,485 | 629,080 |
+| `conn_periph_bench` | `-O2` | All Peripherals & Connections: AXI4-Lite, AXI-DMA HP0, AXI-GPIO, DDR3, UART1, Global Timer | 371,793 | 396,845 | 630,432 |
+| `all_benchmarks_suite` | `-O2` | All-in-One Vitis Suite: PS vs PL vs Whole System + Connection Table on UART | 446,593 | 471,645 | 635,592 |
+| `ps4_demo_app` | `-O2` | Full Production ZedBoard App: Live SW[7:0] / BTN[4:0] / LD[7:0] / WebSerial @JSON | 458,985 | 488,781 | 686,220 |
