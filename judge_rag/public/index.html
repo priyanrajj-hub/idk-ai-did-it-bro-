@@ -1447,6 +1447,115 @@ async function runInfer(skipUartTx = false) {
   renderInference(d, (backend === 'webserial' && wsWriter) || skipUartTx ? 'ZedBoard' : 'Cloud');
 }
 
+function renderLedsBank(leds) {
+  const labels = [['LD7','0DSP'],['LD6','DONE'],['LD5','BUSY'],['LD4','OK'],['LD3','M8'],['LD2','C2'],['LD1','C1'],['LD0','C0']];
+  document.getElementById('ledsBank').innerHTML = labels.map(([nm, fn], idx) => {
+    const bit = 7 - idx, on = (leds >> bit) & 1;
+    const cls = on ? (bit === 7 || bit === 4 ? 'em' : 'am') : '';
+    return `<div class="led-slot"><div class="led-dome ${cls}"></div><div class="led-txt">${nm}</div><div class="led-fn">${fn}</div></div>`;
+  }).join('');
+}
+
+function renderAxiRegTable({ predClass, predLabel, trueClass, modeBits, cycles, dspFlag, maxLogit, bRegs }) {
+  const cm = getCycleMeta();
+  const peCnt = METRICS?.cycles?.pe_count ?? 'pending';
+  const accBits = METRICS?.cycles?.acc_bits ?? 'pending';
+  const activeModeBit = modeBits === 8 ? 1 : 0;
+  const sw0LiveBit = (wsPort && BOARD_HW_SWITCHES.valid) ? (BOARD_HW_SWITCHES.sw0 ? 1 : 0) : activeModeBit;
+  const expectedLbl = (trueClass ?? 0) & 0x7;
+  const matchBit = (predClass & 0x7) === expectedLbl ? 1 : 0;
+  const ctrlWord = (0x80 | (expectedLbl << 4) | (activeModeBit << 2) | 0x02) >>> 0;
+  const ctrlHex = bRegs?.['0x00'] ?? bRegs?.ctrl ?? ('0x' + ctrlWord.toString(16).toUpperCase().padStart(8, '0'));
+  const statusWord = (0x50530000 | (matchBit << 8) | ((predClass & 0x7) << 5) | (dspFlag << 4) | (sw0LiveBit << 3) | (activeModeBit << 2) | (1 << 1)) >>> 0;
+  const statusHex = bRegs?.status ?? bRegs?.['0x04'] ?? ('0x' + statusWord.toString(16).toUpperCase().padStart(8, '0'));
+  const maxLogitByte = (Number.isFinite(Number(maxLogit)) ? Number(maxLogit) : 0) & 0xFF;
+  const predWord = ((activeModeBit << 16) | (maxLogitByte << 8) | (matchBit << 7) | (expectedLbl << 4) | (predClass & 0x7)) >>> 0;
+  const predHex = bRegs?.prediction ?? bRegs?.['0x08'] ?? ('0x' + predWord.toString(16).toUpperCase().padStart(8, '0'));
+  const c4 = bRegs?.cyc4 ?? bRegs?.['0x18'] ?? cm.c4;
+  const c8 = bRegs?.cyc8 ?? bRegs?.['0x1C'] ?? cm.c8;
+  const u4 = typeof c4 === 'number' ? (c4 / 100).toFixed(2) : cm.u4;
+  const u8 = typeof c8 === 'number' ? (c8 / 100).toFixed(2) : cm.u8;
+  const cycNow = bRegs?.cycle_cnt ?? bRegs?.['0x0C'] ?? cycles;
+  const usNow = typeof cycNow === 'number' ? (cycNow / 100).toFixed(2) : (modeBits === 4 ? cm.u4 : cm.u8);
+  const p2s = METRICS?.golden?.power_of_two_shifts || {};
+  const s1_8 = p2s?.w8a8?.shift1, s2_8 = p2s?.w8a8?.shift2, s1_4 = p2s?.w4a4?.shift1, s2_4 = p2s?.w4a4?.shift2;
+  const rxByteCnt = 561;
+  const hasShifts = [s1_8, s2_8, s1_4, s2_4].every((v) => Number.isFinite(v));
+  const cfgHex = hasShifts
+    ? '0x' + ((((s2_4 & 0x1F) << 25) | ((s1_4 & 0x1F) << 20) | ((s2_8 & 0x1F) << 15) | ((s1_8 & 0x1F) << 10) | rxByteCnt) >>> 0).toString(16).toUpperCase().padStart(8, '0')
+    : 'pending';
+  const cfgDesc = `${cfgHex} ([9:0]=rx_byte_cnt=${rxByteCnt}${hasShifts ? `, shifts 8b:${s1_8}/${s2_8} 4b:${s1_4}/${s2_4}` : ', shifts pending'}; PE=${peCnt}, ACC=${accBits}b from metrics.json)`;
+  const cfgRegStr = bRegs?.config ?? bRegs?.['0x20'];
+  const regs = [
+    ['0x00', 'CTRL', `${ctrlHex} (mode_8b=${activeModeBit}, exp=${expectedLbl})`],
+    ['0x04', 'STATUS', `${statusHex} (MAGIC=0x5053, mode8=${activeModeBit}, sw0=${sw0LiveBit}, DSP0=${dspFlag}, match=${matchBit}, done=1)`],
+    ['0x08', 'PREDICTION', `${predHex} (class=${predClass} ${fmtAct(predLabel)})`],
+    ['0x0C', 'CYCLE_CNT', `${cycNow} cyc (${usNow} us @ 100 MHz)`],
+    ['0x18', 'CYC_4B_LAST', `${c4} cyc (${u4} us)`],
+    ['0x1C', 'CYC_8B_LAST', `${c8} cyc (${u8} us)`],
+    ['0x20', 'CONFIG_META', `${cfgRegStr ? cfgRegStr + ' · ' : ''}${cfgDesc}`],
+  ];
+  document.getElementById('axiRegBody').innerHTML = regs.map(([o, n, v]) =>
+    `<tr><td class="code">${o}</td><td class="code" style="color:var(--text);">${n}</td><td class="code">${v}</td></tr>`
+  ).join('');
+}
+
+function computeClientCalibrated(logits, modeBits) {
+  const is8b = modeBits === 8;
+  const tau = is8b ? 11.0 : 1.0;
+  const g = METRICS?.golden || {};
+  const nTest = Number(g.n_test) || 2947;
+  const accPct = is8b ? Number(g?.accuracy_pct?.w8a8) : Number(g?.accuracy_pct?.w4a4);
+  const kCorrect = Number.isFinite(accPct) ? Math.round((accPct / 100.0) * nTest) : (is8b ? 2796 : 2806);
+  const priorAcc = (kCorrect + 1) / (nTest + 2);
+  const eps = Math.max(0.01, 1.0 - priorAcc);
+  const m = Math.max(...logits);
+  const rawExps = logits.map((v) => Math.exp(v - m));
+  const rawSum = rawExps.reduce((a, b) => a + b, 0) || 1;
+  const rawP = rawExps.map((e) => e / rawSum);
+  const tExps = logits.map((v) => Math.exp((v - m) / tau));
+  const tSum = tExps.reduce((a, b) => a + b, 0) || 1;
+  const softmax = tExps.map((e) => (1.0 - eps) * (e / tSum) + eps / 6.0);
+  const sorted = [...logits].sort((a, b) => b - a);
+  const z1 = sorted[0] ?? 0, z2 = sorted[1] ?? 0;
+  let entropyBits = 0;
+  for (const pv of softmax) if (pv > 1e-12) entropyBits -= pv * Math.log2(pv);
+  const maxEnt = Math.log2(6);
+  return {
+    softmax,
+    confidence_math: {
+      tau,
+      eps: Math.round(eps * 100000) / 100000,
+      prior_acc_pct: Math.round(priorAcc * 10000) / 100,
+      theoretical_cap_pct: Math.round((1.0 - (eps * 5.0) / 6.0) * 10000) / 100,
+      raw_top_pct: Math.round(Math.max(...rawP) * 10000) / 100,
+      cal_top_pct: Math.round(Math.max(...softmax) * 10000) / 100,
+      z_top1: z1,
+      z_top2: z2,
+      margin: z1 - z2,
+      entropy_bits: Math.round(entropyBits * 1000) / 1000,
+      max_entropy_bits: Math.round(maxEnt * 1000) / 1000,
+      normalized_certainty_pct: Math.round(Math.max(0, Math.min(100, (1.0 - entropyBits / maxEnt) * 100)) * 10) / 10,
+      calibration_note: is8b
+        ? 'NLL-fitted on N=2,947 vectors: 0.7819 -> 0.1768 (T=1 -> tau=11.0 + Laplace prior)'
+        : 'Laplace prior on 4-bit [-8, +7] logits (tau=1.0, cap 95.99%)',
+    },
+  };
+}
+
+function renderClassBarsAndMath(predClass, logits, softmax, confMath) {
+  const classes = OVERVIEW?.classes || METRICS?.project?.classes || ['WALKING','WALKING_UPSTAIRS','WALKING_DOWNSTAIRS','SITTING','STANDING','LAYING'];
+  document.getElementById('bars8').innerHTML = classes.map((nm, c) => {
+    const pct = (softmax[c] * 100).toFixed(1), win = c === predClass;
+    return `<div class="bar-row">
+      <span style="font-weight:${win?'600':'400'};color:${win?'var(--text)':'var(--text-2)'};">${fmtAct(nm)}</span>
+      <div class="bar-track"><div class="bar-fill ${win?'win':''}" style="width:${Math.max(2, Number(pct))}%"></div></div>
+      <span class="mono-num" style="text-align:right;font-size:11px;color:${win?'var(--emerald)':'var(--muted)'};">L=${logits[c]} (${pct}%)</span>
+    </div>`;
+  }).join('');
+  if (typeof renderConfidenceMath === 'function') renderConfidenceMath({ confidence_math: confMath });
+}
+
 function renderInference(d, src = 'Cloud') {
   if (!d || d.error) return;
   const r8 = d.results['8b'], r4 = d.results['4b'], p = r8 || r4;
@@ -1509,65 +1618,20 @@ function renderInference(d, src = 'Cloud') {
   }
 
   const liveLeds = (src === 'ZedBoard' && LAST_BOARD_OBJ && typeof LAST_BOARD_OBJ.leds === 'number') ? LAST_BOARD_OBJ.leds : (p.leds || 0xD0);
-  const leds = liveLeds;
-  const labels = [['LD7','0DSP'],['LD6','DONE'],['LD5','BUSY'],['LD4','OK'],['LD3','M8'],['LD2','C2'],['LD1','C1'],['LD0','C0']];
-  document.getElementById('ledsBank').innerHTML = labels.map(([nm, fn], idx) => {
-    const bit = 7 - idx, on = (leds >> bit) & 1;
-    const cls = on ? (bit === 7 || bit === 4 ? 'em' : 'am') : '';
-    return `<div class="led-slot"><div class="led-dome ${cls}"></div><div class="led-txt">${nm}</div><div class="led-fn">${fn}</div></div>`;
-  }).join('');
-
+  renderLedsBank(liveLeds);
   const bRegs = (src === 'ZedBoard' && LAST_BOARD_OBJ && LAST_BOARD_OBJ.regs) ? LAST_BOARD_OBJ.regs : null;
-
   const dspFlag = METRICS?.gates?.dsp48_used === 0 ? 1 : (p.dsp0 ?? 0);
-  const peCnt = METRICS?.cycles?.pe_count ?? 'pending';
-  const accBits = METRICS?.cycles?.acc_bits ?? 'pending';
-  const activeModeBit = p.mode_bits === 8 ? 1 : 0;
-  const sw0LiveBit = activeModeBit;
-  const matchBit = p.correct ? 1 : 0;
-  const expectedLbl = (d.true_class ?? 0) & 0x7;
-  const ctrlWord = (0x80 | (expectedLbl << 4) | (activeModeBit << 2) | 0x02) >>> 0;
-  const ctrlHex = '0x' + ctrlWord.toString(16).toUpperCase().padStart(8, '0');
-  const statusWord = (0x50530000 | (matchBit << 8) | ((p.pred_class & 0x7) << 5) | (dspFlag << 4) | (sw0LiveBit << 3) | (activeModeBit << 2) | (1 << 1)) >>> 0;
-  const statusHex = '0x' + statusWord.toString(16).toUpperCase().padStart(8, '0');
-  const maxLogitByte = (Math.max(...(p.logits || [0])) & 0xFF);
-  const predWord = ((activeModeBit << 16) | (maxLogitByte << 8) | (matchBit << 7) | (expectedLbl << 4) | (p.pred_class & 0x7)) >>> 0;
-  const predHex = '0x' + predWord.toString(16).toUpperCase().padStart(8, '0');
-  const p2s = METRICS?.golden?.power_of_two_shifts || {};
-  const s1_8 = p2s?.w8a8?.shift1;
-  const s2_8 = p2s?.w8a8?.shift2;
-  const s1_4 = p2s?.w4a4?.shift1;
-  const s2_4 = p2s?.w4a4?.shift2;
-  const rxByteCnt = (d.x8?.length ?? d.x4?.length ?? 561) & 0x3FF;
-  const hasShifts = [s1_8, s2_8, s1_4, s2_4].every((v) => Number.isFinite(v));
-  const cfgHex = hasShifts
-    ? '0x' + ((((s2_4 & 0x1F) << 25) | ((s1_4 & 0x1F) << 20) | ((s2_8 & 0x1F) << 15) | ((s1_8 & 0x1F) << 10) | rxByteCnt) >>> 0).toString(16).toUpperCase().padStart(8, '0')
-    : 'pending';
-  const cfgDesc = `${cfgHex} ([9:0]=rx_byte_cnt=${rxByteCnt}${hasShifts ? `, shifts 8b:${s1_8}/${s2_8} 4b:${s1_4}/${s2_4}` : ', shifts pending'}; PE=${peCnt}, ACC=${accBits}b from metrics.json)`;
-  const regs = [
-    ['0x00', 'CTRL', `${ctrlHex} (mode_8b=${activeModeBit}, exp=${expectedLbl})`],
-    ['0x04', 'STATUS', `${bRegs?.status ?? statusHex} (MAGIC=0x5053, mode8=${activeModeBit}, sw0=${sw0LiveBit}, DSP0=${dspFlag}, match=${matchBit}, done=1)`],
-    ['0x08', 'PREDICTION', `${bRegs?.prediction ?? predHex} (class=${p.pred_class} ${fmtAct(p.pred_label)})`],
-    ['0x0C', 'CYCLE_CNT', `${bRegs?.cycle_cnt ?? p.cycles} cyc (${p.pl_us} us @ 100 MHz)`],
-    ['0x18', 'CYC_4B_LAST', `${bRegs?.cyc4 ?? c4} cyc (${u4} us)`],
-    ['0x1C', 'CYC_8B_LAST', `${bRegs?.cyc8 ?? c8} cyc (${u8} us)`],
-    ['0x20', 'CONFIG_META', `${bRegs?.config ? bRegs.config + ' · ' : ''}${cfgDesc}`],
-  ];
-  document.getElementById('axiRegBody').innerHTML = regs.map(([o, n, v]) =>
-    `<tr><td class="code">${o}</td><td class="code" style="color:var(--text);">${n}</td><td class="code">${v}</td></tr>`
-  ).join('');
-
-  const classes = OVERVIEW?.classes || METRICS?.project?.classes || ['WALKING','WALKING_UPSTAIRS','WALKING_DOWNSTAIRS','SITTING','STANDING','LAYING'];
-  document.getElementById('bars8').innerHTML = classes.map((nm, c) => {
-    const pct = (p.softmax[c] * 100).toFixed(1), win = c === p.pred_class;
-    return `<div class="bar-row">
-      <span style="font-weight:${win?'600':'400'};color:${win?'var(--text)':'var(--text-2)'};">${fmtAct(nm)}</span>
-      <div class="bar-track"><div class="bar-fill ${win?'win':''}" style="width:${Math.max(2, Number(pct))}%"></div></div>
-      <span class="mono-num" style="text-align:right;font-size:11px;color:${win?'var(--emerald)':'var(--muted)'};">L=${p.logits[c]} (${pct}%)</span>
-    </div>`;
-  }).join('');
-
-  if (typeof renderConfidenceMath === 'function') renderConfidenceMath(p);
+  renderAxiRegTable({
+    predClass: p.pred_class,
+    predLabel: p.pred_label,
+    trueClass: d.true_class,
+    modeBits: p.mode_bits,
+    cycles: p.cycles,
+    dspFlag,
+    maxLogit: Math.max(...(p.logits || [0])),
+    bRegs,
+  });
+  renderClassBarsAndMath(p.pred_class, p.logits, p.softmax, p.confidence_math);
 
   const hm = p.mode_bits === 8 ? 255 : 15;
   document.getElementById('h1Heatmap').innerHTML = (p.h1 || []).map((v, j) => {
@@ -2680,7 +2744,7 @@ function setHoloBoardLive(clsIdx, cycles, modeBits, parityOk, rawObj = null) {
   HOLO_STATE.src = 'ZedBoard';
   HOLO_STATE.pulseBoost = 1.0;
 
-  // Sync hero readout & dock highlight cleanly with real board predictions
+  // Sync hero readout, dock highlight, LEDs, AXI registers, and board logits synchronously
   const actNice = fmtAct(HOLO_CLASS_NAMES[c]);
   const bTxt = document.getElementById('predBannerText');
   if (bTxt) bTxt.textContent = `${actNice} (ZedBoard PL)`;
@@ -2705,6 +2769,8 @@ function setHoloBoardLive(clsIdx, cycles, modeBits, parityOk, rawObj = null) {
     const okMatch = Number.isFinite(truthNum) ? (c === truthNum) : (parityOk !== false);
     const targetId = modeBits === 4 ? 'pred4Lbl' : 'pred8Lbl';
     const metaId = modeBits === 4 ? 'pred4Meta' : 'pred8Meta';
+    const otherId = modeBits === 4 ? 'pred8Lbl' : 'pred4Lbl';
+    const otherMeta = modeBits === 4 ? 'pred8Meta' : 'pred4Meta';
     const pEl = document.getElementById(targetId);
     const mEl = document.getElementById(metaId);
     if (pEl) {
@@ -2712,6 +2778,38 @@ function setHoloBoardLive(clsIdx, cycles, modeBits, parityOk, rawObj = null) {
       pEl.style.color = okMatch ? 'var(--emerald)' : 'var(--red)';
     }
     if (mEl) mEl.textContent = `${okMatch ? 'Match' : 'Miss'} · ${cycles ?? '-'} cyc`;
+    if (!(rawObj.m8 && rawObj.m4)) {
+      const oEl = document.getElementById(otherId), omEl = document.getElementById(otherMeta);
+      if (oEl) { oEl.textContent = 'OFF'; oEl.style.color = 'var(--muted)'; }
+      if (omEl) omEl.textContent = modeBits === 4 ? 'SW0=0' : 'SW0=1';
+    }
+
+    const dspFlag = METRICS?.gates?.dsp48_used === 0 ? 1 : (rawObj.dsp0 ?? 1);
+    const liveLeds = typeof rawObj.leds === 'number'
+      ? rawObj.leds
+      : ((dspFlag << 7) | (1 << 6) | ((okMatch ? 1 : 0) << 4) | ((modeBits === 8 ? 1 : 0) << 3) | (c & 0x7));
+    renderLedsBank(liveLeds);
+    renderAxiRegTable({
+      predClass: c,
+      predLabel: HOLO_CLASS_NAMES[c],
+      trueClass: Number.isFinite(truthNum) ? truthNum : c,
+      modeBits,
+      cycles,
+      dspFlag,
+      maxLogit: rawObj.max_logit ?? (Array.isArray(rawObj.logits) ? Math.max(...rawObj.logits) : 0),
+      bRegs: rawObj.regs || null,
+    });
+    if (Array.isArray(rawObj.logits) && rawObj.logits.length === 6) {
+      const cal = computeClientCalibrated(rawObj.logits, modeBits);
+      renderClassBarsAndMath(c, rawObj.logits, cal.softmax, cal.confidence_math);
+      const calPct = Number(cal.confidence_math.cal_top_pct).toFixed(1);
+      HOLO_STATE.conf = calPct;
+      if (bTxt) bTxt.textContent = `${actNice} (${calPct}% cal.)`;
+      if (bSub && Number.isFinite(idxNum)) {
+        const tNice = Number.isFinite(truthNum) ? fmtAct(HOLO_CLASS_NAMES[truthNum] || truthNum) : '-';
+        bSub.textContent = `Vector #${idxNum} · Truth: ${tNice} · Class ${c} · Margin Δz=${cal.confidence_math.margin} (Live PL)`;
+      }
+    }
   }
   document.querySelectorAll('.act-chip').forEach((btn) => {
     btn.classList.toggle('is-active', Number(btn.dataset.act) === c);
