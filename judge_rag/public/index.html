@@ -740,7 +740,47 @@
     padding: 3px 4px;
     color: #f8fafc;
   }
+  .conf-math-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: rgba(6, 9, 13, 0.92);
+    border: 1px solid rgba(34, 211, 238, 0.22);
+    border-radius: 6px;
+  }
+  .conf-math-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .conf-eq {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #67e8f9;
+  }
+  .conf-math-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .conf-math-cell {
+    background: #0c1017;
+    border: 1px solid #1e2430;
+    border-radius: 4px;
+    padding: 6px 8px;
+  }
+  .conf-math-cell .k { font-size: 10px; color: var(--muted); }
+  .conf-math-cell .v { font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--text); margin-top: 2px; }
+  .conf-math-note {
+    margin-top: 7px;
+    font-size: 11px;
+    color: var(--text-2);
+    line-height: 1.4;
+  }
   @media (max-width: 720px) {
+    .conf-math-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .holo-stage { height: 195px; }
     .holo-hud-tl, .holo-hud-tr { font-size: 9px; max-width: 49%; }
     .holo-hud-bl { display: none; }
@@ -902,8 +942,23 @@
             <div class="stat-cell"><div class="lbl">DSP48E1 Slices</div><div id="statDspVal" class="val">pending</div><div class="hint">Shift-Add Only</div></div>
           </div>
 
-          <div class="sec-hd"><span>Class Confidence &amp; Quantized Logits</span><span class="mono-num">FC2 &rarr; ArgMax</span></div>
+          <div class="sec-hd"><span>Calibrated Confidence &amp; Quantized Logits</span><span id="confCapMeta" class="mono-num">No-100% Calibration &middot; FC2 &rarr; ArgMax</span></div>
           <div id="bars8"></div>
+          <div id="confMathBox" class="conf-math-box">
+            <div class="conf-math-hd">
+              <span class="conf-eq">P<sub>cal</sub>(c|z) = (1 &minus; &epsilon;) &middot; softmax(z<sub>c</sub> / &tau;) + &epsilon; / 6</span>
+              <span id="confDeltaPill" class="pill-tag">Raw T=1 &rarr; Calibrated</span>
+            </div>
+            <div class="conf-math-grid">
+              <div class="conf-math-cell"><div class="k">Logit Margin (&Delta;z)</div><div id="cmMarginVal" class="v">-</div></div>
+              <div class="conf-math-cell"><div class="k">Temp &tau; &middot; Prior &epsilon;</div><div id="cmTauEpsVal" class="v">-</div></div>
+              <div class="conf-math-cell"><div class="k">Empirical Ceiling</div><div id="cmCapVal" class="v">-</div></div>
+              <div class="conf-math-cell"><div class="k">Entropy H(P)</div><div id="cmEntropyVal" class="v">-</div></div>
+            </div>
+            <div id="confMathNote" class="conf-math-note">
+              No model is 100% certain: NLL-fitted Temperature Scaling + Laplace test-error prior prevents quantized-logit saturation while preserving bit-exact PL ArgMax.
+            </div>
+          </div>
 
           <div class="sec-hd"><span>Layer 1 Hidden ReLU Map (64 Neurons)</span><span id="h1HoverVal" class="scope-readout">Hover cell to inspect activation</span></div>
           <div id="h1Heatmap" class="h1-grid"></div>
@@ -1383,8 +1438,9 @@ function renderInference(d, src = 'Cloud') {
     btn.classList.toggle('is-active', Number(btn.dataset.act) === p.pred_class);
   });
   const conf = (p.softmax[p.pred_class] * 100).toFixed(1);
-  document.getElementById('predBannerText').textContent = `${fmtAct(p.pred_label)} (${conf}%)`;
-  document.getElementById('predBannerSub').textContent = `Vector #${d.idx} · Truth: ${fmtAct(d.true_label)} · Class ${p.pred_class}`;
+  const cmMath = p.confidence_math || {};
+  document.getElementById('predBannerText').textContent = `${fmtAct(p.pred_label)} (${conf}% cal.)`;
+  document.getElementById('predBannerSub').textContent = `Vector #${d.idx} · Truth: ${fmtAct(d.true_label)} · Class ${p.pred_class}` + (Number.isFinite(cmMath.margin) ? ` · Margin Δz=${cmMath.margin}` : '');
 
   const u8 = r8 && r8.pl_us !== "pending" ? r8.pl_us : cm.u8;
   const c8 = r8 && r8.cycles !== "pending" ? r8.cycles : cm.c8;
@@ -1490,6 +1546,8 @@ function renderInference(d, src = 'Cloud') {
       <span class="mono-num" style="text-align:right;font-size:11px;color:${win?'var(--emerald)':'var(--muted)'};">L=${p.logits[c]} (${pct}%)</span>
     </div>`;
   }).join('');
+
+  if (typeof renderConfidenceMath === 'function') renderConfidenceMath(p);
 
   const hm = p.mode_bits === 8 ? 255 : 15;
   document.getElementById('h1Heatmap').innerHTML = (p.h1 || []).map((v, j) => {
@@ -2492,11 +2550,28 @@ init();
 // --------------------------------------------------------------------------
 // PS 4 Live Kinetic Activity Hologram Engine (60 FPS Canvas Vector Projector)
 // --------------------------------------------------------------------------
+function renderConfidenceMath(p) {
+  const box = document.getElementById('confMathBox');
+  if (!box || !p) return;
+  const cm = p.confidence_math;
+  if (!cm) return;
+  const rawPct = Number(cm.raw_top_pct).toFixed(1);
+  const calPct = Number(cm.cal_top_pct).toFixed(1);
+  document.getElementById('confCapMeta').textContent = `Calibrated Cap ≤ ${cm.theoretical_cap_pct}% · FC2 → ArgMax`;
+  document.getElementById('confDeltaPill').textContent = `Uncalibrated T=1: ${rawPct}% → Calibrated: ${calPct}%`;
+  document.getElementById('cmMarginVal').textContent = `${cm.z_top1} − (${cm.z_top2}) = ${cm.margin}`;
+  document.getElementById('cmTauEpsVal').textContent = `τ=${cm.tau} · ε=${(cm.eps * 100).toFixed(2)}%`;
+  document.getElementById('cmCapVal').textContent = `≤ ${cm.theoretical_cap_pct}% (Prior ${cm.prior_acc_pct}%)`;
+  document.getElementById('cmEntropyVal').textContent = `${cm.entropy_bits}/${cm.max_entropy_bits}b (Cert ${cm.normalized_certainty_pct}%)`;
+  document.getElementById('confMathNote').textContent =
+    `${cm.calibration_note}. No model is 100% perfect: large integer margins still carry test-set quantization & Bayes error ε=${(cm.eps * 100).toFixed(2)}%, keeping P_cal strictly below 100% while PL ArgMax remains unchanged.`;
+}
+
 const HOLO_STATE = {
   autoCls: 0,
   overrideCls: null,
   label: 'WALKING',
-  conf: '99.9',
+  conf: '95.4',
   cycles: '19106',
   modeBits: 8,
   parityOk: true,
@@ -2546,6 +2621,7 @@ function setHoloBoardLive(clsIdx, cycles, modeBits, parityOk, rawObj = null) {
   const c = Math.max(0, Math.min(5, Number(clsIdx) || 0));
   HOLO_STATE.autoCls = c;
   HOLO_STATE.label = HOLO_CLASS_NAMES[c];
+  HOLO_STATE.conf = modeBits === 4 ? '≤96.0' : '≤95.7';
   HOLO_STATE.cycles = cycles ?? HOLO_STATE.cycles;
   HOLO_STATE.modeBits = modeBits || 8;
   HOLO_STATE.parityOk = parityOk !== false;
@@ -2597,7 +2673,7 @@ function updateHoloHud() {
   const cueMap = ['LEVEL GAIT', 'ASCENDING STAIRS ▲', 'DESCENDING STAIRS ▼', 'SEATED POSTURE', 'UPRIGHT STANCE', 'SUPINE RECLINE'];
   const tl = document.getElementById('holoClassHud');
   if (tl) {
-    const modeTag = HOLO_STATE.overrideCls !== null ? 'POSE TEST' : `${HOLO_STATE.conf}% CONF`;
+    const modeTag = HOLO_STATE.overrideCls !== null ? 'POSE TEST' : `${HOLO_STATE.conf}% CAL`;
     tl.innerHTML = `<strong>${escapeHtml(actName)} (${activeCls})</strong><br>${escapeHtml(cueMap[activeCls] || '')} · ${escapeHtml(modeTag)}`;
   }
   const dsp = METRICS?.gates?.dsp48_used;

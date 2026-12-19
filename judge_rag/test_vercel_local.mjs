@@ -140,6 +140,13 @@ try {
       assert.equal(r4.cycles, expCyc4, `Sample ${idx} 4b cycle mismatch`);
       assert.equal(r8.hw_vs_sw_exact, true);
       assert.equal(r4.hw_vs_sw_exact, true);
+      assert.ok(r8.confidence_math && r4.confidence_math, `Sample ${idx} missing confidence_math`);
+      const max8 = Math.max(...r8.softmax);
+      const max4 = Math.max(...r4.softmax);
+      assert.ok(max8 < 1.0 && max4 < 1.0, `Sample ${idx} claimed 100% certainty: 8b=${max8}, 4b=${max4}`);
+      const sum8 = r8.softmax.reduce((a, b) => a + b, 0);
+      const sum4 = r4.softmax.reduce((a, b) => a + b, 0);
+      assert.ok(Math.abs(sum8 - 1.0) < 0.01 && Math.abs(sum4 - 1.0) < 0.01, `Sample ${idx} calibrated probs sum invalid`);
       if (r8.pred_class !== goldPred8[idx]) inferMismatches++;
       if (r4.pred_class !== goldPred4[idx]) inferMismatches++;
       if (r8.correct) apiCorrect8++;
@@ -185,6 +192,7 @@ try {
   assert.ok(/3\s*(&times;|×|x)\s*11\s*=\s*33/.test(indexHtml), "Missing 3 × 11 = 33 walkthrough text");
   assert.ok(indexHtml.includes('id="holoCanvas"') && indexHtml.includes('id="holoCard"'), "Missing PS 4 Hologram canvas");
   assert.ok(indexHtml.includes('id="uartTerminalCard"') && indexHtml.includes('term-cmd-chip'), "Missing interactive UART terminal UI");
+  assert.ok(indexHtml.includes('id="confMathBox"') && indexHtml.includes('renderConfidenceMath'), "Missing confidence math calibration box");
 
   const bench = await (await fetch(`${base}/api/benchmark`, {
     method: "POST",

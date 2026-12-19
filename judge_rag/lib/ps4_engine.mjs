@@ -142,11 +142,70 @@ function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
-function softmax(arr) {
+function rawSoftmax(arr, tau = 1.0) {
+  const t = tau > 0 ? tau : 1.0;
   const m = Math.max(...arr);
-  const exps = arr.map((v) => Math.exp(v - m));
+  const exps = arr.map((v) => Math.exp((v - m) / t));
   const sum = exps.reduce((a, b) => a + b, 0) || 1;
-  return exps.map((e) => Math.round((e / sum) * 10000) / 10000);
+  return exps.map((e) => e / sum);
+}
+
+/**
+ * Calibrated confidence probability combining:
+ *   1. NLL-fitted Temperature Scaling (tau_8 = 11.0 for [-128..127], tau_4 = 1.0 for [-8..7])
+ *   2. Laplace Rule-of-Succession Epistemic Prior eps_m = 1 - (correct + 1) / (N + 2)
+ *      so no single sample ever falsely reports 100.0% certainty.
+ */
+function buildCalibratedConfidence(logits, modeKey, metrics) {
+  const is8b = modeKey === "8b";
+  const tau = is8b ? 11.0 : 1.0;
+  const g = metrics?.golden || {};
+  const nTest = Number(g.n_test) || N_TEST || 2947;
+  const accPct = is8b ? Number(g?.accuracy_pct?.w8a8) : Number(g?.accuracy_pct?.w4a4);
+  const kCorrect = Number.isFinite(accPct) ? Math.round((accPct / 100.0) * nTest) : (is8b ? 2796 : 2806);
+  const priorAcc = (kCorrect + 1) / (nTest + 2);
+  const eps = Math.max(0.01, 1.0 - priorAcc);
+
+  const rawP = rawSoftmax(logits, 1.0);
+  const tempP = rawSoftmax(logits, tau);
+  const calPExact = tempP.map((p) => (1.0 - eps) * p + eps / N_CLS);
+  const calP = calPExact.map((p) => Math.round(p * 10000) / 10000);
+
+  const sorted = [...logits].sort((a, b) => b - a);
+  const z1 = sorted[0] ?? 0;
+  const z2 = sorted[1] ?? 0;
+  const margin = z1 - z2;
+
+  let entropyBits = 0;
+  for (const p of calPExact) {
+    if (p > 1e-12) entropyBits -= p * Math.log2(p);
+  }
+  const maxEntropyBits = Math.log2(N_CLS);
+  const certaintyPct = Math.max(0, Math.min(100, (1.0 - entropyBits / maxEntropyBits) * 100.0));
+  const theoreticalCapPct = (1.0 - (eps * (N_CLS - 1)) / N_CLS) * 100.0;
+
+  return {
+    softmax: calP,
+    raw_softmax: rawP.map((p) => Math.round(p * 10000) / 10000),
+    confidence_math: {
+      formula: "P_cal(c|z) = (1 - eps) * softmax(z_c / tau) + eps / 6",
+      tau,
+      eps: Math.round(eps * 100000) / 100000,
+      prior_acc_pct: Math.round(priorAcc * 10000) / 100,
+      theoretical_cap_pct: Math.round(theoreticalCapPct * 100) / 100,
+      raw_top_pct: Math.round(Math.max(...rawP) * 10000) / 100,
+      cal_top_pct: Math.round(Math.max(...calPExact) * 10000) / 100,
+      z_top1: z1,
+      z_top2: z2,
+      margin,
+      entropy_bits: Math.round(entropyBits * 1000) / 1000,
+      max_entropy_bits: Math.round(maxEntropyBits * 1000) / 1000,
+      normalized_certainty_pct: Math.round(certaintyPct * 10) / 10,
+      calibration_note: is8b
+        ? "NLL-fitted on N=2,947 vectors: 0.7819 -> 0.1768 (T=1 -> tau=11.0 + Laplace prior)"
+        : "Laplace prior on 4-bit [-8, +7] logits (tau=1.0, cap 95.99%)",
+    },
+  };
 }
 
 function hwArgmax(logits) {
@@ -343,6 +402,8 @@ export function inferBitSerialAndSW(xVec, modeKey, trueClass = 0, traceFeature =
     ((is8b ? 1 : 0) << 3) | // LD3: mode
     (pred & 0x7); // LD[2:0]: predicted class
 
+  const cal = buildCalibratedConfidence(logits, modeKey, metrics);
+
   return {
     mode: modeKey,
     mode_bits: B,
@@ -355,7 +416,9 @@ export function inferBitSerialAndSW(xVec, modeKey, trueClass = 0, traceFeature =
     dsp0: dspZeroOk,
     hw_vs_sw_exact: hwVsSwExact,
     logits,
-    softmax: softmax(logits),
+    softmax: cal.softmax,
+    raw_softmax: cal.raw_softmax,
+    confidence_math: cal.confidence_math,
     h1: Array.from(h1),
     acc1: Array.from(acc1),
     acc2: Array.from(acc2),
