@@ -1,6 +1,6 @@
 # PS 4 Benchmarks — Observed Results
 
-_Generated on `2026-12-20 05:48:32` by `tools/gen_final_report.py` from live JSON/log artifacts._
+_Generated on `2026-12-20 09:18:32` by `tools/gen_final_report.py` from live JSON/log artifacts._
 
 ## 1. Resource Utilization & 100 MHz Timing Closure (xc7z020clg484-1)
 | Metric | Vivado 2026.1 Post-Impl (Full SoC w/ PS7+DMA+GPIO+IP) | Yosys `Yosys 0.71+140` `synth_xilinx` (Standalone `ps4_bitserial_top`) |
@@ -35,8 +35,8 @@ _Generated on `2026-12-20 05:48:32` by `tools/gen_final_report.py` from live JSO
 ## 5. PL Accelerator vs. ARM Cortex-A9 PS vs. Standalone C Breakdown
 | Mode | PL Fabric Only (`ps4_core_0` @ 100 MHz) | PS AXI-DMA + PL End-to-End | ARM Cortex-A9 PS C (`-O2` Vitis) | Throughput (`inf/s` / FPS) & Pure-PL Speedup |
 |---|---|---|---|---|
-| **8-bit (`W8A8`)** | 191.06 us (19,106 cyc) | 196.6 us | 232.7 us | **1.22x** (5,234 PL vs 4,297 ARM inf/s) |
-| **4-bit (`W4A4`)** | 98.74 us (9,874 cyc) | 104.3 us | 232.9 us | **2.36x** (10,128 PL vs 4,294 ARM inf/s) |
+| **8-bit (`W8A8`)** | 191.06 us (19,106 cyc) | 196.7 us | 232.6 us | **1.21x** (5,234 PL vs 4,299 ARM inf/s) |
+| **4-bit (`W4A4`)** | 98.74 us (9,874 cyc) | 104.3 us | 232.8 us | **2.35x** (10,128 PL vs 4,296 ARM inf/s) |
 
 ## 6. Standalone Host C Code Implementation (`sw/c_standalone_bench.c`, GCC `-O2`, N=300)
 | Mode | C Accuracy (N=300) | Mismatches vs Golden | Host CPU Latency | Host Throughput |
@@ -48,12 +48,12 @@ _Generated on `2026-12-20 05:48:32` by `tools/gen_final_report.py` from live JSO
 | Metric | 1. Pure C Alone (Host `-O2`) | 2. Just PS Alone (`ARM Cortex-A9 -O2`) | 3. Just PL Alone (`ps4_core_0 @ 100 MHz`) | 4. Whole System (`PS + DMA + PL`) |
 |---|---|---|---|---|
 | **Source / ELF** | `sw/c_standalone_bench.c` + `sw/ps4_c_infer.h` | `sw/ps_only_bench.c` (`ps_only_bench.elf`, `584,648` B) | `rtl/ps4_bitserial_top.v` + `sw/pl_only_bench.c` (`630,212` B) | `sw/main.c` (`ps4_demo_app.elf` / `release/BOOT.BIN`) |
-| **8-bit (`W8A8`) Latency** | 12.9502 us (77218.9 inf/s) | 232.7 us | **191.06 us (19,106 cyc)** | **196.6 us (191.0 us PL + 5.6 us DMA)** |
-| **4-bit (`W4A4`) Latency** | 10.1975 us (98063.1 inf/s) | 232.9 us | **98.74 us (9,874 cyc)** | **104.3 us (98.7 us PL + 5.6 us DMA)** |
-| **Throughput (`8b` / `4b` FPS)** | 77218.9 inf/s / 98063.1 inf/s | 4,297 inf/s / 4,294 inf/s | **5,234 / 10,128 inf/s** | **5,086 inf/s / 9,588 inf/s** |
-| **8b -> 4b Speedup** | 1.27x | 1.00x (fixed `32b` CPU ops) | **1.935x** E2E (`2.000x` compute) | **1.88x** E2E |
-| **Speedup vs. ZedBoard ARM PS** | Laptop x86 CPU | 1.00x (baseline) | **1.22x (`8b`) / 2.36x (`4b`)** | **1.18x (`8b`) / 2.23x (`4b`)** |
-| **Accuracy / Bit-Exact** | `8b: 295/300 (98.33%)` / `4b: 293/300 (97.67%)` (`0` mismatch) | Bit-exact match (`0` mismatch) | **`8b: 94.88%`, `4b: 95.22%` (`N=2947`, `0/5,894` mismatch)** | **`50/50` HIL (`COM14`, `0` mismatch)** |
+| **8-bit (`W8A8`) Latency** | 12.9502 us (77218.9 inf/s) | 232.6 us | **191.06 us (19,106 cyc)** | **196.7 us (191.0 us PL + 5.7 us DMA)** |
+| **4-bit (`W4A4`) Latency** | 10.1975 us (98063.1 inf/s) | 232.8 us | **98.74 us (9,874 cyc)** | **104.3 us (98.7 us PL + 5.6 us DMA)** |
+| **Throughput (`8b` / `4b` FPS)** | 77218.9 inf/s / 98063.1 inf/s | 4,299 inf/s / 4,296 inf/s | **5,234 / 10,128 inf/s** | **5,084 inf/s / 9,588 inf/s** |
+| **8b -> 4b Speedup** | 1.27x | 1.00x (fixed `32b` CPU ops) | **1.935x** E2E (`2.000x` compute) | **1.886x** E2E |
+| **Speedup vs. ZedBoard ARM PS** | Laptop x86 CPU | 1.00x (baseline) | **1.21x (`8b`) / 2.35x (`4b`)** | **1.18x (`8b`) / 2.23x (`4b`)** |
+| **Golden-reference accuracy on first 300 vectors (subset)** | `8b: 295/300 (98.33%)` / `4b: 293/300 (97.67%)` (`0` mismatch) | `8b: 295/300 (98.33%)` / `4b: 293/300 (97.67%)` (`0` mismatch) | **`8b: 94.88%`, `4b: 95.22%` (`N=2947` full, `0/5,894` mismatch)** | **`300/300` Match (`COM14`, `0` mismatch)** |
 | **Hardware / DSP48** | Laptop x86 CPU | ARM PS7 only (`1.539 W` est.) | **`0 / 220` DSP48E1**, `578` LUT (`PE16`), `WNS +1.413 ns` | **`0 / 220` DSP48E1**, `2879` LUT (`5.41%`), `24.5` BRAM36, `1.757 W` est. |
 
 ## 8. Vitis 2026.1 All Components & Connection Links (`C:\ps4_vitis_all_ws`)

@@ -7,3 +7,4 @@
   4. `rtl/post_proc_argmax.v` — 26b bias add, ReLU (FC1), arithmetic right shift, saturate (`8b`/`4b`), strict-`>` hardware ArgMax.
   5. `rtl/axi_demo_if.v` — 9 AXI4-Lite registers (`0x00..0x20`), `dsp48_zero_flag`, `CYC_4B_LAST`/`CYC_8B_LAST`, ZedBoard `LD[7:0]`.
 - **ARM PS (`sw/main.c`):** Only handles AXI-DMA MM2S frame loading (`model_data.h`/UART), AXI4-Lite orchestration, unaccelerated `-O2` C baseline (Cortex-A9 Global Timer), and UART JSON UI.
+- **Honest Compliance Status (`PARTIAL`):** On `main`, AXI-DMA streams input feature vectors (`564 B`) while weights are loaded at bitstream generation via BRAM `.mem` initialization; DMA weight loading is drafted on branch `v2-upgrade` (not merged).
