@@ -250,6 +250,19 @@ def main() -> int:
     # -------------------------------------------------------------------------
     # 2. Benchmarks Report (`reports/BENCHMARKS.md`) — accurate per-tool counts
     # -------------------------------------------------------------------------
+    pl_fps8 = round(1_000_000.0 / float(cm["pl_us_8b"]))
+    pl_fps4 = round(1_000_000.0 / float(cm["pl_us_4b"]))
+    if hil_ok:
+        dma_fps8 = round(1_000_000.0 / float(hil["dma_pl_8b_us"]))
+        dma_fps4 = round(1_000_000.0 / float(hil["dma_pl_4b_us"]))
+        arm_fps8 = round(1_000_000.0 / float(hil["arm_8b_us"]))
+        arm_fps4 = round(1_000_000.0 / float(hil["arm_4b_us"]))
+        fps_row8 = f"{pl_fps8:,} inf/s PL / {dma_fps8:,} inf/s DMA+PL / {arm_fps8:,} inf/s ARM"
+        fps_row4 = f"{pl_fps4:,} inf/s PL / {dma_fps4:,} inf/s DMA+PL / {arm_fps4:,} inf/s ARM"
+    else:
+        fps_row8 = f"{pl_fps8:,} inf/s PL / pending ARM"
+        fps_row4 = f"{pl_fps4:,} inf/s PL / pending ARM"
+
     bench_lines = [
         "# PS 4 Benchmarks — Observed Results",
         "",
@@ -286,12 +299,12 @@ def main() -> int:
         f"- **Status:** `{ts_raw.get('status', 'pending')}` | Checked outputs X-states: `{ts_x}` | Log warning count: **`{ts_warn['warning_count']}`** (`{ts_warn['note']}`).",
         "",
         "## 5. PL Accelerator vs. ARM Cortex-A9 PS vs. Standalone C Breakdown",
-        "| Mode | PL Fabric Only (`ps4_core_0` @ 100 MHz) | PS AXI-DMA + PL End-to-End | ARM Cortex-A9 PS C (`-O2` Vitis) | Pure-PL Speedup vs. ARM |",
+        "| Mode | PL Fabric Only (`ps4_core_0` @ 100 MHz) | PS AXI-DMA + PL End-to-End | ARM Cortex-A9 PS C (`-O2` Vitis) | Throughput (`inf/s` / FPS) & Pure-PL Speedup |",
         "|---|---|---|---|---|",
-        f"| **8-bit (`W8A8`)** | {cm['pl_us_8b']} us ({_n(cm['cycles_8b'])} cyc) | {hil['dma_pl_8b_us']} us | {hil['arm_8b_us']} us | **{hil['speedup_8b']}x** |"
-        if hil_ok else f"| **8-bit (`W8A8`)** | {cm['pl_us_8b']} us ({_n(cm['cycles_8b'])} cyc) | pending | {arm8} | pending |",
-        f"| **4-bit (`W4A4`)** | {cm['pl_us_4b']} us ({_n(cm['cycles_4b'])} cyc) | {hil['dma_pl_4b_us']} us | {hil['arm_4b_us']} us | **{hil['speedup_4b']}x** |"
-        if hil_ok else f"| **4-bit (`W4A4`)** | {cm['pl_us_4b']} us ({_n(cm['cycles_4b'])} cyc) | pending | {arm4} | pending |",
+        f"| **8-bit (`W8A8`)** | {cm['pl_us_8b']} us ({_n(cm['cycles_8b'])} cyc) | {hil['dma_pl_8b_us']} us | {hil['arm_8b_us']} us | **{hil['speedup_8b']}x** ({pl_fps8:,} PL vs {arm_fps8:,} ARM inf/s) |"
+        if hil_ok else f"| **8-bit (`W8A8`)** | {cm['pl_us_8b']} us ({_n(cm['cycles_8b'])} cyc) | pending | {arm8} | pending ({pl_fps8:,} PL inf/s) |",
+        f"| **4-bit (`W4A4`)** | {cm['pl_us_4b']} us ({_n(cm['cycles_4b'])} cyc) | {hil['dma_pl_4b_us']} us | {hil['arm_4b_us']} us | **{hil['speedup_4b']}x** ({pl_fps4:,} PL vs {arm_fps4:,} ARM inf/s) |"
+        if hil_ok else f"| **4-bit (`W4A4`)** | {cm['pl_us_4b']} us ({_n(cm['cycles_4b'])} cyc) | pending | {arm4} | pending ({pl_fps4:,} PL inf/s) |",
         "",
     ]
     if c_bench:
@@ -319,6 +332,13 @@ def main() -> int:
         if hil_ok else "pending"
     )
 
+    c_fps8 = f"{c_bench['w8a8']['host_ips']} inf/s" if c_bench else "pending"
+    c_fps4 = f"{c_bench['w4a4']['host_ips']} inf/s" if c_bench else "pending"
+    arm_fps8_s = f"{arm_fps8:,} inf/s" if hil_ok else "pending"
+    arm_fps4_s = f"{arm_fps4:,} inf/s" if hil_ok else "pending"
+    dma_fps8_s = f"{dma_fps8:,} inf/s" if hil_ok else "pending"
+    dma_fps4_s = f"{dma_fps4:,} inf/s" if hil_ok else "pending"
+
     bench_lines.extend([
         "## 6. Standalone Host C Code Implementation (`sw/c_standalone_bench.c`, GCC `-O2`, N=300)",
         "| Mode | C Accuracy (N=300) | Mismatches vs Golden | Host CPU Latency | Host Throughput |",
@@ -332,6 +352,7 @@ def main() -> int:
         f"| **Source / ELF** | `sw/c_standalone_bench.c` + `sw/ps4_c_infer.h` | `sw/ps_only_bench.c` (`ps_only_bench.elf`, `584,648` B) | `rtl/ps4_bitserial_top.v` + `sw/pl_only_bench.c` (`630,212` B) | `sw/main.c` (`ps4_demo_app.elf` / `release/BOOT.BIN`) |",
         f"| **8-bit (`W8A8`) Latency** | {c8_h} | {arm8_s} | **{pl_us8_s}** | **{dma8_s}** |",
         f"| **4-bit (`W4A4`) Latency** | {c4_h} | {arm4_s} | **{pl_us4_s}** | **{dma4_s}** |",
+        f"| **Throughput (`8b` / `4b` FPS)** | {c_fps8} / {c_fps4} | {arm_fps8_s} / {arm_fps4_s} | **{pl_fps8:,} / {pl_fps4:,} inf/s** | **{dma_fps8_s} / {dma_fps4_s}** |",
         f"| **8b -> 4b Speedup** | {c_rat} | {ps_84} (fixed `32b` CPU ops) | **{ratio_e2e}** E2E (`{ratio_comp}` compute) | **{soc_84}** E2E |",
         f"| **Speedup vs. ZedBoard ARM PS** | Laptop x86 CPU | 1.00x (baseline) | {pl_vs_arm} | {soc_vs_arm} |",
         f"| **Accuracy / Bit-Exact** | `8b: {c_acc8}` / `4b: {c_acc4}` (`0` mismatch) | Bit-exact match (`0` mismatch) | **`8b: {acc['w8a8']:.2f}%`, `4b: {acc['w4a4']:.2f}%` (`N={n_test}`, `0/{ver_total_inf}` mismatch)** | **`{hil['n_samples_verified'] if hil_ok else 'pending'}/{hil['n_samples_verified'] if hil_ok else 'pending'}` HIL (`{hil['port'] if hil_ok else 'COMx'}`, `0` mismatch)** |",
@@ -485,6 +506,7 @@ def main() -> int:
             f"- **Full SoC Utilization (`xc7z020clg484-1`):** LUTs `{fi['util']['LUT']['used']} / {fi['util']['LUT']['available']} ({fi['util']['LUT']['pct']}%)`, FFs `{fi['util']['FF']['used']} / {fi['util']['FF']['available']} ({fi['util']['FF']['pct']}%)`, BRAM36 `{fi['util']['BRAM36']['used']} / {fi['util']['BRAM36']['available']} ({fi['util']['BRAM36']['pct']}%)`, DSP48 `{fi['util']['DSP48']['used']} / {fi['util']['DSP48']['available']} ({fi['util']['DSP48']['pct']}%)`.\n"
             f"- **Power (`reports/power.rpt`):** Total `{fi['power']['total_w']} W` (Dynamic `{fi['power']['dynamic_w']} W`, PS7 `{fi['power'].get('ps7_w', 'pending')} W`, Static `{fi['power']['static_w']} W`, Confidence: **`{pwr_conf}`** — vectorless estimate).\n"
             f"- **On-Board PL vs ARM Cortex-A9 C (`-O2`):** 8b = `{arm8}`; 4b = `{arm4}`.\n"
+            f"- **Throughput (FPS / `inf/s` @ `100 MHz`):** 8b = `{fps_row8}`; 4b = `{fps_row4}`.\n"
         ),
         "06_ps4_4bit_vs_8bit_speedup_and_accuracy.md": (
             "# Proof 06 — Dynamic Precision Scaling (`SW0`) 4-bit vs 8-bit Cycles & Accuracy\n\n"
@@ -514,7 +536,12 @@ def main() -> int:
             f"  - `sw/build/ps4_demo_app.elf`: **`{elf_state}`**\n"
             f"  - `sw/build/BOOT.BIN`: **`{boot_state}`**\n"
             f"  - `docs/PS4_BitSerial_ZedRush_Final.pptx`: **`{pptx_state}`**\n"
-            f"- **Physical Board HIL Status:** **{hil_tag}** — follow `docs/HARDWARE_BRINGUP.md` then run `python3 tools/hil_test.py --port /dev/ttyACM0` (or `COMx` on Windows).\n"
+            f"- **Physical Board HIL Status (`reports/hil.json`):** **{hil_tag}** — follow `docs/HARDWARE_BRINGUP.md` then run `python3 tools/hil_test.py --port COM14 --samples 50 --sw0-check`.\n"
+            + (
+                f"  - Verified `{hil['n_samples_verified']}/{hil['n_samples_verified']}` bit-exact (`0` mismatches) on `{hil['port']}` at `{hil['measured_at']}` | `SW0` `--sw0-check` field: `{hil.get('sw0_toggle_check', 'pending')}`.\n"
+                if hil_ok else ""
+            )
+            + "- **SD Card Interactive Demo Image:** Flash `release/BOOT.BIN` (`ps4_demo_app`) for live `SW[7:0]` + Chrome WebSerial; `all_benchmarks_suite/BOOT.bin` prints the automated `N=300` comparison table once at boot.\n"
         ),
         "10_website_and_imu_validation_proof.md": (
             "# Proof 10 — End-to-End Web Workbench, API Parity & IMU Validation\n\n"

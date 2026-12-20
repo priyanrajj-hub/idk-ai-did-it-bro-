@@ -69,7 +69,17 @@ def _add_header(slide, title: str, subtitle: str, page_num: int) -> None:
     p_pg.font.color.rgb = SLATE
 
 
-def _add_card(slide, x: float, y: float, w: float, h: float, title: str, bullets: list[str], accent=BLUE) -> None:
+def _add_card(
+    slide,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    title: str,
+    bullets: list[str],
+    accent=BLUE,
+    font_pt: float = 11.5,
+) -> None:
     card = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
     card.adjustments[0] = 0.03
     card.fill.solid()
@@ -82,22 +92,22 @@ def _add_card(slide, x: float, y: float, w: float, h: float, title: str, bullets
     bar.fill.fore_color.rgb = accent
     bar.line.fill.background()
 
-    tb = slide.shapes.add_textbox(Inches(x + 0.16), Inches(y + 0.14), Inches(w - 0.32), Inches(h - 0.24))
+    tb = slide.shapes.add_textbox(Inches(x + 0.16), Inches(y + 0.12), Inches(w - 0.32), Inches(h - 0.20))
     tf = tb.text_frame
     tf.word_wrap = True
     p0 = tf.paragraphs[0]
     p0.text = title
-    p0.font.size = Pt(14)
+    p0.font.size = Pt(14 if font_pt >= 11 else 13)
     p0.font.bold = True
     p0.font.color.rgb = NAVY
-    p0.space_after = Pt(6)
+    p0.space_after = Pt(5 if font_pt >= 11 else 3)
 
     for b in bullets:
         p = tf.add_paragraph()
         p.text = f"• {b}"
-        p.font.size = Pt(11.5)
+        p.font.size = Pt(font_pt)
         p.font.color.rgb = SLATE
-        p.space_after = Pt(4)
+        p.space_after = Pt(4 if font_pt >= 11 else 2.5)
 
 
 def _add_table(slide, x: float, y: float, w: float, h: float, rows: list[list[str]], font_pt: int = 10) -> None:
@@ -128,6 +138,7 @@ def main() -> int:
     yosys = _load_json(REP / "yosys_synth_summary.json") or {}
     vivado = _load_json(REP / "summary.json") or _load_json(REP / "vivado_metrics.json") or {}
     board = _load_json(REP / "hil.json") or _load_json(REP / "arm_uart_measured.json")
+    c_bench = _load_json(REP / "bench_c_standalone.json")
     cm = gres.get("cycle_model", {})
     c8 = int(cm.get("measured_rtl_cycles_8b", 19106))
     c4 = int(cm.get("measured_rtl_cycles_4b", 9874))
@@ -304,26 +315,49 @@ def main() -> int:
     # Slide 5: Benchmarks
     # ------------------------------------------------------------------
     s5 = prs.slides.add_slide(blank)
-    _add_header(s5, "Benchmarks: 4b vs. 8b, Area/Power vs. MAC & PL vs. ARM", "Measured Hardware, Synthesis & Software Baseline Metrics", 5)
+    if c_bench:
+        c8_us = c_bench["w8a8"]["host_us_per_infer"]
+        c4_us = c_bench["w4a4"]["host_us_per_infer"]
+        s5_sub = f"Measured Hardware, Synthesis & On-Board ARM Speedup (Host C -O2: {c8_us} / {c4_us} us, 300/300 bit-exact)"
+    else:
+        s5_sub = "Measured Hardware, Synthesis & On-Board Software Baseline Metrics"
+    _add_header(s5, "Benchmarks: 4b vs. 8b, Area/Power vs. MAC & PL vs. ARM", s5_sub, 5)
     c1 = DOCS / "charts" / "bench_cycles_and_area.png"
     c2 = DOCS / "charts" / "bench_accuracy.png"
     if c1.exists():
-        s5.shapes.add_picture(str(c1), Inches(0.45), Inches(1.15), width=Inches(7.7))
+        s5.shapes.add_picture(str(c1), Inches(0.45), Inches(1.10), width=Inches(7.7))
     if c2.exists():
-        s5.shapes.add_picture(str(c2), Inches(8.30), Inches(1.15), width=Inches(4.6))
+        s5.shapes.add_picture(str(c2), Inches(8.30), Inches(1.10), width=Inches(4.6))
 
     oml = vivado.get("ooc_mac_lut16", {})
     obs = vivado.get("ooc_bitserial_pe16", {})
     omd = vivado.get("ooc_mac_dsp16", {})
-    arm8_s = f"{board['arm_8b_us']} us ({board['speedup_8b']}x)" if board else "pending (run on ZedBoard)"
-    arm4_s = f"{board['arm_4b_us']} us ({board['speedup_4b']}x)" if board else "pending (run on ZedBoard)"
+    pl_fps_8 = round(1_000_000.0 / u8)
+    pl_fps_4 = round(1_000_000.0 / u4)
+    if board and board.get("available"):
+        dma_fps_8 = round(1_000_000.0 / float(board["dma_pl_8b_us"]))
+        dma_fps_4 = round(1_000_000.0 / float(board["dma_pl_4b_us"]))
+        arm_fps_8 = round(1_000_000.0 / float(board["arm_8b_us"]))
+        arm_fps_4 = round(1_000_000.0 / float(board["arm_4b_us"]))
+        dma_spd_8 = float(board["arm_8b_us"]) / float(board["dma_pl_8b_us"])
+        dma_spd_4 = float(board["arm_4b_us"]) / float(board["dma_pl_4b_us"])
+        fps8_s = f"{pl_fps_8:,} inf/s (DMA+PL: {dma_fps_8:,})"
+        fps4_s = f"{pl_fps_4:,} inf/s (DMA+PL: {dma_fps_4:,})"
+        arm8_s = f"ARM {board['arm_8b_us']} us ({arm_fps_8:,}/s) -> PL {board['speedup_8b']}x (E2E {dma_spd_8:.2f}x)"
+        arm4_s = f"ARM {board['arm_4b_us']} us ({arm_fps_4:,}/s) -> PL {board['speedup_4b']}x (E2E {dma_spd_4:.2f}x)"
+    else:
+        fps8_s = f"{pl_fps_8:,} inf/s"
+        fps4_s = f"{pl_fps_4:,} inf/s"
+        arm8_s = "pending (run on ZedBoard)"
+        arm4_s = "pending (run on ZedBoard)"
 
     _add_table(
-        s5, 0.45, 4.45, 12.45, 2.50,
+        s5, 0.45, 4.25, 12.45, 2.82,
         [
             ["Benchmark Axis", "Bit-Serial 8b (SW0=1)", "Bit-Serial 4b (SW0=0)", "LUT-MAC Ref (16 PEs)", "DSP-MAC Ref (16 PEs)"],
             ["UCI HAR Accuracy (2,947)", w8_s, w4_s, f32_s + " (float)", "same arithmetic"],
             ["PL Cycles / Latency @ 100MHz", f"{c8:,} cyc ({u8:.2f} us)", f"{c4:,} cyc ({u4:.2f} us) — {spd_s}", "2,308 cyc (parallel MAC)", "2,308 cyc (parallel MAC)"],
+            ["Throughput (FPS / inf/s)", fps8_s, fps4_s, "16x parallel LUT-MAC", "16x DSP48E1 MAC"],
             [
                 "PE16 LUTs / DSP48 (Vivado OOC)",
                 f"{obs.get('util',{}).get('LUT',{}).get('used','pending')} LUT / 0 DSP",
@@ -338,9 +372,9 @@ def main() -> int:
                 f"{oml.get('power',{}).get('dynamic_w','pending')} W",
                 f"{omd.get('power',{}).get('dynamic_w','pending')} W",
             ],
-            ["ARM Cortex-A9 Baseline (Speedup)", arm8_s, arm4_s, "n/a", "n/a"],
+            ["ZedBoard ARM -O2 Baseline (Speedup)", arm8_s, arm4_s, "n/a", "n/a"],
         ],
-        font_pt=9,
+        font_pt=8.5,
     )
 
     # ------------------------------------------------------------------
@@ -393,34 +427,39 @@ def main() -> int:
     # Slide 7: Live Demo & Next Optimizations
     # ------------------------------------------------------------------
     s7 = prs.slides.add_slide(blank)
-    _add_header(s7, "Live ZedBoard Demo Flow & Next Optimizations", "Interactive Hardware Control + Roadmap for Future Throughput Scaling", 7)
+    _add_header(s7, "Live ZedBoard Demo Flow & Next Optimizations", "Interactive Hardware Control + Verified COM14 Board Capture + Roadmap", 7)
     _add_card(
-        s7, 0.45, 1.25, 6.05, 5.70,
-        "Live ZedBoard Demo Interface",
+        s7, 0.45, 1.15, 6.05, 3.60,
+        "Live ZedBoard Demo Interface (release/BOOT.BIN)",
         [
-            "1. Boot & Self-Test: ARM loads 300 UCI HAR test vectors into DDR3, verifies PL Magic (0x5053) & 0-DSP48 flag = 1.",
-            "2. Automated Benchmark: Runs all 300 vectors in 8-bit & 4-bit PL modes vs. Cortex-A9 integer C baseline timed by Global Timer.",
-            "3. Live Judge Interaction (SW0 + Pushbuttons):",
-            f"   • Flip SW0 (Pin F22) between 0 (4-bit fast, {u4:.2f} us) and 1 (8-bit, {u8:.2f} us).",
-            "   • Press BTNC (Pin P16) to run a live 50-vector burst in the selected precision.",
-            "   • Press BTNU (Pin T18) to step through individual test activities.",
-            "4. Visual & UART Readout:",
-            "   • LD[2:0] = Predicted Activity (0..5), LD[3] = Mode, LD[4] = Match, LD[7] = 0-DSP48 OK.",
-            "   • USB-UART (115200 8N1) displays live table with True vs. PL vs. ARM, Cycles, Speedup.",
+            "Boot & Check: ARM loads 300 UCI HAR vectors, verifies Magic 0x5053 & 0-DSP48 = 1.",
+            "SW0 Switch (Pin F22): 0 = 4-bit (98.74 us / 9,874 cyc) <-> 1 = 8-bit (191.06 us / 19,106 cyc).",
+            "SW[7:1] + BTNs: dial all 6 activities; BTND side-by-side; BTNC clears override & bursts 50.",
+            "LEDs & UART (115200 8N1): LD[2:0]=Class, LD3=Mode, LD4=Match, LD7=0-DSP48; WebSerial JSON.",
+            "50/50 COM14 HIL + 300-sample all_benchmarks_suite bit-exact (0 mismatches vs Golden).",
         ],
         accent=EMERALD,
+        font_pt=10.0,
     )
     _add_card(
-        s7, 6.80, 1.25, 6.05, 5.70,
+        s7, 6.80, 1.15, 6.05, 3.60,
         "Next Hardware Optimizations",
         [
-            "Zero-Bit Skipping (Dynamic Sparsity): Skip clock cycles when x_bit == 0 across post-ReLU hidden layer (~50% zeros + MSB zero planes) -> additional ~1.8x-2.4x speedup with zero accuracy loss.",
-            "Scale PE Parallelism (P=32 or P=64): Current full SoC uses <10% of XC7Z020 LUTs; scaling to P=32 halves FC1 compute latency to ~46 us (4b) / ~93 us (8b).",
-            "Ping-Pong Activation BRAM: Double-buffer the 561x8b input memory so AXI-DMA streams sample k+1 while the PE array processes sample k, completely hiding DMA latency.",
-            "Multi-Tile Layer Fusion / On-Chip Weight Reload: Stream updated weights over AXI-DMA to run arbitrary tinyML / keyword-spotting MLPs without resynthesizing.",
+            "Zero-Bit Skipping (Dynamic Sparsity): Skip x_bit == 0 cycles across sparse post-ReLU layer (~1.8x-2.4x speedup, 0 accuracy loss).",
+            "Scale PE Parallelism (P=32/64): Current SoC uses 5.41% LUTs; P=32 halves FC1 compute latency.",
+            "Ping-Pong Activation BRAM: Double-buffer 561x8b input memory to overlap AXI-DMA RX with PE compute.",
+            "Dynamic DMA Weight Reload: Stream updated w8/w4 layers via AXIS TUSER/CTRL without re-bitstreaming.",
+            "act_hid_mem LUTRAM: Move 64x8b hidden memory to distributed RAM to eliminate OOC SDF $hold warnings.",
         ],
         accent=BLUE,
+        font_pt=10.0,
     )
+    ev1 = DOCS / "board_evidence" / "11_zedboard_closeup_leds_done_power.jpg"
+    ev2 = DOCS / "board_evidence" / "17_zedboard_all_benchmarks_suite_live_com14.png"
+    if ev1.exists():
+        s7.shapes.add_picture(str(ev1), Inches(0.45), Inches(4.88), height=Inches(2.15))
+    if ev2.exists():
+        s7.shapes.add_picture(str(ev2), Inches(6.80), Inches(4.88), height=Inches(2.15))
 
     out_pptx = DOCS / "PS4_BitSerial_ZedRush_Final.pptx"
     prs.save(str(out_pptx))
