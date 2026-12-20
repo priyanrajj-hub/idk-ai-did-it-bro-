@@ -1,6 +1,6 @@
 # 03 · Inputs, Data Formats, End-to-End Workflow & Outputs
 
-This file answers **"Where do the inputs come from, what exact format is transferred at every hop, which module handles it, and how are outputs formatted?"** (Matching Tables I–IV & Fig. 1 of [`PS4_ZedRush_Final_Report.pdf`](PS4_ZedRush_Final_Report.pdf).)
+This file answers **"Where do the inputs come from, what exact format is transferred at every hop, which module handles it, and how are outputs formatted?"** (Matching [`reports/PS4_ZedRush_Final_Report.pdf`](reports/PS4_ZedRush_Final_Report.pdf).)
 
 ---
 
@@ -70,4 +70,4 @@ Inputs can be triggered in **3 ways** on the ZedBoard:
 | `0x18` / `0x1C` | `CYC_4B_LAST` / `CYC_8B_LAST` | RO | Last 4-bit / 8-bit cycle count |
 | `0x20` | `CONFIG_META` | RO | Packed shifts & `PE = 16`, `ACC = 26b`, `DSP = 0` |
 
-Full wire protocol details: [`docs/PROTOCOL.md`](docs/PROTOCOL.md).
+Full wire protocol & HIL script: [`tools/hil_test.py`](tools/hil_test.py) (`--samples 300`, `115200 8N1`).

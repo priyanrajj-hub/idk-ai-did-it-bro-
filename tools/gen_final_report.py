@@ -121,7 +121,8 @@ def main() -> int:
     yosys = _load(REP / "yosys_synth_summary.json")
     sims = _load(REP / "sim_results.json")
     golden = _load(ROOT / "golden" / "results.json")
-    hil = _load(REP / "hil.json")
+    hil = _load(REP / "benchmarks_n300.json") or _load(REP / "hil.json")
+    hil_hist = _load(REP / "hil.json")
     c_bench = _load(REP / "bench_c_standalone.json")
     vitis_cmp = _load(REP / "vitis_components_summary.json")
     imu = _load(REP / "imu_validation.json")
@@ -159,7 +160,7 @@ def main() -> int:
     xsa_state = _artifact_state(REP / "ps4_system_wrapper.xsa")
     elf_state = _artifact_state(ROOT / "sw" / "build" / "ps4_demo_app.elf")
     boot_state = _artifact_state(ROOT / "sw" / "build" / "BOOT.BIN")
-    pptx_state = "BUILT" if (ROOT / "docs" / "PS4_BitSerial_ZedRush_Final.pptx").is_file() else "MISSING"
+    pptx_state = "BUILT" if (ROOT / "docs" / "PS4_ZedRush_Review3.pptx").is_file() else "MISSING"
 
     hil_ok = bool(hil and hil.get("status") == "PASS")
     hil_tag = "DONE" if hil_ok else "PENDING-ON-BOARD"
@@ -202,8 +203,8 @@ def main() -> int:
         ("PDF Rule 1: Zero DSP48E1 & No Hardware Multipliers (`*` banned)", "DONE",
          f"{viv_ver} Impl DSP=`{g['dsp48_used']}/{fi['util']['DSP48']['available']}`, Yosys ({yo_ver}) DSP=`{yo_top.get('DSP48E1', 'pending')}`, `(* use_dsp = \"no\" *)` across PE/post-proc",
          "`reports/summary.json`, `reports/utilization.rpt`, `reports/yosys_synth_summary.json`, `proofs/01_rule_zero_dsp48_proof.md`"),
-        ("PDF Rule 2: True PS-PL Co-Design (All 5 Core Modules in PL)", "DONE",
-         "All 5 Verilog modules run in PL (`ps4_bitserial_top`); ARM only loads DMA frames, drives AXI4-Lite, prints UART JSON & runs C baseline",
+        ("PDF Rule 2: True PS-PL Co-Design (All 5 Core Modules in PL)", "PARTIAL (inputs via AXI-DMA; weights in BRAM init; DMA weight load on branch v2-upgrade, not merged)",
+         "All 5 Verilog modules run in PL (`ps4_bitserial_top`); ARM loads vectors via AXI-DMA, drives AXI4-Lite, prints UART JSON & runs C baseline",
          "`rtl/ps4_bitserial_top.v`, `sw/main.c`, `proofs/02_rule_ps_pl_5_modules.md`"),
         ("PDF Rule 3: Self-Checking TBs vs Golden Before Bitstream", "DONE",
          f"5/5 module unit TBs (`mod1..mod5`) + Icarus `N={ic_n}` + xsim `N={xs_n}` + Verilator `N={ver_n}` x 2 (`{ver_mm_str}` mismatches / `{ver_total_inf}` inferences)",
@@ -218,8 +219,8 @@ def main() -> int:
          f"Float32=`{acc['float32']}%`, W8A8=`{acc['w8a8']}%`, W4A4=`{acc['w4a4']}%` (`{ver_mm_str}` mismatches vs Verilator RTL over `{ver_n} x 2` test set)",
          "`golden/results.json`, `reports/sim/verilator_2947_full.log`, `proofs/07_ps4_golden_and_26b_acc_proof.md`"),
         ("PDF PS 4 Performance: ~2x 4b vs 8b Reduction + LUT/Power vs MAC + PL vs ARM", "DONE (RTL/OOC) / " + hil_tag,
-         f"Cycles (first AXIS beat -> done): 8b=`{cm['cycles_8b']}` (`{cm['pl_us_8b']} us`), 4b=`{cm['cycles_4b']}` (`{cm['pl_us_4b']} us`, `{ratio_e2e}` E2E / `{ratio_cp}` compute+post / `{ratio_comp}` pure compute). OOC LUT-MAC uses `{ooc_rat.get('lut_ratio_mac_over_bitserial')}`x LUTs & `{ooc_rat.get('power_ratio_mac_over_bitserial')}`x dyn power (confidence: `{pwr_conf}`). ARM C on-board: {arm_summary}",
-         "`reports/summary.json`, `proofs/05_rule_benchmarks_and_power.md`, `proofs/06_ps4_4bit_vs_8bit_speedup_and_accuracy.md`"),
+         f"Cycles (first AXIS beat -> done): 8b=`{cm['cycles_8b']}` (`{cm['pl_us_8b']} us`), 4b=`{cm['cycles_4b']}` (`{cm['pl_us_4b']} us`, `{ratio_e2e}` E2E / compute+post only (`{ratio_cp}`) / `{ratio_comp}` pure compute). OOC LUT-MAC uses `{ooc_rat.get('lut_ratio_mac_over_bitserial')}`x LUTs & `{ooc_rat.get('power_ratio_mac_over_bitserial')}`x dyn power (confidence: `{pwr_conf}`). ARM C on-board: {arm_summary}",
+         "`reports/summary.json`, `reports/benchmarks_n300.json`, `proofs/05_rule_benchmarks_and_power.md`, `proofs/06_ps4_4bit_vs_8bit_speedup_and_accuracy.md`"),
         ("Review 2: 3+ Modules Verified, RTL Quality, XC7Z020 Fit, Custom IP in BD", "DONE",
          f"5/5 modules + Verilator `{ver_n}x2` verified; LUT=`{fi['util']['LUT']['used']}` (`{fi['util']['LUT']['pct']}%`), FF=`{fi['util']['FF']['used']}` (`{fi['util']['FF']['pct']}%`), BRAM=`{fi['util']['BRAM36']['used']}` (`{fi['util']['BRAM36']['pct']}%`); Custom IP `ps4_core_0` routed in BD",
          "`reports/utilization.rpt`, `vivado/tcl/build_bd_and_impl.tcl`, `proofs/08_review2_rubric_proof.md`"),
@@ -318,17 +319,18 @@ def main() -> int:
 
     pl_us8_s = f"{cm['pl_us_8b']} us ({_n(cm['cycles_8b'])} cyc)"
     pl_us4_s = f"{cm['pl_us_4b']} us ({_n(cm['cycles_4b'])} cyc)"
-    dma_ovh = f"{round(hil['dma_pl_8b_us'] - hil['pl_8b_us'], 1)} us" if hil_ok else "pending"
-    dma8_s = f"{hil['dma_pl_8b_us']} us ({hil['pl_8b_us']} us PL + {dma_ovh} DMA)" if hil_ok else "pending"
-    dma4_s = f"{hil['dma_pl_4b_us']} us ({hil['pl_4b_us']} us PL + {dma_ovh} DMA)" if hil_ok else "pending"
+    dma_ovh8 = f"{round(hil['dma_pl_8b_us'] - hil['pl_8b_us'], 1)} us" if hil_ok else "pending"
+    dma_ovh4 = f"{round(hil['dma_pl_4b_us'] - hil['pl_4b_us'], 1)} us" if hil_ok else "pending"
+    dma8_s = f"{hil['dma_pl_8b_us']} us ({hil['pl_8b_us']} us PL + {dma_ovh8} DMA)" if hil_ok else "pending"
+    dma4_s = f"{hil['dma_pl_4b_us']} us ({hil['pl_4b_us']} us PL + {dma_ovh4} DMA)" if hil_ok else "pending"
     arm8_s = f"{hil['arm_8b_us']} us" if hil_ok else "pending"
     arm4_s = f"{hil['arm_4b_us']} us" if hil_ok else "pending"
     ps_84 = _fmt_ratio(hil.get("arm_8b_us"), hil.get("arm_4b_us"), 2) if hil_ok else "pending"
-    soc_84 = _fmt_ratio(hil.get("dma_pl_8b_us"), hil.get("dma_pl_4b_us"), 2) if hil_ok else "pending"
+    soc_84 = _fmt_ratio(hil.get("dma_pl_8b_us"), hil.get("dma_pl_4b_us"), 3) if hil_ok else "pending"
     pl_vs_arm = f"**{hil['speedup_8b']}x (`8b`) / {hil['speedup_4b']}x (`4b`)**" if hil_ok else "pending"
     soc_vs_arm = (
-        f"**{_fmt_ratio(hil.get('arm_8b_us'), hil.get('dma_pl_8b_us'), 2)} (`8b`) / "
-        f"{_fmt_ratio(hil.get('arm_4b_us'), hil.get('dma_pl_4b_us'), 2)} (`4b`)**"
+        f"**{hil.get('speedup_dma_8b', _ratio_val(hil.get('arm_8b_us'), hil.get('dma_pl_8b_us'), 2))}x (`8b`) / "
+        f"{hil.get('speedup_dma_4b', _ratio_val(hil.get('arm_4b_us'), hil.get('dma_pl_4b_us'), 2))}x (`4b`)**"
         if hil_ok else "pending"
     )
 
@@ -355,7 +357,7 @@ def main() -> int:
         f"| **Throughput (`8b` / `4b` FPS)** | {c_fps8} / {c_fps4} | {arm_fps8_s} / {arm_fps4_s} | **{pl_fps8:,} / {pl_fps4:,} inf/s** | **{dma_fps8_s} / {dma_fps4_s}** |",
         f"| **8b -> 4b Speedup** | {c_rat} | {ps_84} (fixed `32b` CPU ops) | **{ratio_e2e}** E2E (`{ratio_comp}` compute) | **{soc_84}** E2E |",
         f"| **Speedup vs. ZedBoard ARM PS** | Laptop x86 CPU | 1.00x (baseline) | {pl_vs_arm} | {soc_vs_arm} |",
-        f"| **Accuracy / Bit-Exact** | `8b: {c_acc8}` / `4b: {c_acc4}` (`0` mismatch) | Bit-exact match (`0` mismatch) | **`8b: {acc['w8a8']:.2f}%`, `4b: {acc['w4a4']:.2f}%` (`N={n_test}`, `0/{ver_total_inf}` mismatch)** | **`{hil['n_samples_verified'] if hil_ok else 'pending'}/{hil['n_samples_verified'] if hil_ok else 'pending'}` HIL (`{hil['port'] if hil_ok else 'COMx'}`, `0` mismatch)** |",
+        f"| **Golden-reference accuracy on first 300 vectors (subset)** | `8b: {c_acc8}` / `4b: {c_acc4}` (`0` mismatch) | `8b: {c_acc8}` / `4b: {c_acc4}` (`0` mismatch) | **`8b: {acc['w8a8']:.2f}%`, `4b: {acc['w4a4']:.2f}%` (`N={n_test}` full, `0/{ver_total_inf}` mismatch)** | **`{hil['n_samples_verified'] if hil_ok else 'pending'}/{hil['n_samples_verified'] if hil_ok else 'pending'}` Match (`{hil['port'] if hil_ok else 'COMx'}`, `0` mismatch)** |",
         f"| **Hardware / DSP48** | Laptop x86 CPU | ARM PS7 only (`{fi['power'].get('ps7_w', 'pending')} W` est.) | **`0 / 220` DSP48E1**, `{pe16['util']['LUT']['used']}` LUT (`PE16`), `WNS +{g['wns_ns']} ns` | **`0 / 220` DSP48E1**, `{fi['util']['LUT']['used']}` LUT (`{fi['util']['LUT']['pct']}%`), `{fi['util']['BRAM36']['used']}` BRAM36, `{fi['power']['total_w']} W` est. |",
         "",
     ])
@@ -487,6 +489,7 @@ def main() -> int:
             "  4. `rtl/post_proc_argmax.v` — 26b bias add, ReLU (FC1), arithmetic right shift, saturate (`8b`/`4b`), strict-`>` hardware ArgMax.\n"
             "  5. `rtl/axi_demo_if.v` — 9 AXI4-Lite registers (`0x00..0x20`), `dsp48_zero_flag`, `CYC_4B_LAST`/`CYC_8B_LAST`, ZedBoard `LD[7:0]`.\n"
             "- **ARM PS (`sw/main.c`):** Only handles AXI-DMA MM2S frame loading (`model_data.h`/UART), AXI4-Lite orchestration, unaccelerated `-O2` C baseline (Cortex-A9 Global Timer), and UART JSON UI.\n"
+            "- **Honest Compliance Status (`PARTIAL`):** On `main`, AXI-DMA streams input feature vectors (`564 B`) while weights are loaded at bitstream generation via BRAM `.mem` initialization; DMA weight loading is drafted on branch `v2-upgrade` (not merged).\n"
         ),
         "03_rule_self_checking_verification.md": (
             "# Proof 03 — Self-Checking Testbenches Before Bitstream\n\n"
@@ -510,10 +513,10 @@ def main() -> int:
         ),
         "06_ps4_4bit_vs_8bit_speedup_and_accuracy.md": (
             "# Proof 06 — Dynamic Precision Scaling (`SW0`) 4-bit vs 8-bit Cycles & Accuracy\n\n"
-            f"- **Cycle Definition (`docs/AUDIT.md`):** `{cm['definition']}`.\n"
+            f"- **Cycle Definition (`02_ARCHITECTURE_AND_5_MODULES.md`):** `{cm['definition']}`.\n"
             f"- **8-bit (`SW0=1`, `W8A8`):** `{cm['cycles_8b']}` cycles (`{cm['pl_us_8b']} us` @ 100 MHz), Test Accuracy = **`{acc['w8a8']}%`** (`{ver_c8_str}`).\n"
             f"- **4-bit (`SW0=0`, `W4A4`):** `{cm['cycles_4b']}` cycles (`{cm['pl_us_4b']} us` @ 100 MHz), Test Accuracy = **`{acc['w4a4']}%`** (`{ver_c4_str}`).\n"
-            f"- **Speedup:** `{ratio_e2e}` end-to-end (incl. shared `{rx_cyc}`-cycle AXI-Stream RX), `{ratio_cp}` compute+post, `{ratio_comp}` pure bit-plane compute.\n"
+            f"- **Speedup:** `{ratio_e2e}` end-to-end (incl. shared `{rx_cyc}`-cycle AXI-Stream RX), compute+post only (`{ratio_cp}`), `{ratio_comp}` pure bit-plane compute. Note: the `0.34%` 4b>8b test-accuracy gap on `N=2,947` is within `±0.8%` binomial sampling noise and we do not claim 4-bit is more accurate.\n"
         ),
         "07_ps4_golden_and_26b_acc_proof.md": (
             "# Proof 07 — Power-of-Two QAT & Accumulator Safety\n\n"
@@ -535,10 +538,10 @@ def main() -> int:
             f"  - `reports/ps4_system_wrapper.xsa`: **`{xsa_state}`**\n"
             f"  - `sw/build/ps4_demo_app.elf`: **`{elf_state}`**\n"
             f"  - `sw/build/BOOT.BIN`: **`{boot_state}`**\n"
-            f"  - `docs/PS4_BitSerial_ZedRush_Final.pptx`: **`{pptx_state}`**\n"
-            f"- **Physical Board HIL Status (`reports/hil.json`):** **{hil_tag}** — follow `docs/HARDWARE_BRINGUP.md` then run `python3 tools/hil_test.py --port COM14 --samples 50 --sw0-check`.\n"
+            f"  - `docs/PS4_ZedRush_Review3.pptx`: **`{pptx_state}`**\n"
+            f"- **Physical Board Status (`reports/benchmarks_n300.json` headline; historical 50-sample `reports/hil.json`):** **{hil_tag}** — follow `docs/HARDWARE_BRINGUP.md` then run `python3 tools/hil_test.py --port COM14 --samples 50 --sw0-check`.\n"
             + (
-                f"  - Verified `{hil['n_samples_verified']}/{hil['n_samples_verified']}` bit-exact (`0` mismatches) on `{hil['port']}` at `{hil['measured_at']}` | `SW0` `--sw0-check` field: `{hil.get('sw0_toggle_check', 'pending')}`.\n"
+                f"  - Verified `{hil['n_samples_verified']}/{hil['n_samples_verified']}` bit-exact (`0` mismatches) on `{hil['port']}` | `SW0` evidence: `{hil.get('sw0_toggle_check', 'pending')}`.\n"
                 if hil_ok else ""
             )
             + "- **SD Card Interactive Demo Image:** Flash `release/BOOT.BIN` (`ps4_demo_app`) for live `SW[7:0]` + Chrome WebSerial; `all_benchmarks_suite/BOOT.bin` prints the automated `N=300` comparison table once at boot.\n"

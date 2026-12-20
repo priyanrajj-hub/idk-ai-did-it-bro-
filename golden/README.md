@@ -8,7 +8,7 @@ This folder builds the exact integer math reference for the UCI HAR (University 
 
 Run the scripts from the repository root in this order:
 
-1. **`golden/dataset.py`** — Downloads (if missing) and loads the UCI HAR dataset (`7,352` train rows, `2,947` test rows, `561` input features, `6` activity classes). Cached locally under `golden/data/` (gitignored).
+1. **`golden/dataset.py`** — Downloads (if missing) and loads the UCI HAR dataset (`7,352` train rows, `2,947` test rows, `561` input features, `6` activity classes). Cached locally under `golden/data/` (gitignored). Official UCI download URLs: `https://archive.ics.uci.edu/ml/machine-learning-databases/00240/UCI%20HAR%20Dataset.zip` (primary) and `https://archive.ics.uci.edu/static/public/240/human+activity+recognition+using+smartphones.zip` (fallback); expected archive SHA-256 (verified from the removed repo copy): `9e088d937d556da1a214abe14e38eb3d22783689146c38c3bf5ead59ce754843`.
 2. **`golden/train_quantize.py`** — Trains the Float32 (32-bit floating-point) MLP baseline. Then runs QAT (Quantization-Aware Training) for both W8A8 (8-bit weights, 8-bit activations) and W4A4 (4-bit weights, 4-bit activations) using only power-of-two right shifts.
 3. **`golden/bitserial_ref.py`** — Defines the hardware-exact integer reference model. Loops bit-plane by bit-plane (LSB, Least Significant Bit, first) using only shifts, adds, and MSB (Most Significant Bit) subtraction. Enforces the 26-bit signed accumulator range (`[-33,554,432, +33,554,431]`).
 4. **`golden/export_artifacts.py`** — Writes the quantized weights, biases, shifts, test vectors, and the ARM C header (`sw/model_data.h`). Called automatically by `golden/run_golden.py`.

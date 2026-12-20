@@ -28,7 +28,8 @@
     "0x1C": 0,
     "0x20": "0x0673AC00"
   },
-  "sw0_toggle_check": "pending",
+  "sw0_toggle_check": "evidence: docs/board_evidence/demo_sw0_live_toggle.mp4, docs/board_evidence/08_uart_sw0_4b_vs_8b_toggle.png (manual SW0 flip verified; automated --sw0-check flag pending)",
+  "historical_note": "Historical 50-sample COM14 HIL run (2026-12-20 04:52:40). Canonical headline board benchmarks are in reports/benchmarks_n300.json (N=300, COM14).",
   "samples": [
     {
       "idx": 0,

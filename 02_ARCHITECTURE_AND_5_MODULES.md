@@ -47,4 +47,4 @@ $$\text{Cycles} = 562_{\text{RX}} + 80_{\text{post}} + \left(\left\lceil\frac{64
 | **4-bit (`W4A4`, `SW0=0`)** | `562` | `80` | `9,232` | **`9,874` cycles** | **`98.74 us`** |
 | **Ratio (`8b / 4b`)** | — | — | **`2.000x`** | **`1.935x`** | `1.935x` |
 
-*(Cached BRAM rerun excluding the 562-cycle RX phase = compute + post only: `18,544` vs `9,312` cycles, `1.991x`. See [`docs/CYCLE_COUNT.md`](docs/CYCLE_COUNT.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the complete signal-by-signal breakdown.)*
+*(Cached BRAM rerun excluding the 562-cycle RX phase = compute+post only: `18,544` vs `9,312` cycles, compute+post only (`1.991x`). See [`rtl/README.md`](rtl/README.md) and [`proofs/02_rule_ps_pl_5_modules.md`](proofs/02_rule_ps_pl_5_modules.md) for module-by-module internals.)*

@@ -221,17 +221,21 @@ def main() -> int:
     yosys_p = REP / "yosys_synth_summary.json"
     sim_p = REP / "sim_results.json"
     golden_p = ROOT / "golden" / "results.json"
-    hil_p = REP / "hil.json"
+    hil_p = REP / "benchmarks_n300.json"
+    hil_hist_p = REP / "hil.json"
     imu_p = REP / "imu_validation.json"
     power_rpt_p = REP / "power.rpt"
     timesim_log_p = SIM_DIR / "post_impl_timing_sim.log"
     glossary_md_p = ROOT / "docs" / "01_GLOSSARY_FULL_FORMS.md"
+    if not glossary_md_p.is_file():
+        glossary_md_p = ROOT / "archive" / "docs_legacy" / "01_GLOSSARY_FULL_FORMS.md"
 
     summary = _read_json_or_none(summary_p)
     yosys = _read_json_or_none(yosys_p)
     sim_res = _read_json_or_none(sim_p)
     golden = _read_json_or_none(golden_p)
-    hil = _read_json_or_none(hil_p)
+    hil = _read_json_or_none(hil_p) or _read_json_or_none(hil_hist_p)
+    hil_hist = _read_json_or_none(hil_hist_p) if hil_p.is_file() else None
     imu_val = _read_json_or_none(imu_p)
 
     # Fallback if summary.json is absent but vivado_metrics.json exists
@@ -267,9 +271,10 @@ def main() -> int:
         "timesim_log": _file_stamp(timesim_log_p, "reports/sim/post_impl_timing_sim.log"),
         "power_report": _file_stamp(power_rpt_p, "reports/power.rpt"),
         "golden": _file_stamp(golden_p, "golden/results.json"),
-        "hil": _file_stamp(hil_p, "reports/hil.json"),
+        "hil": _file_stamp(hil_p if hil_p.is_file() else hil_hist_p, "reports/benchmarks_n300.json" if hil_p.is_file() else "reports/hil.json"),
+        "hil_50_historical": _file_stamp(hil_hist_p, "reports/hil.json"),
         "imu_validation": _file_stamp(imu_p, "reports/imu_validation.json"),
-        "glossary": _file_stamp(glossary_md_p, "docs/01_GLOSSARY_FULL_FORMS.md"),
+        "glossary": _file_stamp(glossary_md_p, "archive/docs_legacy/01_GLOSSARY_FULL_FORMS.md"),
     }
 
     cm_data = _compute_golden_cms()
@@ -457,17 +462,27 @@ def main() -> int:
         },
         "sims": sim_rows,
         "hw_sw_parity": hw_sw_parity,
-        "hil": hil if hil else {
-            "available": False,
-            "status": "pending",
-            "arm_8b_us": "pending",
-            "arm_4b_us": "pending",
-            "dma_pl_8b_us": "pending",
-            "dma_pl_4b_us": "pending",
-            "speedup_8b": "pending",
-            "speedup_4b": "pending",
-            "tag": "pending (connect ZedBoard and run tools/hil_test.py)",
+        "hil": {
+            **(hil if hil else {
+                "available": False,
+                "status": "pending",
+                "arm_8b_us": "pending",
+                "arm_4b_us": "pending",
+                "dma_pl_8b_us": "pending",
+                "dma_pl_4b_us": "pending",
+                "speedup_8b": "pending",
+                "speedup_4b": "pending",
+                "tag": "pending (connect ZedBoard and run tools/hil_test.py)",
+            }),
+            "tag": provenance["hil"]["tag"],
         },
+        "hil_50_historical": ({
+            "file": "reports/hil.json",
+            "n_samples_verified": hil_hist.get("n_samples_verified"),
+            "port": hil_hist.get("port"),
+            "measured_at": hil_hist.get("measured_at"),
+            "note": hil_hist.get("historical_note", "Historical 50-sample HIL run; canonical headline is reports/benchmarks_n300.json."),
+        } if hil_hist else None),
         "imu_validation": imu_val if imu_val else {"available": False, "tag": "pending (run tools/validate_imu_extractor.py)"},
     }
 

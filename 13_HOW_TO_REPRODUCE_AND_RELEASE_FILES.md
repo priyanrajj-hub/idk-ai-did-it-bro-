@@ -25,7 +25,7 @@ f157951d56e6f6908bc3a1f97492c33e682c7498f81b102453c088868c49e966  ps4_demo_app.e
 ## 2. One-Command Reproduction (`Makefile` + `requirements.txt`)
 
 ```bash
-pip install -r requirements.txt    # Pinned versions (docs/ENVIRONMENT.md)
+pip install -r requirements.txt    # Pinned Python dependencies
 
 make golden        # UCI HAR download, float/QAT W8A8/W4A4, 2,947-vec bit-exact pytest
 make sim           # 5 unit TBs + Icarus + Verilator 2,947x2 + Vivado xsim
@@ -38,11 +38,11 @@ make report        # Regenerate FINAL_REPORT.md, BENCHMARKS.md & proofs/
 pytest -v tests/   # Number-consistency gate + 30-question RAG citation eval
 
 # Live physical ZedBoard (J14 USB-UART, 115200 8N1)
-python tools/hil_test.py --samples 50
+python tools/hil_test.py --samples 300
 python sw/uart_capture.py --port COM14
 ```
 
-Full step-by-step bring-up & troubleshooting: [`docs/HARDWARE_BRINGUP.md`](docs/HARDWARE_BRINGUP.md) · Environment tool versions: [`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md) · Active dataset archive in repo root: [`human_activity_recognition_24mb.zip`](human_activity_recognition_24mb.zip).
+Full step-by-step bring-up & troubleshooting: [`docs/HARDWARE_BRINGUP.md`](docs/HARDWARE_BRINGUP.md) · Pinned package versions: [`requirements.txt`](requirements.txt) · Auto-downloaded UCI HAR dataset instructions & SHA-256: [`golden/README.md`](golden/README.md).
 
 ---
 

@@ -10,12 +10,12 @@
 | `all_benchmarks_suite` | All-in-One Vitis Suite: PS vs PL vs Whole System + Connection Table on UART | 446,593 | 1,436 | 23,616 | 471,645 | 635,592 |
 | `ps4_demo_app` | Full Production ZedBoard App: Live SW[7:0] / BTN[4:0] / LD[7:0] / WebSerial @JSON | 458,985 | 1,444 | 28,352 | 488,781 | 686,220 |
 
-## 2. 4-Way Measured Comparison: Pure C vs. Just PS vs. Just PL vs. Whole System
+## 2. 4-Way Measured Comparison: Pure C vs. Just PS vs. Just PL vs. Whole System (`COM14`, `N=300`)
 | Metric | 1. Pure C Alone (Host `-O2`) | 2. Just PS Alone (`ps_only_bench`) | 3. Just PL Alone (`pl_only_bench`) | 4. Whole System (`all_benchmarks_suite` / `ps4_demo_app`) |
 |---|---|---|---|---|
-| **8-bit (`W8A8`) Latency** | 12.9502 us | **232.7 us** | **191.0 us** (`19,106` cyc) | **196.6 us** (`5.6 us` DMA ovh) |
-| **4-bit (`W4A4`) Latency** | 10.1975 us | **233.0 us** | **98.7 us** (`9,874` cyc) | **104.3 us** (`5.6 us` DMA ovh) |
-| **Speedup vs. ARM PS** | Laptop x86 CPU | 1.00x (baseline) | **1.22x (`8b`) / 2.36x (`4b`)** | **1.18x (`8b`) / 2.23x (`4b`) E2E** |
+| **8-bit (`W8A8`) Latency** | 12.9502 us | **232.6 us** | **191.0 us** (`19,106` cyc) | **196.7 us** (`DMA+PL E2E`) |
+| **4-bit (`W4A4`) Latency** | 10.1975 us | **232.8 us** | **98.7 us** (`9,874` cyc) | **104.3 us** (`DMA+PL E2E`) |
+| **Speedup vs. ARM PS** | Laptop x86 CPU | 1.00x (baseline) | **1.21x (`8b`) / 2.35x (`4b`)** | **1.18x (`8b`) / 2.23x (`4b`) E2E** |
 
 ## 3. Connected SoC Peripherals (`ps4_system.xsa` Hardware Links)
 | Connected Block / Plugin Interface | Base Address | Purpose in Vitis / ZedBoard SoC |

@@ -17,23 +17,34 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_INDEX = Path(__file__).resolve().parent / "kb_index.json"
 
 TARGET_FILES = [
-    # Canonical Audits, Contracts, Cycle Reconciliation & Reports
+    # Root Judge Entry Guides (00..13) + README / START_HERE
+    ("00_START_HERE_JUDGES.md", "Judge Navigation Guide"),
+    ("01_PROBLEM_STATEMENT_COMPLIANCE.md", "Problem Statement Compliance & Tick-Mark Sheet"),
+    ("02_ARCHITECTURE_AND_5_MODULES.md", "5-Module PL Architecture, Bit-Widths & Cycle Formula"),
+    ("03_INPUTS_DATA_FORMATS_AND_WORKFLOW.md", "Inputs, Data Formats, End-to-End Workflow & Outputs"),
+    ("04_GOLDEN_MODEL_AND_ACCURACY.md", "Golden Model, Quantization, 26-bit Proof & Accuracy"),
+    ("05_ZERO_DSP48_AND_NO_MULTIPLIER_PROOF.md", "Zero DSP48E1 & Zero Hardware Multiplier Proof"),
+    ("06_VERIFICATION_AND_WAVEFORMS.md", "Self-Checking Verification, Testbenches & Waveforms"),
+    ("07_VIVADO_UTILIZATION_TIMING_POWER.md", "Vivado Utilization, Timing & Power"),
+    ("08_BENCHMARKS_AND_MAC_COMPARISON.md", "Benchmarks: 4b vs 8b, OOC PE vs MAC & PL vs ARM"),
+    ("09_ON_BOARD_ZEDBOARD_RESULTS_AND_SWITCH_GUIDE.md", "On-Board ZedBoard Results, Photos & Switch Guide"),
+    ("10_LIMITATIONS_AND_HONEST_TRADEOFFS.md", "Honest Limitations, Caveats & Future Work"),
+    ("11_JUDGE_QA_AND_FULL_FORMS_GLOSSARY.md", "Judge Q&A Cheat Sheet & Full-Forms Glossary"),
+    ("12_PS_PL_PARTITION_AND_TEAM_PLAN.md", "PS-PL Partition & Team Workstream Split"),
+    ("13_HOW_TO_REPRODUCE_AND_RELEASE_FILES.md", "Reproducibility & Release Binaries"),
     ("START_HERE.md", "Quick-Start Guide & Repository Map"),
-    ("docs/README.md", "Documentation Index & Reading Order"),
-    ("docs/EVIDENCE_MAP.md", "Complete Rule & Rubric to Evidence File Mapping"),
-    ("docs/KNOWN_LIMITATIONS.md", "Honest Known Limitations & Caveats"),
-    ("docs/GLOSSARY.md", "Plain-English Glossary & Full Forms"),
-    ("docs/JUDGE_DEMO_SCRIPT.md", "60-Second Click Path & 3-Minute Live Judge Demo Script"),
-    ("docs/ENVIRONMENT.md", "Pinned Python Dependencies & Hardware Tool Versions"),
-    ("docs/board_evidence/README.md", "Physical ZedBoard Photos, UART Captures & Video Proof"),
-    ("docs/CYCLE_COUNT.md", "Unified Cycle Count Reconciliation & Definition"),
-    ("docs/AUDIT.md", "Phase A Adversarial Audit & Unified Cycle Reconciliation"),
-    ("docs/PROTOCOL.md", "ZedBoard UART J14 115200 8N1 JSON Protocol Spec (Format Example Only)"),
+    ("README.md", "Repository Overview & Results Summary"),
+    # Kept Docs & Board Evidence
     ("docs/HARDWARE_BRINGUP.md", "ZedBoard Step-by-Step Board Bring-Up & Troubleshooting"),
-    ("docs/VITIS_PS_PL_C_BENCHMARKS.md", "Standalone PS, PL & C Implementation Benchmarks (Vitis 2026.1 Guide)"),
+    ("docs/JUDGE_DEMO_SCRIPT.md", "60-Second Click Path & 3-Minute Live Judge Demo Script"),
+    ("docs/QA_CHEATSHEET.md", "Technical Q&A Defense Cheat Sheet"),
+    ("docs/ARM_BASELINE_AUDIT.md", "ARM Cortex-A9 -O2 Baseline Fairness Audit"),
+    ("docs/board_evidence/README.md", "Physical ZedBoard Photos, UART Captures & Video Proof"),
+    # Reports & Benchmark JSONs
     ("reports/FINAL_REPORT.md", "Master Requirement-to-Proof Verification Report"),
-    ("reports/BENCHMARKS.md", "Measured Benchmarks (Vivado, Yosys, OOC MAC, 4b vs 8b)"),
+    ("reports/BENCHMARKS.md", "Measured Benchmarks (Vivado, Yosys, OOC MAC, N=300 PS vs PL)"),
     ("reports/VITIS_WORKSPACE_TABLE.md", "Vitis 2026.1 All Components, Peripherals & 4-Way Benchmarks Table"),
+    ("reports/benchmarks_n300.json", "Canonical N=300 COM14 On-Board Benchmark JSON"),
     ("reports/vitis_components_summary.json", "Compiled Vitis 2026.1 ELF Sections and Roles"),
     ("reports/summary.json", "Vivado Post-Impl Hard Gates, OOC Comparison & Timing Sim Summary"),
     ("reports/imu_validation.json", "128x6 Raw IMU Feature Extractor Validation Against UCI HAR"),
@@ -45,15 +56,6 @@ TARGET_FILES = [
     # Golden Model & Overview
     ("golden/results.json", "Golden Model Results, Shifts, 26-bit Acc Proof & Cycle Formula"),
     ("tb/vectors/README.md", "Testbench Vectors Format & Bit Widths"),
-    ("README.md", "Repository Overview & Make Targets"),
-    # Secondary Supporting Docs (unboosted; superseded where docs/00_..10_*.md exist)
-    ("docs/ARCHITECTURE.md", "5-Module PL Architecture, Bit-Widths & AXI4-Lite Register Map"),
-    ("docs/partition_and_plan.md", "PS-PL Partitioning, Team Split (CCE25020 & CCE25004), Risks & Timeline"),
-    ("docs/QA_CHEATSHEET.md", "Technical Q&A Defense Cheat Sheet"),
-    ("docs/STATUS.md", "Project Phase Status Tracker"),
-    ("docs/PLAN.md", "Hackathon Master Plan"),
-    ("docs/WAVEFORM_SCREENSHOT_WORKFLOW.md", "Vivado & GTKWave Waveform Guide"),
-    ("docs/REVIEW2_CHECKLIST.md", "Review 2 & Review 3 Readiness Proof Matrix"),
     # RTL Modules & Constraints
     ("rtl/bit_serial_serializer_bram.v", "Module 1 RTL: AXI-Stream & BRAM Serializer"),
     ("rtl/bit_serial_pe_array.v", "Module 2 RTL: 16-PE MAC-Free Bit-Serial Array"),
@@ -100,13 +102,10 @@ def collect_target_files() -> list[tuple[str, str]]:
         seen.add(norm)
         entries.append((norm, title))
 
-    # 1. Canonical numbered docs (docs/00_START_HERE.md .. docs/10_HARDWARE_BRINGUP.md)
-    # Note: Root-level 00_..13_*.md mirror these same facts for GitHub browsing; skip indexing duplicates to keep TF-IDF sharp.
-    for fp in sorted((ROOT / "docs").glob("*.md")):
-        if re.match(r"^(0[0-9]|10)_.*\.md$", fp.name):
-            rel = f"docs/{fp.name}"
-            fallback = fp.stem.replace("_", " ")
-            add(rel, _extract_md_title(fp, fallback))
+    # 1. Root canonical numbered docs (00_START_HERE_JUDGES.md .. 13_*.md)
+    for fp in sorted(ROOT.glob("*.md")):
+        if re.match(r"^(0[0-9]|1[0-3])_.*\.md$", fp.name):
+            add(fp.name, _extract_md_title(fp, fp.stem.replace("_", " ")))
 
     # 2. Proof notes (proofs/*.md)
     proofs_dir = ROOT / "proofs"
@@ -179,7 +178,7 @@ def build_pinned_facts() -> str:
             f"- Vivado Post-Impl: DSP48={g.get('dsp48_used', 'pending')}/220, Latches={g.get('latches', 'pending')}, "
             f"WNS={g.get('wns_ns', 'pending')} ns, Fmax={g.get('fmax_mhz', 'pending')} MHz, LUT={((fi.get('util') or {}).get('LUT') or {}).get('used', 'pending')}.\n"
             f"- Yosys standalone top: LUT={yos.get('LUT', 'pending')}, FF={yos.get('FF', 'pending')}, DSP48E1={yos.get('DSP48E1', 'pending')}, Latches={yos.get('LATCH', 'pending')}.\n"
-            f"- On-board HIL status: {hil.get('status', 'pending')} ({hil.get('tag', 'pending')})."
+            f"- On-board ZedBoard (N={hil.get('n_samples_verified', 'pending')}, {hil.get('port', 'pending')}): status={hil.get('status', 'pending')}, PL 8b={hil.get('pl_8b_us', 'pending')} us vs ARM {hil.get('arm_8b_us', 'pending')} us ({hil.get('speedup_8b', 'pending')}x); PL 4b={hil.get('pl_4b_us', 'pending')} us vs ARM {hil.get('arm_4b_us', 'pending')} us ({hil.get('speedup_4b', 'pending')}x); DMA+PL 8b={hil.get('dma_pl_8b_us', 'pending')} us / 4b={hil.get('dma_pl_4b_us', 'pending')} us; source={hil.get('tag', 'pending')}."
         )
     res = json.loads((ROOT / "golden" / "results.json").read_text(encoding="utf-8"))
     return f"GOLDEN BASELINE ONLY (hardware summary pending): {json.dumps(res)}"

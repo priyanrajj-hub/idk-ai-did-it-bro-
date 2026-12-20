@@ -48,16 +48,21 @@ def tokenize(text: str) -> list[str]:
 
 
 CANONICAL_BOOST_DOCS = {
-    "docs/CYCLE_COUNT.md",
-    "docs/PROTOCOL.md",
+    "README.md",
+    "docs/QA_CHEATSHEET.md",
+    "docs/ARM_BASELINE_AUDIT.md",
+    "docs/JUDGE_DEMO_SCRIPT.md",
+    "docs/HARDWARE_BRINGUP.md",
     "reports/FINAL_REPORT.md",
     "reports/BENCHMARKS.md",
+    "reports/VITIS_WORKSPACE_TABLE.md",
+    "reports/benchmarks_n300.json",
 }
 
 
 def _is_canonical_doc(doc_path: str) -> bool:
     return (
-        bool(re.match(r"^docs/(0[0-9]|10)_.*\.md$", doc_path))
+        bool(re.match(r"^(0[0-9]|1[0-3])_.*\.md$", doc_path))
         or doc_path.startswith("proofs/")
         or doc_path in CANONICAL_BOOST_DOCS
     )
@@ -117,7 +122,8 @@ class JudgeRAG:
             "dma": ["axi_dma", "tvalid", "tready", "564", "hp0", "cache"],
             "arm": ["ps", "cortex", "xtime_gettimer", "baseline", "uart", "hil"],
             "hil": ["hardware", "loop", "pending", "uart", "arm"],
-            "speedup": ["ratio", "hil", "cycle_count", "benchmarks"],
+            "ratio": ["19106", "9874", "1.935x", "1.991x", "2.000x", "compute"],
+            "speedup": ["ratio", "hil", "cycle_count", "benchmarks", "19106", "9874"],
             "glossary": ["01_glossary_full_forms", "full", "form"],
             "team": ["priyanraj", "mahadevan", "cce25020", "cce25004", "workstream"],
             "member": ["priyanraj", "mahadevan", "cce25020", "cce25004"],
@@ -139,8 +145,8 @@ class JudgeRAG:
         scored: list[tuple[float, dict[str, Any]]] = []
         for doc in self.docs:
             p = doc["path"]
-            # Skip stale Review 1 PPT duplicates even if an older kb_index.json is still present
-            if p.startswith("REVIEW 1 PPT/"):
+            # Skip superseded archive or Review 1 duplicates even if an older kb_index.json is still present
+            if p.startswith(("REVIEW 1 PPT/", "archive/", "docs/review1/")):
                 continue
             score = 0.0
             tf = doc["tf"]
@@ -288,8 +294,8 @@ class JudgeRAG:
             bullets.append(
                 "- **Physical ZedBoard Status:** **pending (not yet measured on the physical ZedBoard)** — "
                 "on-board ARM Cortex-A9 baseline latency, ARM-vs-PL speedup, DMA+PL latency, and physical board "
-                "power meter readings are not yet captured in `reports/hil.json` (`public/data/metrics.json`). "
-                "Illustrative JSON format examples (such as sample payloads in `docs/PROTOCOL.md`) are NOT real measurements."
+                "power meter readings are not yet captured in `reports/benchmarks_n300.json` (`public/data/metrics.json`). "
+                "Illustrative JSON format examples (such as archived protocol samples in `archive/docs_legacy/PROTOCOL.md`) are NOT real measurements."
             )
             if metrics:
                 c = metrics.get("cycles", {})
@@ -304,15 +310,29 @@ class JudgeRAG:
         elif not hil_pending and wants_onboard and metrics and isinstance(metrics.get("hil"), dict):
             h = metrics["hil"]
             bullets.append(
-                f"- **Measured On-Board ZedBoard PS vs PL Telemetry** (`public/data/metrics.json` / `reports/hil.json`, "
+                f"- **Measured On-Board ZedBoard PS vs PL Telemetry** (`public/data/metrics.json` / `reports/benchmarks_n300.json`, "
                 f"port `{h.get('port', 'COM')}`, {h.get('n_samples_verified', 0)} vectors, {h.get('mismatches', 0)} mismatches): "
                 f"8-bit PL={h.get('pl_8b_us')} us, DMA+PL={h.get('dma_pl_8b_us')} us, ARM C={h.get('arm_8b_us')} us (**{h.get('speedup_8b')}x**); "
                 f"4-bit PL={h.get('pl_4b_us')} us, DMA+PL={h.get('dma_pl_4b_us')} us, ARM C={h.get('arm_4b_us')} us (**{h.get('speedup_4b')}x**)."
             )
+        elif re.search(r"\b(speedup|ratio|cycles?|4-?bit|8-?bit)\b", question.lower()) and metrics and isinstance(metrics.get("cycles"), dict):
+            c = metrics["cycles"]
+            bullets.append(
+                f"- **Cycle & Precision Scaling (`public/data/metrics.json` / `golden/results.json`):** "
+                f"8-bit = {c.get('cycles_8b', 'pending')} cyc ({c.get('pl_us_8b', 'pending')} us), "
+                f"4-bit = {c.get('cycles_4b', 'pending')} cyc ({c.get('pl_us_4b', 'pending')} us), "
+                f"speedup = **{c.get('speedup_8b_to_4b', 'pending')}x** end-to-end "
+                f"(**{c.get('speedup_compute_plus_post', 'pending')}x** compute+post only; "
+                f"**{c.get('speedup_pure_compute', 'pending')}x** pure compute)."
+            )
         for c in chunks[:3]:
             clean = _sanitize_excerpt_for_pending_hil(c["path"], c["text"], hil_pending)
-            lines = [ln.strip() for ln in clean.splitlines() if ln.strip() and not ln.strip().startswith("#")]
-            snippet = " ".join(lines[:3])[:260]
+            lines = [
+                ln.strip()
+                for ln in clean.splitlines()
+                if ln.strip() and not ln.strip().startswith("#") and not re.match(r"^[-|=:\s]+$", ln.strip())
+            ]
+            snippet = " ".join(lines[:6])[:480]
             bullets.append(f"- **{c['title']}** (`{c['path']}`): {snippet}")
         if not bullets:
             bullets.append(self.pinned_facts)

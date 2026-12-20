@@ -22,11 +22,12 @@
 
 ## Where To Go Next (Pick Your Goal)
 
+- **Judge Top-Level Entry Hub (`00`..`13` guides):** [`00_START_HERE_JUDGES.md`](00_START_HERE_JUDGES.md)
 - **Inspect prebuilt FPGA/ARM binaries (`BOOT.BIN`, `.bit`, `.elf`, `.xsa`):** [`release/README.md`](release/README.md)
-- **Check every PDF rule & rubric item to its proof file:** [`docs/EVIDENCE_MAP.md`](docs/EVIDENCE_MAP.md) & [`proofs/README.md`](proofs/README.md)
+- **Check every PDF rule & rubric item to its proof file:** [`01_PROBLEM_STATEMENT_COMPLIANCE.md`](01_PROBLEM_STATEMENT_COMPLIANCE.md) & [`proofs/README.md`](proofs/README.md)
 - **Plug in and demo on the physical ZedBoard:** [`docs/HARDWARE_BRINGUP.md`](docs/HARDWARE_BRINGUP.md) & [`docs/board_evidence/README.md`](docs/board_evidence/README.md)
 - **Run a 60-second or 3-minute live demo for judges:** [`docs/JUDGE_DEMO_SCRIPT.md`](docs/JUDGE_DEMO_SCRIPT.md)
-- **Standalone Vitis PS, PL & C benchmarks:** [`docs/VITIS_PS_PL_C_BENCHMARKS.md`](docs/VITIS_PS_PL_C_BENCHMARKS.md) & [`reports/hil.json`](reports/hil.json)
-- **Read honest limitations & timer calibration history:** [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md)
-- **Full documentation directory & acronym dictionary:** [`docs/README.md`](docs/README.md) & [`docs/GLOSSARY.md`](docs/GLOSSARY.md)
+- **Standalone Vitis PS, PL & C benchmarks:** [`08_BENCHMARKS_AND_MAC_COMPARISON.md`](08_BENCHMARKS_AND_MAC_COMPARISON.md) & [`reports/VITIS_WORKSPACE_TABLE.md`](reports/VITIS_WORKSPACE_TABLE.md)
+- **Read honest limitations & ARM baseline audit:** [`10_LIMITATIONS_AND_HONEST_TRADEOFFS.md`](10_LIMITATIONS_AND_HONEST_TRADEOFFS.md) & [`docs/ARM_BASELINE_AUDIT.md`](docs/ARM_BASELINE_AUDIT.md)
+- **Full acronym glossary & judge Q&A:** [`11_JUDGE_QA_AND_FULL_FORMS_GLOSSARY.md`](11_JUDGE_QA_AND_FULL_FORMS_GLOSSARY.md) & [`docs/QA_CHEATSHEET.md`](docs/QA_CHEATSHEET.md)
 - **Two web apps explained (`app/` local Verilator studio vs. `judge_rag/` Vercel workbench):** [`README.md`](README.md)
