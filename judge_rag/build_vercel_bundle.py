@@ -214,10 +214,35 @@ def main() -> int:
         ROOT / "docs" / "waveforms" / "waveform_zoom_detail.png",
         ROOT / "docs" / "waveforms" / "vivado_xsim_overview.png",
         ROOT / "docs" / "waveforms" / "vivado_xsim_zoom_transition.png",
+        # Test-case completion screenshots
+        ROOT / "docs" / "screenshots" / "23_full_sim_suite_iverilog_verilator_xsim_pass.png",
+        ROOT / "docs" / "board_evidence" / "16_c_standalone_bench_300x2_pass.png",
+        ROOT / "docs" / "board_evidence" / "15_zedboard_hil_50_of_50_pass_com14.png",
+        # PS-PL connection, BD, Vitis & Bootgen screenshots
+        ROOT / "docs" / "screenshots" / "15_vivado_block_design_ps4_system.png",
+        ROOT / "docs" / "screenshots" / "21_vitis_2026_1_benchmarks_workspace.png",
+        ROOT / "docs" / "screenshots" / "22_vitis_bootgen_all_benchmarks_suite_ok.png",
+        ROOT / "docs" / "screenshots" / "20_vivado_hw_manager_programmed.png",
+        # Timing, 0-DSP48, Utilization & Power completion screenshots
+        ROOT / "docs" / "screenshots" / "18_vivado_dsp0_and_timing_combined.png",
+        ROOT / "docs" / "screenshots" / "16_vivado_impl_device_timing_1413ns.png",
+        ROOT / "docs" / "screenshots" / "24_powershell_dsp0_usedsp_and_util_proof.png",
+        ROOT / "docs" / "screenshots" / "25_powershell_timing_wns_and_power_proof.png",
+        ROOT / "docs" / "screenshots" / "19_vivado_power_summary_1757w.png",
+        ROOT / "docs" / "screenshots" / "05_vivado_post_impl_sim_wrapper.png",
+        # Live physical ZedBoard hardware working screenshots
+        ROOT / "docs" / "board_evidence" / "05_zedboard_powered_done_leds_lit.jpg",
+        ROOT / "docs" / "board_evidence" / "11_zedboard_closeup_leds_done_power.jpg",
+        ROOT / "docs" / "board_evidence" / "17_zedboard_all_benchmarks_suite_live_com14.png",
+        ROOT / "docs" / "board_evidence" / "08_uart_sw0_4b_vs_8b_toggle.png",
+        ROOT / "docs" / "board_evidence" / "10_webserial_live_connected_com14.jpg",
+        ROOT / "docs" / "board_evidence" / "13_vercel_live_zedboard_connected_hologram.png",
     ]
     for src in assets_to_copy:
         if src.is_file():
             shutil.copy2(src, ASSET_DIR / src.name)
+        else:
+            raise FileNotFoundError(f"Missing required bundle asset: {src}")
 
     x8 = np.array(
         [_parse_signed_hex(s, 8) for s in (GVEC_DIR / "test_x_8b_all.mem").read_text().splitlines() if s.strip()],
@@ -264,6 +289,8 @@ def main() -> int:
             "rtl/axi_demo_if.v": _excerpt("rtl/axi_demo_if.v"),
             "rtl/ps4_bitserial_top.v": _excerpt("rtl/ps4_bitserial_top.v"),
             "sw/main.c": _excerpt("sw/main.c", max_lines=120),
+            "sw/all_benchmarks_suite.c": _excerpt("sw/all_benchmarks_suite.c", max_lines=155),
+            "sw/ps4_c_infer.h": _excerpt("sw/ps4_c_infer.h", max_lines=100),
             "golden/bitserial_ref.py": _excerpt("golden/bitserial_ref.py", max_lines=100),
         },
     }
@@ -272,10 +299,11 @@ def main() -> int:
 
     _build_raw_imu_and_samples()
 
+    n_img = len(list(ASSET_DIR.glob("*.png"))) + len(list(ASSET_DIR.glob("*.jpg")))
     print(
         f"Built Vercel bundle: {pack_path} ({pack_path.stat().st_size:,} B), "
         f"{vec_gz} ({vec_gz.stat().st_size:,} B), "
-        f"{len(list(ASSET_DIR.glob('*.png')))} PNGs in {ASSET_DIR}"
+        f"{n_img} PNG/JPG assets in {ASSET_DIR}"
     )
     return 0
 
