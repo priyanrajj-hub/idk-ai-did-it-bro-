@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20 09:18:32",
+  "generated_at": "2026-12-20 09:31:17",
   "project": {
     "title": "PS 4: MAC-Free Bit-Serial Neural Computation Engine",
     "board": "Digilent ZedBoard (XC7Z020-CLG484-1)",
@@ -30,8 +30,8 @@
     "sims": {
       "exists": true,
       "file": "reports/sim_results.json",
-      "mtime": "2026-12-20 03:37",
-      "tag": "measured on 2026-12-20 03:37 from reports/sim_results.json"
+      "mtime": "2026-12-20 09:28",
+      "tag": "measured on 2026-12-20 09:28 from reports/sim_results.json"
     },
     "timesim_log": {
       "exists": true,
@@ -539,7 +539,7 @@
     "mismatches": 0,
     "verified_vectors": 5894,
     "badge_text": "HW == SW Bit-Exact (0 Mismatch across 2,947x2 RTL vectors)",
-    "tag": "measured on 2026-12-20 03:37 from reports/sim_results.json"
+    "tag": "measured on 2026-12-20 09:28 from reports/sim_results.json"
   },
   "hil": {
     "available": true,

@@ -1,6 +1,6 @@
 # Separate Proof Repository Index (`proofs/`)
 
-Generated automatically on `2026-12-20 09:18:32` from measured artifacts (`tools/gen_final_report.py`). Every hackathon rule, PS 4 outcome, and Review 2/3 rubric item has its own standalone proof file:
+Generated automatically on `2026-12-20 09:31:17` from measured artifacts (`tools/gen_final_report.py`). Every hackathon rule, PS 4 outcome, and Review 2/3 rubric item has its own standalone proof file:
 
 | Proof File | Covers | Machine Data | Status |
 |---|---|---|---|
