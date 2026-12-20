@@ -344,7 +344,7 @@ function toggleDipBit(b){if(b===0)return setSw0Mode(SW0_MODE==='4b'?'8b':'4b');c
 function btnPress(b){if(b==='BTNL')return stepSample(-1);if(b==='BTNU')return stepSample(1);if(b==='BTND')return setSw0Mode('both');}
 async function runInfer(){const idx=Math.max(0,Math.min(2946,Number(document.getElementById('sampleIdx').value||0)));const d=await fetch('/api/infer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idx,backend:document.getElementById('backendSel').value,mode:SW0_MODE,noise_std:Number(document.getElementById('noiseSlider').value||0),trace_feature:Number(document.getElementById('traceFeat').value||0),trace_neuron:Number(document.getElementById('traceNeuron').value||0)})}).then(r=>r.json());LAST_INFER=d;renderInference(d);}
 function renderInference(d){
-  if(!d||d.error)return;const r8=d.results['8b'],r4=d.results['4b'],p=r8||r4;renderDipSwitches(d.idx,SW0_MODE);
+  if(!d||d.error)return;const r8=d.results['8b'],r4=d.results['4b'],p=(typeof SW0_MODE!=='undefined'&&SW0_MODE==='4b')?(r4||r8):(r8||r4);renderDipSwitches(d.idx,SW0_MODE);
   const cm=METRICS?.cycles||{};const c8=r8?r8.cycles:(cm.cycles_8b??'pending'),c4=r4?r4.cycles:(cm.cycles_4b??'pending');
   const u8=r8?r8.pl_us:(cm.pl_us_8b??'pending'),u4=r4?r4.pl_us:(cm.pl_us_4b??'pending');
   document.getElementById('heroTime8').innerHTML=u8==='pending'?'pending':`${u8} <span style="font-size:11px;color:var(--muted);">us</span>`;

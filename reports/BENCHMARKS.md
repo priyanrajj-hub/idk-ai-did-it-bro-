@@ -1,6 +1,6 @@
 # PS 4 Benchmarks — Observed Results
 
-_Generated on `2026-12-20 09:31:17` by `tools/gen_final_report.py` from live JSON/log artifacts._
+_Generated on `2026-12-20 10:05:15` by `tools/gen_final_report.py` from live JSON/log artifacts._
 
 ## 1. Resource Utilization & 100 MHz Timing Closure (xc7z020clg484-1)
 | Metric | Vivado 2026.1 Post-Impl (Full SoC w/ PS7+DMA+GPIO+IP) | Yosys `Yosys 0.71+140` `synth_xilinx` (Standalone `ps4_bitserial_top`) |

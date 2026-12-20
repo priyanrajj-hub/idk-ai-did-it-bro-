@@ -113,6 +113,6 @@
     "subset_acc_4b_pct": 97.67,
     "subset_note": "Golden-reference accuracy on the first 300 vectors (subset); headline full-test accuracy is N=2,947 (94.88% / 95.22%)",
     "sw0_toggle_check": "evidence: docs/board_evidence/demo_sw0_live_toggle.mp4, docs/board_evidence/08_uart_sw0_4b_vs_8b_toggle.png (manual SW0 flip verified; automated --sw0-check flag pending)",
-    "tag": "measured on 2026-12-20 09:12 from reports/benchmarks_n300.json"
+    "tag": "measured on 2026-12-20 09:33 from reports/benchmarks_n300.json"
   }
 }

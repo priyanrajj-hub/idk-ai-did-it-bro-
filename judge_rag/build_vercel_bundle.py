@@ -95,19 +95,52 @@ def _load_raw6(split: str) -> np.ndarray:
     return np.stack(chans, axis=-1)
 
 
+_BUTTER3_03HZ_B = (6.451849129090928e-06, 1.9355547387272784e-05, 1.9355547387272784e-05, 6.451849129090928e-06)
+_BUTTER3_03HZ_A = (1.0, -2.9246062354506974, 2.852027818593894, -0.9273699683501638)
+_BUTTER3_03HZ_ZI = (0.9999935481487046, -1.9246320428430455, 0.9273764201972843)
+
+
+def _lfilter_batch_3(x: np.ndarray, zi_scale: np.ndarray) -> np.ndarray:
+    """Direct Form II Transposed 3rd-order IIR filter over axis=1 for (N, T, C) arrays."""
+    b0, b1, b2, b3 = _BUTTER3_03HZ_B
+    _, a1, a2, a3 = _BUTTER3_03HZ_A
+    z0 = zi_scale * _BUTTER3_03HZ_ZI[0]
+    z1 = zi_scale * _BUTTER3_03HZ_ZI[1]
+    z2 = zi_scale * _BUTTER3_03HZ_ZI[2]
+    y = np.empty_like(x, dtype=np.float64)
+    for t in range(x.shape[1]):
+        xn = x[:, t, :]
+        yn = b0 * xn + z0
+        z0 = b1 * xn - a1 * yn + z1
+        z1 = b2 * xn - a2 * yn + z2
+        z2 = b3 * xn - a3 * yn
+        y[:, t, :] = yn
+    return y
+
+
+def _filtfilt_butter3_03hz(ta: np.ndarray) -> np.ndarray:
+    """Zero-phase 3rd-order 0.3 Hz Butterworth low-pass filter (odd extension padlen=27, fs=50 Hz)."""
+    x = ta.astype(np.float64, copy=False)
+    n = x.shape[1]
+    p = min(27, max(0, n - 1))
+    if p > 0:
+        left = 2.0 * x[:, :1, :] - x[:, p:0:-1, :]
+        right = 2.0 * x[:, -1:, :] - x[:, -2:-2 - p:-1, :]
+        ext = np.concatenate([left, x, right], axis=1)
+    else:
+        ext = x.copy()
+    yf = _lfilter_batch_3(ext, ext[:, 0, :])
+    yr = yf[:, ::-1, :]
+    yb = _lfilter_batch_3(yr, yr[:, 0, :])
+    out = yb[:, ::-1, :]
+    return out[:, p:p + n, :]
+
+
 def _extract_6ch_features(win: np.ndarray) -> np.ndarray:
-    """Exact same 169 statistical + spectral features implemented in JS for raw 128x6 IMU."""
-    ta = win[:, :, 0:3]
-    bg = win[:, :, 3:6]
-    ga = np.zeros_like(ta)
-    g = ta[:, 0, :].copy()
-    alpha = 0.0363
-    for t in range(ta.shape[1]):
-        g = (1.0 - alpha) * g + alpha * ta[:, t, :]
-        ga[:, t, :] = g
-    for t in range(ta.shape[1] - 1, -1, -1):
-        g = (1.0 - alpha) * g + alpha * ta[:, t, :]
-        ga[:, t, :] = 0.5 * (ga[:, t, :] + g)
+    """Exact same 361 physics-aligned time + spectral + correlation/AR/angle features implemented in JS for raw 128x6 IMU."""
+    ta = win[:, :, 0:3].astype(np.float64)
+    bg = win[:, :, 3:6].astype(np.float64)
+    ga = _filtfilt_butter3_03hz(ta)
     ba = ta - ga
     baj = np.diff(ba, axis=1, prepend=ba[:, :1, :])
     bgj = np.diff(bg, axis=1, prepend=bg[:, :1, :])
@@ -124,23 +157,77 @@ def _extract_6ch_features(win: np.ndarray) -> np.ndarray:
         iqr = np.percentile(s, 75, axis=1) - np.percentile(s, 25, axis=1)
         return np.concatenate([mn, sd, md, mx, mi, sma, en, iqr], axis=1)
 
+    def corr3(s: np.ndarray) -> np.ndarray:
+        c0 = s - s.mean(axis=1, keepdims=True)
+        norms = np.sqrt((c0 ** 2).sum(axis=1)) + 1e-8
+        u = c0 / norms[:, None, :]
+        xy = (u[:, :, 0] * u[:, :, 1]).sum(axis=1, keepdims=True)
+        xz = (u[:, :, 0] * u[:, :, 2]).sum(axis=1, keepdims=True)
+        yz = (u[:, :, 1] * u[:, :, 2]).sum(axis=1, keepdims=True)
+        return np.concatenate([xy, xz, yz], axis=1)
+
+    def ar4(s: np.ndarray) -> np.ndarray:
+        c0 = s - s.mean(axis=1, keepdims=True)
+        var = (c0 ** 2).sum(axis=1) + 1e-8
+        return np.concatenate(
+            [(c0[:, :-lag, :] * c0[:, lag:, :]).sum(axis=1) / var for lag in (1, 2, 3, 4)],
+            axis=1,
+        )
+
     def stats1(m: np.ndarray) -> np.ndarray:
         mn = m.mean(axis=1, keepdims=True)
         sd = m.std(axis=1, keepdims=True)
+        med = np.median(m, axis=1, keepdims=True)
+        md = np.median(np.abs(m - med), axis=1, keepdims=True)
         mx = m.max(axis=1, keepdims=True)
         mi = m.min(axis=1, keepdims=True)
         en = (m ** 2).mean(axis=1, keepdims=True)
-        return np.concatenate([mn, sd, mx, mi, en], axis=1)
+        iqr = (np.percentile(m, 75, axis=1) - np.percentile(m, 25, axis=1))[:, None]
+        return np.concatenate([mn, sd, md, mx, mi, en, iqr], axis=1)
 
     def mag(s: np.ndarray) -> np.ndarray:
         return np.sqrt((s ** 2).sum(axis=2))
 
-    fba = np.abs(np.fft.rfft(ba, axis=1))[:, 1:32, :]
-    fbg = np.abs(np.fft.rfft(bg, axis=1))[:, 1:32, :]
+    def freq_feats(s: np.ndarray) -> np.ndarray:
+        f = np.abs(np.fft.rfft(s, axis=1))[:, 1:65, :]
+        p = f ** 2
+        psum = p.sum(axis=1, keepdims=True) + 1e-9
+        pn = p / psum
+        ent = -(pn * np.log2(pn + 1e-12)).sum(axis=1)
+        max_idx = np.argmax(f[:, :32, :], axis=1) / 32.0
+        freqs = np.arange(1, 65, dtype=np.float64)[None, :, None]
+        fsum = f.sum(axis=1) + 1e-9
+        mean_freq = (f * freqs).sum(axis=1) / fsum
+        b1 = p[:, 0:8, :].mean(axis=1)
+        b2 = p[:, 8:16, :].mean(axis=1)
+        b3 = p[:, 16:24, :].mean(axis=1)
+        b4 = p[:, 24:32, :].mean(axis=1)
+        return np.concatenate([stats3(f[:, :31, :]), ent, max_idx, mean_freq, b1, b2, b3, b4], axis=1)
+
+    def angles(ba_s: np.ndarray, ga_s: np.ndarray, baj_s: np.ndarray, bg_s: np.ndarray, bgj_s: np.ndarray) -> np.ndarray:
+        g_m = ga_s.mean(axis=1)
+        g_n = np.sqrt((g_m ** 2).sum(axis=1, keepdims=True)) + 1e-8
+        ug = g_m / g_n
+        out = [ug, np.arccos(np.clip(ug, -1.0, 1.0))]
+        for v in (ba_s.mean(axis=1), baj_s.mean(axis=1), bg_s.mean(axis=1), bgj_s.mean(axis=1)):
+            vn = np.sqrt((v ** 2).sum(axis=1, keepdims=True)) + 1e-8
+            dot = np.clip((v * g_m).sum(axis=1, keepdims=True) / (vn * g_n), -1.0, 1.0)
+            out.append(np.arccos(dot))
+        return np.concatenate(out, axis=1)
+
+    m_ba, m_ga, m_baj, m_bg, m_bgj = mag(ba), mag(ga), mag(baj), mag(bg), mag(bgj)
+    fm_ba = np.abs(np.fft.rfft(m_ba, axis=1))[:, 1:32]
+    fm_bg = np.abs(np.fft.rfft(m_bg, axis=1))[:, 1:32]
     return np.concatenate([
-        stats3(ba), stats3(ga), stats3(baj), stats3(bg), stats3(bgj),
-        stats1(mag(ba)), stats1(mag(ga)), stats1(mag(bg)),
-        stats3(fba), stats3(fbg),
+        stats3(ba), corr3(ba), ar4(ba),
+        stats3(ga), corr3(ga), ar4(ga),
+        stats3(baj), corr3(baj), ar4(baj),
+        stats3(bg), corr3(bg), ar4(bg),
+        stats3(bgj), corr3(bgj),
+        stats1(m_ba), stats1(m_ga), stats1(m_baj), stats1(m_bg), stats1(m_bgj),
+        freq_feats(ba), freq_feats(baj), freq_feats(bg),
+        stats1(fm_ba), stats1(fm_bg),
+        angles(ba, ga, baj, bg, bgj),
     ], axis=1)
 
 
@@ -157,15 +244,14 @@ def _build_raw_imu_and_samples() -> None:
     r_tr = _load_raw6("train")
     r_te = _load_raw6("test")
 
-    # 1. Calibrate compact 6-channel raw 128x6 IMU -> 561 feature mapper using train only
+    # 1. Calibrate 6-channel raw 128x6 IMU -> 561 feature mapper using train only (L2 ridge alpha=10.0)
     f_tr = _extract_6ch_features(r_tr)
     mu = f_tr.mean(axis=0).astype(np.float32)
     sd = (f_tr.std(axis=0) + 1e-6).astype(np.float32)
-    A = np.hstack([((f_tr - mu) / sd), np.ones((len(f_tr), 1), dtype=np.float32)])
+    A = np.hstack([((f_tr - mu) / sd), np.ones((len(f_tr), 1), dtype=np.float64)])
     eye = np.eye(A.shape[1], dtype=np.float64)
     eye[-1, -1] = 0.0
-    w_map = np.linalg.solve(A.astype(np.float64).T @ A.astype(np.float64) + 50.0 * eye,
-                            A.astype(np.float64).T @ x_tr.astype(np.float64)).astype(np.float16)
+    w_map = np.linalg.solve(A.T @ A + 10.0 * eye, A.T @ x_tr.astype(np.float64)).astype(np.float16)
 
     cal_payload = {
         "n_raw_features": int(f_tr.shape[1]),

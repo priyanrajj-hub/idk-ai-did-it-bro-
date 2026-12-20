@@ -1,6 +1,6 @@
 # Final Requirement-to-Proof Verification Report (`reports/FINAL_REPORT.md`)
 
-**Generated:** `2026-12-20 09:31:17` from measured repo artifacts (`reports/summary.json`, `reports/yosys_synth_summary.json`, `reports/sim/`, `golden/results.json`, `reports/hil.json`).  
+**Generated:** `2026-12-20 10:05:15` from measured repo artifacts (`reports/summary.json`, `reports/yosys_synth_summary.json`, `reports/sim/`, `golden/results.json`, `reports/hil.json`).  
 **Overall Status:** **AUTOMATED GATES PASSED** (Timing sim note: `97 $hold warnings (OOC RAMB18E1 act_hid_mem_reg)`) | On-Board ZedBoard HIL Capture: **`DONE`**
 
 | Requirement / Rubric Item | Status | Observed Measured Evidence | Proof File(s) |
@@ -14,4 +14,4 @@
 | PDF PS 4 Performance: ~2x 4b vs 8b Reduction + LUT/Power vs MAC + PL vs ARM | **DONE (RTL/OOC) / DONE** | Cycles (first AXIS beat -> done): 8b=`19106` (`191.06 us`), 4b=`9874` (`98.74 us`, `1.935x` E2E / compute+post only (`1.991x`) / `2.000x` pure compute). OOC LUT-MAC uses `2.66`x LUTs & `3.0`x dyn power (confidence: `Low`). ARM C on-board: 8b=232.6 us (1.21x vs PL), 4b=232.8 us (2.35x vs PL) | `reports/summary.json`, `reports/benchmarks_n300.json`, `proofs/05_rule_benchmarks_and_power.md`, `proofs/06_ps4_4bit_vs_8bit_speedup_and_accuracy.md` |
 | Review 2: 3+ Modules Verified, RTL Quality, XC7Z020 Fit, Custom IP in BD | **DONE** | 5/5 modules + Verilator `2947x2` verified; LUT=`2879` (`5.41%`), FF=`2701` (`2.54%`), BRAM=`24.5` (`17.5%`); Custom IP `ps4_core_0` routed in BD | `reports/utilization.rpt`, `vivado/tcl/build_bd_and_impl.tcl`, `proofs/08_review2_rubric_proof.md` |
 | Review 3: All 5 PL Modules, 7-Slide PPT, Bitstream/ELF/BOOT.BIN, HIL Board Demo | **DONE (sources) / DONE** | `.bit`=`BUILT`, `.xsa`=`BUILT`, `.elf`=`BUILT`, `BOOT.BIN`=`BUILT`, PPT=`BUILT`, HIL Status=`PASS` | `docs/HARDWARE_BRINGUP.md`, `sw/build/`, `tools/hil_test.py`, `proofs/09_review3_rubric_and_hil_status.md` |
-| Phase E Software Workbench & Validation (`/api/infer`, WebSerial, IMU, RAG) | **DONE** | Dynamic `public/data/metrics.json`; IMU max_abs_err=`1.44112`, RMSE=`0.1417`; Local + Vercel E2E harness verified | `judge_rag/public/data/metrics.json`, `reports/imu_validation.json`, `proofs/10_website_and_imu_validation_proof.md` |
+| Phase E Software Workbench & Validation (`/api/infer`, WebSerial, IMU, RAG) | **DONE** | Dynamic `public/data/metrics.json`; IMU max_abs_err=`1.8121`, RMSE=`0.11731`; Local + Vercel E2E harness verified | `judge_rag/public/data/metrics.json`, `reports/imu_validation.json`, `proofs/10_website_and_imu_validation_proof.md` |

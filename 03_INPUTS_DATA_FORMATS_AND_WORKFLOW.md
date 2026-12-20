@@ -13,7 +13,7 @@ Inputs can be triggered in **3 ways** on the ZedBoard:
 2. **Physical Pushbuttons:** `BTNL`/`BTNU` = previous/next sample, `BTND` = compare 8b vs 4b, `BTNC` = 50-sample burst, `BTNR` = 300-sample sweep.
 3. **USB-UART (`J14`, `115200 8N1`) Commands** from WebSerial or Python ([`tools/hil_test.py`](tools/hil_test.py)): `PING`, `status`, `regs`, `set mode <0|1|sw0>`, `infer idx <i> [mode]`, `infer features <mode> <y> <561 ints>`, `BOTH <i>`, `burst <n> [mode]`, `sweep [mode]`.
 
-> **Software-only illustration:** The Vercel web app also includes a phone-motion **128 × 6 raw IMU → 561 features** converter. It is **not** wired into the ZedBoard path (Rule 6 forbids external sensors on the board demo). Validated on 12 real UCI HAR samples: `83.33%` accuracy (`10/12`), `mean_abs_error = 0.0727`, `max_abs_error = 1.44112`, Pearson `r = 0.9609` ([`reports/imu_validation.json`](reports/imu_validation.json)).
+> **Software-only illustration:** The Vercel web app also includes a phone-motion **128 × 6 raw IMU → 561 features** converter (`361` zero-phase `0.3 Hz` Butterworth + spectral/correlation/AR/angle features). It is **not** wired into the ZedBoard path (Rule 6 forbids external sensors on the board demo). Validated on 12 real UCI HAR samples: `91.67%` 8-bit (`11/12`) / `83.33%` 4-bit (`10/12`), `mean_abs_error = 0.05335`, `max_abs_error = 1.8121`, `RMSE = 0.11731`, Pearson `r = 0.9732` ([`reports/imu_validation.json`](reports/imu_validation.json)).
 
 ---
 

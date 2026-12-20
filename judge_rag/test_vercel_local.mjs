@@ -215,6 +215,30 @@ try {
   })).json();
   assert.ok(rag.answer.includes("metrics.json") && rag.citations.length > 0, rag.answer);
 
+  // (b2) Verify upgraded 361-feature raw 128x6 IMU extractor & custom_x4 pass-through in /api/import_eval + /api/infer
+  const raw12Pack = JSON.parse(fs.readFileSync(path.join(PUB, "samples", "uci_har_real_12_raw_imu.json"), "utf8"));
+  const imuEval = await (await fetch(`${base}/api/import_eval`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      rows_raw_imu: raw12Pack.samples.map((s) => s.window),
+      labels: raw12Pack.samples.map((s) => s.true_class),
+    }),
+  })).json();
+  assert.equal(imuEval.n_samples, 12);
+  assert.equal(imuEval.mismatches_hw_vs_sw, 0);
+  assert.ok(imuEval.mode8.correct >= 11, `Expected >=11/12 on 8b raw IMU, got ${imuEval.mode8.correct}/12`);
+  assert.ok(imuEval.mode4.correct >= 10, `Expected >=10/12 on 4b raw IMU, got ${imuEval.mode4.correct}/12`);
+  assert.ok(Array.isArray(imuEval.first_x8) && imuEval.first_x8.length === 561, "Missing first_x8");
+  assert.ok(Array.isArray(imuEval.first_x4) && imuEval.first_x4.length === 561, "Missing first_x4");
+  const customInf = await (await fetch(`${base}/api/infer`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ idx: 0, mode: "both", custom_x8: imuEval.first_x8, custom_x4: imuEval.first_x4, true_class: raw12Pack.samples[0].true_class }),
+  })).json();
+  assert.equal(customInf.results["8b"].pred_class, imuEval.rows[0].pred8, "custom_x8 parity mismatch");
+  assert.equal(customInf.results["4b"].pred_class, imuEval.rows[0].pred4, "custom_x4 parity mismatch");
+
   // (c) Verify ask.mjs returns real HIL speedups when reports/hil.json is live (or pending when absent) and NEVER leaks PROTOCOL.md 684.2 / 3.5x
   const ragArm = await (await fetch(`${base}/api/ask`, {
     method: "POST",
@@ -346,19 +370,23 @@ try {
       await window.wsSend("BOTH 0");
       await new Promise((r) => setTimeout(r, 80));
       const wsSpeed = document.getElementById("wsSpeedup").textContent;
-      // Also verify nested BOTH payload parsing directly
+      // Also verify nested BOTH payload respects physical SW0=0 (4-bit) without resetting or rendering double hex CONFIG_META
       window.applyBoardTelemetry({
-        cmd: "BOTH", idx: 0, truth: 4, parity: true,
+        cmd: "BOTH", idx: 0, truth: 4, parity: true, sw0: 0,
+        regs: { config: "0x0673AC00" },
         m8: { pred: 4, arm_pred: 4, cyc: 19106, pl_us_x10: 1910, arm_us_x10: 68500, spd_x10: 358 },
         m4: { pred: 4, arm_pred: 4, cyc: 9874, pl_us_x10: 987, arm_us_x10: 42000, spd_x10: 425 },
       });
+      await new Promise((r) => setTimeout(r, 120));
       const wsBothCyc = document.getElementById("wsPlCyc").textContent;
+      const wsHoloTxt4b = document.getElementById("holoMetaHud").textContent + " " + document.getElementById("confCapMeta").textContent;
+      const cfgMetaTxt = document.getElementById("axiRegBody").textContent;
       await window.wsDisconnect();
       const s4 = document.getElementById("topConnBadge").textContent;
       await window.connectWebSerial();
       const s5 = document.getElementById("topConnBadge").textContent;
       await window.wsDisconnect();
-      return { s1, s2, s3, holoConnected, termConnected, wsSpeed, wsBothCyc, s4, s5, written };
+      return { s1, s2, s3, holoConnected, termConnected, wsSpeed, wsBothCyc, wsHoloTxt4b, cfgMetaTxt, s4, s5, written };
     });
     assert.ok(wsReport.s1.includes("No Port Selected"), wsReport.s1);
     assert.ok(wsReport.s2.includes("Permission Denied"), wsReport.s2);
@@ -367,8 +395,16 @@ try {
     assert.equal(wsReport.termConnected, true, "Terminal pill did not switch to LIVE USB-UART");
     assert.ok(wsReport.wsSpeed.includes("35.9x"), wsReport.wsSpeed);
     assert.ok(wsReport.wsBothCyc.includes("19106") && wsReport.wsBothCyc.includes("9874"), wsReport.wsBothCyc);
+    assert.ok(wsReport.wsHoloTxt4b.includes("4-bit") || wsReport.wsHoloTxt4b.includes("4b"), `Expected 4-bit active when SW0=0, got: ${wsReport.wsHoloTxt4b}`);
+    assert.ok(!wsReport.cfgMetaTxt.includes("0x0673AE31"), `Double CONFIG_META hex leaked: ${wsReport.cfgMetaTxt}`);
     assert.ok(wsReport.s4.includes("Disconnected"), wsReport.s4);
     assert.ok(wsReport.s5.includes("115200"), wsReport.s5);
+
+    // Offline Cloud Mode switching: verify 4b selects W4A4 and BTND toggles 8b <-> 4b instead of locking on 8b
+    await page.selectOption("#sw0ModeSel", "4b");
+    await page.waitForFunction(() => document.getElementById("confCapMeta").textContent.includes("4-bit"));
+    await page.selectOption("#sw0ModeSel", "8b");
+    await page.waitForFunction(() => document.getElementById("confCapMeta").textContent.includes("8-bit"));
 
     // Live Hand IMU click (user-gesture gated) -> Bundled Sample Fallback + External Sensor Disclaimer
     await page.click("#btnImuStart");

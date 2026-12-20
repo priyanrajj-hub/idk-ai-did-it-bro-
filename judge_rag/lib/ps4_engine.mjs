@@ -545,35 +545,58 @@ function percentileSorted(sorted, q) {
   return sorted[lo] * (1 - f) + sorted[hi] * f;
 }
 
-function pushStats3(sig128x3, outArr) {
+const BUTTER3_B = [6.451849129090928e-06, 1.9355547387272784e-05, 1.9355547387272784e-05, 6.451849129090928e-06];
+const BUTTER3_A1 = -2.9246062354506974;
+const BUTTER3_A2 = 2.852027818593894;
+const BUTTER3_A3 = -0.9273699683501638;
+const BUTTER3_ZI = [0.9999935481487046, -1.9246320428430455, 0.9273764201972843];
+
+const FFT_COS_64x128 = new Float64Array(64 * 128);
+const FFT_SIN_64x128 = new Float64Array(64 * 128);
+for (let k = 1; k <= 64; k++) {
+  const base = (k - 1) * 128;
+  const step = (-2 * Math.PI * k) / 128;
+  for (let t = 0; t < 128; t++) {
+    const ang = step * t;
+    FFT_COS_64x128[base + t] = Math.cos(ang);
+    FFT_SIN_64x128[base + t] = Math.sin(ang);
+  }
+}
+
+function lfilterButter3(arr) {
+  const n = arr.length;
+  const out = new Float64Array(n);
+  const x0 = n ? arr[0] : 0;
+  let z0 = BUTTER3_ZI[0] * x0;
+  let z1 = BUTTER3_ZI[1] * x0;
+  let z2 = BUTTER3_ZI[2] * x0;
+  const [b0, b1, b2, b3] = BUTTER3_B;
+  for (let t = 0; t < n; t++) {
+    const xn = arr[t];
+    const yn = b0 * xn + z0;
+    z0 = b1 * xn - BUTTER3_A1 * yn + z1;
+    z1 = b2 * xn - BUTTER3_A2 * yn + z2;
+    z2 = b3 * xn - BUTTER3_A3 * yn;
+    out[t] = yn;
+  }
+  return out;
+}
+
+function filtfiltButter3_03Hz(sig128x3) {
   const N = 128;
-  const cols = [new Float64Array(N), new Float64Array(N), new Float64Array(N)];
-  let sma = 0;
-  for (let t = 0; t < N; t++) {
-    sma += Math.abs(sig128x3[t][0]) + Math.abs(sig128x3[t][1]) + Math.abs(sig128x3[t][2]);
-    for (let a = 0; a < 3; a++) cols[a][t] = sig128x3[t][a];
-  }
-  const mns = [], sds = [], mds = [], mxs = [], mis = [], ens = [], iqrs = [];
+  const p = 27;
+  const ga = Array.from({ length: N }, () => new Float64Array(3));
+  const ext = new Float64Array(N + 2 * p);
   for (let a = 0; a < 3; a++) {
-    const arr = cols[a];
-    let s = 0, s2 = 0, mnV = Infinity, mxV = -Infinity;
-    for (let t = 0; t < N; t++) {
-      const v = arr[t];
-      s += v; s2 += v * v;
-      if (v < mnV) mnV = v;
-      if (v > mxV) mxV = v;
-    }
-    const mean = s / N;
-    const varV = Math.max(0, s2 / N - mean * mean);
-    const sorted = Array.from(arr).sort((x, y) => x - y);
-    const med = (sorted[63] + sorted[64]) * 0.5;
-    const devs = sorted.map((x) => Math.abs(x - med)).sort((x, y) => x - y);
-    const mad = (devs[63] + devs[64]) * 0.5;
-    const iqr = percentileSorted(sorted, 0.75) - percentileSorted(sorted, 0.25);
-    mns.push(mean); sds.push(Math.sqrt(varV)); mds.push(mad);
-    mxs.push(mxV); mis.push(mnV); ens.push(s2 / N); iqrs.push(iqr);
+    for (let k = 0; k < p; k++) ext[k] = 2 * sig128x3[0][a] - sig128x3[p - k][a];
+    for (let t = 0; t < N; t++) ext[p + t] = sig128x3[t][a];
+    for (let k = 0; k < p; k++) ext[p + N + k] = 2 * sig128x3[N - 1][a] - sig128x3[N - 2 - k][a];
+    const yf = lfilterButter3(ext);
+    yf.reverse();
+    const yb = lfilterButter3(yf);
+    for (let t = 0; t < N; t++) ga[t][a] = yb[ext.length - 1 - (p + t)];
   }
-  outArr.push(...mns, ...sds, ...mds, ...mxs, ...mis, sma / N, ...ens, ...iqrs);
+  return ga;
 }
 
 function pushStats3Flex(sigKx3, outArr) {
@@ -608,37 +631,152 @@ function pushStats3Flex(sigKx3, outArr) {
   outArr.push(...mns, ...sds, ...mds, ...mxs, ...mis, sma / K, ...ens, ...iqrs);
 }
 
-function pushStats1(mag128, outArr) {
+function pushCorr3(sig128x3, outArr) {
   const N = 128;
-  let s = 0, s2 = 0, mnV = Infinity, mxV = -Infinity;
+  const m = [0, 0, 0];
+  for (let t = 0; t < N; t++) for (let a = 0; a < 3; a++) m[a] += sig128x3[t][a] / N;
+  const norm = [0, 0, 0];
+  const c = [new Float64Array(N), new Float64Array(N), new Float64Array(N)];
+  for (let a = 0; a < 3; a++) {
+    let ss = 0;
+    for (let t = 0; t < N; t++) {
+      const v = sig128x3[t][a] - m[a];
+      c[a][t] = v;
+      ss += v * v;
+    }
+    norm[a] = Math.sqrt(ss) + 1e-8;
+  }
+  let xy = 0, xz = 0, yz = 0;
   for (let t = 0; t < N; t++) {
-    const v = mag128[t];
+    const ux = c[0][t] / norm[0], uy = c[1][t] / norm[1], uz = c[2][t] / norm[2];
+    xy += ux * uy; xz += ux * uz; yz += uy * uz;
+  }
+  outArr.push(xy, xz, yz);
+}
+
+function pushAr4(sig128x3, outArr) {
+  const N = 128;
+  const m = [0, 0, 0];
+  for (let t = 0; t < N; t++) for (let a = 0; a < 3; a++) m[a] += sig128x3[t][a] / N;
+  const vr = [0, 0, 0];
+  const c = [new Float64Array(N), new Float64Array(N), new Float64Array(N)];
+  for (let a = 0; a < 3; a++) {
+    let ss = 0;
+    for (let t = 0; t < N; t++) {
+      const v = sig128x3[t][a] - m[a];
+      c[a][t] = v;
+      ss += v * v;
+    }
+    vr[a] = ss + 1e-8;
+  }
+  for (let lag = 1; lag <= 4; lag++) {
+    for (let a = 0; a < 3; a++) {
+      let s = 0;
+      for (let t = 0; t < N - lag; t++) s += c[a][t] * c[a][t + lag];
+      outArr.push(s / vr[a]);
+    }
+  }
+}
+
+function pushStats1Flex(arr, outArr) {
+  const K = arr.length;
+  let s = 0, s2 = 0, mnV = Infinity, mxV = -Infinity;
+  for (let t = 0; t < K; t++) {
+    const v = arr[t];
     s += v; s2 += v * v;
     if (v < mnV) mnV = v;
     if (v > mxV) mxV = v;
   }
-  const mean = s / N;
-  const sd = Math.sqrt(Math.max(0, s2 / N - mean * mean));
-  outArr.push(mean, sd, mxV, mnV, s2 / N);
+  const mean = s / K;
+  const sd = Math.sqrt(Math.max(0, s2 / K - mean * mean));
+  const sorted = Array.from(arr).sort((x, y) => x - y);
+  const mid = sorted.length >> 1;
+  const med = sorted.length % 2 ? sorted[mid] : 0.5 * (sorted[mid - 1] + sorted[mid]);
+  const devs = sorted.map((x) => Math.abs(x - med)).sort((x, y) => x - y);
+  const mad = devs.length % 2 ? devs[mid] : 0.5 * (devs[mid - 1] + devs[mid]);
+  const iqr = percentileSorted(sorted, 0.75) - percentileSorted(sorted, 0.25);
+  outArr.push(mean, sd, mad, mxV, mnV, s2 / K, iqr);
 }
 
-function fftMagsBins1to31(sig128x3) {
-  const N = 128;
-  const out = Array.from({ length: 31 }, () => new Float64Array(3));
-  for (let k = 1; k <= 31; k++) {
-    const step = (-2 * Math.PI * k) / N;
+function fftMagsBins1to64(sig128x3) {
+  const out = Array.from({ length: 64 }, () => new Float64Array(3));
+  for (let k = 0; k < 64; k++) {
+    const base = k * 128;
     for (let a = 0; a < 3; a++) {
       let re = 0, im = 0;
-      for (let t = 0; t < N; t++) {
-        const ang = step * t;
+      for (let t = 0; t < 128; t++) {
         const x = sig128x3[t][a];
-        re += x * Math.cos(ang);
-        im += x * Math.sin(ang);
+        re += x * FFT_COS_64x128[base + t];
+        im += x * FFT_SIN_64x128[base + t];
       }
-      out[k - 1][a] = Math.hypot(re, im);
+      out[k][a] = Math.hypot(re, im);
     }
   }
   return out;
+}
+
+function pushFreqFeats3(sig128x3, outArr) {
+  const f = fftMagsBins1to64(sig128x3);
+  pushStats3Flex(f.slice(0, 31), outArr);
+  const ent = [0, 0, 0], maxIdx = [0, 0, 0], meanFreq = [0, 0, 0];
+  const b1 = [0, 0, 0], b2 = [0, 0, 0], b3 = [0, 0, 0], b4 = [0, 0, 0];
+  for (let a = 0; a < 3; a++) {
+    let psum = 1e-9, fsum = 1e-9, fweighted = 0;
+    for (let k = 0; k < 64; k++) {
+      const fv = f[k][a], pv = fv * fv;
+      psum += pv; fsum += fv; fweighted += fv * (k + 1);
+      if (k < 8) b1[a] += pv;
+      else if (k < 16) b2[a] += pv;
+      else if (k < 24) b3[a] += pv;
+      else if (k < 32) b4[a] += pv;
+    }
+    let e = 0, bestK = 0, bestV = -Infinity;
+    for (let k = 0; k < 64; k++) {
+      const fv = f[k][a], pn = (fv * fv) / psum;
+      e -= pn * Math.log2(pn + 1e-12);
+      if (k < 32 && fv > bestV) { bestV = fv; bestK = k; }
+    }
+    ent[a] = e;
+    maxIdx[a] = bestK / 32.0;
+    meanFreq[a] = fweighted / fsum;
+    b1[a] /= 8; b2[a] /= 8; b3[a] /= 8; b4[a] /= 8;
+  }
+  outArr.push(...ent, ...maxIdx, ...meanFreq, ...b1, ...b2, ...b3, ...b4);
+}
+
+function fftMag1DBins1to31(mag128) {
+  const out = new Float64Array(31);
+  for (let k = 0; k < 31; k++) {
+    const base = k * 128;
+    let re = 0, im = 0;
+    for (let t = 0; t < 128; t++) {
+      const x = mag128[t];
+      re += x * FFT_COS_64x128[base + t];
+      im += x * FFT_SIN_64x128[base + t];
+    }
+    out[k] = Math.hypot(re, im);
+  }
+  return out;
+}
+
+function meanVec3(sig128x3) {
+  const m = [0, 0, 0];
+  for (let t = 0; t < 128; t++) { m[0] += sig128x3[t][0]; m[1] += sig128x3[t][1]; m[2] += sig128x3[t][2]; }
+  return [m[0] / 128, m[1] / 128, m[2] / 128];
+}
+
+function pushAngles(ba, ga, baj, bg, bgj, outArr) {
+  const gm = meanVec3(ga);
+  const gn = Math.hypot(gm[0], gm[1], gm[2]) + 1e-8;
+  const ug = gm.map((v) => v / gn);
+  outArr.push(...ug);
+  for (const u of ug) outArr.push(Math.acos(Math.max(-1, Math.min(1, u))));
+  for (const sig of [ba, baj, bg, bgj]) {
+    const vm = meanVec3(sig);
+    const vn = Math.hypot(vm[0], vm[1], vm[2]) + 1e-8;
+    const dot = (vm[0] * gm[0] + vm[1] * gm[1] + vm[2] * gm[2]) / (vn * gn);
+    outArr.push(Math.acos(Math.max(-1, Math.min(1, dot))));
+  }
 }
 
 export function extractRaw6ImuTo561Float(rawWin) {
@@ -647,38 +785,24 @@ export function extractRaw6ImuTo561Float(rawWin) {
   const ta = Array.from({ length: 128 }, (_, t) => [w128[t][0], w128[t][1], w128[t][2]]);
   const bg = Array.from({ length: 128 }, (_, t) => [w128[t][3], w128[t][4], w128[t][5]]);
 
-  const alpha = 0.0363;
-  let g = [ta[0][0], ta[0][1], ta[0][2]];
-  const ga = Array.from({ length: 128 }, () => [0, 0, 0]);
-  for (let t = 0; t < 128; t++) {
-    for (let a = 0; a < 3; a++) {
-      g[a] = (1 - alpha) * g[a] + alpha * ta[t][a];
-      ga[t][a] = g[a];
-    }
-  }
-  for (let t = 127; t >= 0; t--) {
-    for (let a = 0; a < 3; a++) {
-      g[a] = (1 - alpha) * g[a] + alpha * ta[t][a];
-      ga[t][a] = 0.5 * (ga[t][a] + g[a]);
-    }
-  }
-
+  const ga = filtfiltButter3_03Hz(ta);
   const ba = Array.from({ length: 128 }, (_, t) => [ta[t][0] - ga[t][0], ta[t][1] - ga[t][1], ta[t][2] - ga[t][2]]);
   const baj = Array.from({ length: 128 }, (_, t) => t === 0 ? [0, 0, 0] : [ba[t][0] - ba[t - 1][0], ba[t][1] - ba[t - 1][1], ba[t][2] - ba[t - 1][2]]);
   const bgj = Array.from({ length: 128 }, (_, t) => t === 0 ? [0, 0, 0] : [bg[t][0] - bg[t - 1][0], bg[t][1] - bg[t - 1][1], bg[t][2] - bg[t - 1][2]]);
-  const mag3 = (s) => s.map(([x, y, z]) => Math.hypot(x, y, z));
+  const mag3 = (s) => Float64Array.from(s, ([x, y, z]) => Math.hypot(x, y, z));
+  const mBa = mag3(ba), mGa = mag3(ga), mBaj = mag3(baj), mBg = mag3(bg), mBgj = mag3(bgj);
 
   const feat = [];
-  pushStats3(ba, feat);
-  pushStats3(ga, feat);
-  pushStats3(baj, feat);
-  pushStats3(bg, feat);
-  pushStats3(bgj, feat);
-  pushStats1(mag3(ba), feat);
-  pushStats1(mag3(ga), feat);
-  pushStats1(mag3(bg), feat);
-  pushStats3Flex(fftMagsBins1to31(ba), feat);
-  pushStats3Flex(fftMagsBins1to31(bg), feat);
+  pushStats3Flex(ba, feat); pushCorr3(ba, feat); pushAr4(ba, feat);
+  pushStats3Flex(ga, feat); pushCorr3(ga, feat); pushAr4(ga, feat);
+  pushStats3Flex(baj, feat); pushCorr3(baj, feat); pushAr4(baj, feat);
+  pushStats3Flex(bg, feat); pushCorr3(bg, feat); pushAr4(bg, feat);
+  pushStats3Flex(bgj, feat); pushCorr3(bgj, feat);
+  pushStats1Flex(mBa, feat); pushStats1Flex(mGa, feat); pushStats1Flex(mBaj, feat); pushStats1Flex(mBg, feat); pushStats1Flex(mBgj, feat);
+  pushFreqFeats3(ba, feat); pushFreqFeats3(baj, feat); pushFreqFeats3(bg, feat);
+  pushStats1Flex(fftMag1DBins1to31(mBa), feat);
+  pushStats1Flex(fftMag1DBins1to31(mBg), feat);
+  pushAngles(ba, ga, baj, bg, bgj, feat);
 
   const norm = new Float64Array(cal.nRaw + 1);
   for (let i = 0; i < cal.nRaw; i++) norm[i] = (feat[i] - cal.mu[i]) / cal.sd[i];

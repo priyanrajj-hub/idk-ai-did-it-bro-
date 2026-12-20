@@ -39,10 +39,16 @@ export async function POST(request) {
 
     let x8 = sample.x8;
     let x4 = sample.x4;
+    const hasCustomX8 = Array.isArray(req?.custom_x8) && req.custom_x8.length === MODEL_PACK.n_features;
+    const hasCustomX4 = Array.isArray(req?.custom_x4) && req.custom_x4.length === MODEL_PACK.n_features;
 
-    if (Array.isArray(req?.custom_x8) && req.custom_x8.length === MODEL_PACK.n_features) {
-      x8 = req.custom_x8.map((v) => Math.max(-128, Math.min(127, Math.trunc(Number(v) || 0))));
-      x4 = quantizeFloatVectorTo4b(x8);
+    if (hasCustomX8 || hasCustomX4) {
+      if (hasCustomX8) {
+        x8 = req.custom_x8.map((v) => Math.max(-128, Math.min(127, Math.trunc(Number(v) || 0))));
+      }
+      x4 = hasCustomX4
+        ? req.custom_x4.map((v) => Math.max(-8, Math.min(7, Math.trunc(Number(v) || 0))))
+        : quantizeFloatVectorTo4b(x8);
     } else if (noiseStd > 0) {
       const noise = seededNoise(sample.idx, noiseStd, MODEL_PACK.n_features);
       x8 = quantizeWithNoise8b(sample.x8, noise);

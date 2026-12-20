@@ -1170,8 +1170,8 @@
 
           <div class="stat-row">
             <div class="stat-cell"><div class="lbl">Ground Truth</div><div id="trueLbl" class="val">-</div><div id="trueIdx" class="hint">#0</div></div>
-            <div class="stat-cell"><div class="lbl">8-bit (SW0=1)</div><div id="pred8Lbl" class="val">-</div><div id="pred8Meta" class="hint">-</div></div>
-            <div class="stat-cell"><div class="lbl">4-bit (SW0=0)</div><div id="pred4Lbl" class="val">-</div><div id="pred4Meta" class="hint">-</div></div>
+            <div class="stat-cell" style="cursor:pointer;" onclick="setSw0Mode('8b')" title="Click to inspect 8-bit W8A8 details"><div class="lbl">8-bit (SW0=1)</div><div id="pred8Lbl" class="val">-</div><div id="pred8Meta" class="hint">-</div></div>
+            <div class="stat-cell" style="cursor:pointer;" onclick="setSw0Mode('4b')" title="Click to inspect 4-bit W4A4 details"><div class="lbl">4-bit (SW0=0)</div><div id="pred4Lbl" class="val">-</div><div id="pred4Meta" class="hint">-</div></div>
             <div class="stat-cell"><div class="lbl">DSP48E1 Slices</div><div id="statDspVal" class="val">pending</div><div class="hint">Shift-Add Only</div></div>
           </div>
 
@@ -1817,12 +1817,23 @@ function toggleDipBit(b) {
 async function btnPress(btn) {
   if (btn === 'BTNL') return stepSample(-1);
   if (btn === 'BTNU') return stepSample(1);
-  if (btn === 'BTND') { setSw0Mode('both'); if (wsWriter) await wsSendCurrent('BOTH'); return; }
+  if (btn === 'BTND') {
+    if (wsWriter) {
+      setSw0Mode('both');
+      await wsSendCurrent('BOTH');
+    } else {
+      const nextMode = SW0_MODE === '8b' ? '4b' : (SW0_MODE === '4b' ? 'both' : '8b');
+      setSw0Mode(nextMode);
+    }
+    return;
+  }
   if (btn === 'BTNC') { if (wsWriter) await wsSend(`burst 50 ${SW0_MODE==='4b'?0:1}`); else { showTab('batch'); document.getElementById('benchN').value='50'; runBenchmarkUI(); } return; }
   if (btn === 'BTNR') { if (wsWriter) await wsSend(`sweep ${SW0_MODE==='4b'?0:1}`); else { showTab('batch'); document.getElementById('benchN').value='300'; runBenchmarkUI(); } }
 }
 
-async function runInfer(skipUartTx = false) {
+async function runInfer(opts = false) {
+  const skipUartTx = typeof opts === 'object' ? Boolean(opts?.skipUartTx) : Boolean(opts);
+  const boardObj = typeof opts === 'object' ? (opts?.boardObj || null) : null;
   const idx = Math.max(0, Math.min(2946, Number(document.getElementById('sampleIdx').value||0)));
   const noiseStd = Number(document.getElementById('noiseSlider').value||0);
   const tf = Number(document.getElementById('traceFeat').value||0);
@@ -1835,20 +1846,22 @@ async function runInfer(skipUartTx = false) {
   }).then(r => r.json());
   if (skipUartTx && seqAtStart !== BOARD_EVENT_SEQ) return;
   LAST_INFER = d;
+  let liveBoardReply = boardObj;
   if (!skipUartTx && backend === 'webserial' && wsWriter) {
     try {
       if (noiseStd === 0 && idx < 300) {
         if (SW0_MODE !== 'both') await wsSend(`set mode ${SW0_MODE==='4b'?0:1}`);
-        await wsSend(SW0_MODE==='both' ? `BOTH ${idx}` : `infer idx ${idx} ${SW0_MODE==='4b'?0:1}`);
+        liveBoardReply = await wsSend(SW0_MODE==='both' ? `BOTH ${idx}` : `infer idx ${idx} ${SW0_MODE==='4b'?0:1}`);
       } else {
         const m = SW0_MODE==='4b'?0:1;
-        await wsSend(`infer features ${m} ${d.true_class} ${(m?d.x8:d.x4).join(',')}`);
+        liveBoardReply = await wsSend(`infer features ${m} ${d.true_class} ${(m?d.x8:d.x4).join(',')}`);
       }
     } catch (_) {
       await wsDisconnect('Serial write error; fell back to Cloud Bit-Exact Engine');
     }
   }
-  renderInference(d, (backend === 'webserial' && wsWriter) || skipUartTx ? 'ZedBoard' : 'Cloud');
+  const fromBoard = ((backend === 'webserial' && wsWriter) || skipUartTx) && Boolean(liveBoardReply || LAST_BOARD_OBJ);
+  renderInference(d, fromBoard ? 'ZedBoard' : 'Cloud', { boardEvent: fromBoard });
 }
 
 function renderLedsBank(leds) {
@@ -1888,8 +1901,11 @@ function renderAxiRegTable({ predClass, predLabel, trueClass, modeBits, cycles, 
   const cfgHex = hasShifts
     ? '0x' + ((((s2_4 & 0x1F) << 25) | ((s1_4 & 0x1F) << 20) | ((s2_8 & 0x1F) << 15) | ((s1_8 & 0x1F) << 10) | rxByteCnt) >>> 0).toString(16).toUpperCase().padStart(8, '0')
     : 'pending';
-  const cfgDesc = `${cfgHex} ([9:0]=rx_byte_cnt=${rxByteCnt}${hasShifts ? `, shifts 8b:${s1_8}/${s2_8} 4b:${s1_4}/${s2_4}` : ', shifts pending'}; PE=${peCnt}, ACC=${accBits}b from metrics.json)`;
   const cfgRegStr = bRegs?.config ?? bRegs?.['0x20'];
+  const cfgHexDisp = cfgRegStr || cfgHex;
+  const cfgDesc = cfgRegStr
+    ? `${cfgHexDisp} (live reg; [9:0]=idle rx_byte_cnt${hasShifts ? `, shifts 8b:${s1_8}/${s2_8} 4b:${s1_4}/${s2_4}` : ''}; PE=${peCnt}, ACC=${accBits}b)`
+    : `${cfgHexDisp} ([9:0]=rx_byte_cnt=${rxByteCnt}${hasShifts ? `, shifts 8b:${s1_8}/${s2_8} 4b:${s1_4}/${s2_4}` : ', shifts pending'}; PE=${peCnt}, ACC=${accBits}b from metrics.json)`;
   const regs = [
     ['0x00', 'CTRL', `${ctrlHex} (mode_8b=${activeModeBit}, exp=${expectedLbl})`],
     ['0x04', 'STATUS', `${statusHex} (MAGIC=0x5053, mode8=${activeModeBit}, sw0=${sw0LiveBit}, DSP0=${dspFlag}, match=${matchBit}, done=1)`],
@@ -1897,7 +1913,7 @@ function renderAxiRegTable({ predClass, predLabel, trueClass, modeBits, cycles, 
     ['0x0C', 'CYCLE_CNT', `${cycNow} cyc (${usNow} us @ 100 MHz)`],
     ['0x18', 'CYC_4B_LAST', `${c4} cyc (${u4} us)`],
     ['0x1C', 'CYC_8B_LAST', `${c8} cyc (${u8} us)`],
-    ['0x20', 'CONFIG_META', `${cfgRegStr ? cfgRegStr + ' · ' : ''}${cfgDesc}`],
+    ['0x20', 'CONFIG_META', cfgDesc],
   ];
   document.getElementById('axiRegBody').innerHTML = regs.map(([o, n, v]) =>
     `<tr><td class="code">${o}</td><td class="code" style="color:var(--text);">${n}</td><td class="code">${v}</td></tr>`
@@ -1947,7 +1963,7 @@ function computeClientCalibrated(logits, modeBits) {
   };
 }
 
-function renderClassBarsAndMath(predClass, logits, softmax, confMath) {
+function renderClassBarsAndMath(predClass, logits, softmax, confMath, modeBits = null) {
   const classes = OVERVIEW?.classes || METRICS?.project?.classes || ['WALKING','WALKING_UPSTAIRS','WALKING_DOWNSTAIRS','SITTING','STANDING','LAYING'];
   document.getElementById('bars8').innerHTML = classes.map((nm, c) => {
     const pct = (softmax[c] * 100).toFixed(1), win = c === predClass;
@@ -1957,13 +1973,61 @@ function renderClassBarsAndMath(predClass, logits, softmax, confMath) {
       <span class="mono-num" style="text-align:right;font-size:11px;color:${win?'var(--emerald)':'var(--muted)'};">L=${logits[c]} (${pct}%)</span>
     </div>`;
   }).join('');
-  if (typeof renderConfidenceMath === 'function') renderConfidenceMath({ confidence_math: confMath });
+  if (typeof renderConfidenceMath === 'function') renderConfidenceMath({ confidence_math: confMath, mode_bits: modeBits });
 }
 
-function renderInference(d, src = 'Cloud') {
+function renderInference(d, src = 'Cloud', opts = {}) {
   if (!d || d.error) return;
-  const r8 = d.results['8b'], r4 = d.results['4b'], p = r8 || r4;
+  const prefer4b = SW0_MODE === '4b' || (SW0_MODE === 'both' && BOARD_HW_SWITCHES.valid && BOARD_HW_SWITCHES.sw0 === 0);
+  const r8 = d.results['8b'], r4 = d.results['4b'], p = prefer4b ? (r4 || r8) : (r8 || r4);
+  if (!p) return;
   const cm = getCycleMeta();
+  const tmEl = document.getElementById('traceMode');
+  if (tmEl && p.mode) tmEl.value = p.mode;
+  const capEl = document.getElementById('confCapMeta');
+  if (capEl) capEl.textContent = `Active: ${p.mode_bits}-bit (${p.mode_bits === 4 ? 'W4A4 [-8,+7]' : 'W8A8 [-128,+127]'}) · FC2 → ArgMax`;
+
+  const liveBoardHandled = Boolean(opts?.boardEvent && src === 'ZedBoard' && LAST_BOARD_OBJ);
+  if (liveBoardHandled) {
+    // Live PL already updated banner, hologram, LEDs, and AXI regs synchronously in setHoloBoardLive;
+    // enrich only secondary cloud-derived visuals (64-neuron heatmap, 561-feature scope, bit-serial trace, sibling cell).
+    const bObj = LAST_BOARD_OBJ;
+    if (bObj.m8 && bObj.m4) {
+      const classes = OVERVIEW?.classes || METRICS?.project?.classes || ['WALKING','WALKING_UPSTAIRS','WALKING_DOWNSTAIRS','SITTING','STANDING','LAYING'];
+      const truthNum = Number(bObj.truth ?? bObj.y_true ?? bObj.true ?? d.true_class);
+      const fillSlot = (idLbl, idMeta, sub) => {
+        const clsIdx = Number(sub?.pred);
+        if (!Number.isFinite(clsIdx)) return;
+        const okM = Number.isFinite(truthNum) ? clsIdx === truthNum : true;
+        const el = document.getElementById(idLbl), mel = document.getElementById(idMeta);
+        if (el) { el.textContent = fmtAct(classes[clsIdx] || clsIdx); el.style.color = okM ? 'var(--emerald)' : 'var(--red)'; }
+        if (mel) mel.textContent = `${okM ? 'Match' : 'Miss'} · ${sub?.cyc ?? '-'} cyc`;
+      };
+      fillSlot('pred8Lbl', 'pred8Meta', bObj.m8);
+      fillSlot('pred4Lbl', 'pred4Meta', bObj.m4);
+    }
+    if (!Array.isArray(bObj.logits) || bObj.logits.length !== 6) {
+      renderClassBarsAndMath(p.pred_class, p.logits, p.softmax, p.confidence_math, p.mode_bits);
+    }
+    const hm = p.mode_bits === 8 ? 255 : 15;
+    document.getElementById('h1Heatmap').innerHTML = (p.h1 || []).map((v, j) => {
+      const r = v / hm;
+      const bg = v === 0 ? '#0d0f13' : `rgba(16, 185, 129, ${(0.22 + 0.78 * r).toFixed(2)})`;
+      return `<div class="h1-px" style="background:${bg};" title="h1[${j}] = ${v}" onmouseenter="document.getElementById('h1HoverVal').textContent='h1[${j}] = ${v}'"></div>`;
+    }).join('');
+    drawScope((p.mode_bits === 4 ? d.x4 : d.x8) || d.x8 || d.x4 || []);
+    renderTrace();
+    const tb = document.getElementById('eventLogBody');
+    if (tb) {
+      const liveOk = (!r8 || r8.hw_vs_sw_exact) && (!r4 || r4.hw_vs_sw_exact) && LAST_BOARD_PARITY !== false;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td class="code">${new Date().toTimeString().slice(0,8)}</td><td>ZedBoard</td><td class="num">#${d.idx}</td><td>${escapeHtml(fmtAct(d.true_label))}</td><td>${r8?escapeHtml(fmtAct(r8.pred_label)):'&mdash;'}</td><td>${r4?escapeHtml(fmtAct(r4.pred_label)):'&mdash;'}</td><td>${liveOk?'<span class="tag-ok">Exact</span>':'<span class="tag-err">Err</span>'}</td>`;
+      tb.insertBefore(tr, tb.firstChild);
+      while (tb.children.length > 20) tb.removeChild(tb.lastChild);
+    }
+    return;
+  }
+
   const sIdxEl = document.getElementById('sampleIdx');
   if (sIdxEl && Number.isFinite(Number(d.idx))) sIdxEl.value = String(d.idx);
   renderDipSwitches(d.idx, SW0_MODE);
@@ -1973,7 +2037,7 @@ function renderInference(d, src = 'Cloud') {
   const conf = (p.softmax[p.pred_class] * 100).toFixed(1);
   const cmMath = p.confidence_math || {};
   document.getElementById('predBannerText').textContent = `${fmtAct(p.pred_label)} (${conf}% cal.)`;
-  document.getElementById('predBannerSub').textContent = `Vector #${d.idx} · Truth: ${fmtAct(d.true_label)} · Class ${p.pred_class}` + (Number.isFinite(cmMath.margin) ? ` · Margin Δz=${cmMath.margin}` : '');
+  document.getElementById('predBannerSub').textContent = `Vector #${d.idx} · ${p.mode_bits}-bit W${p.mode_bits}A${p.mode_bits} · Truth: ${fmtAct(d.true_label)} · Class ${p.pred_class}` + (Number.isFinite(cmMath.margin) ? ` · Margin Δz=${cmMath.margin}` : '');
 
   const u8 = r8 && r8.pl_us !== "pending" ? r8.pl_us : cm.u8;
   const c8 = r8 && r8.cycles !== "pending" ? r8.cycles : cm.c8;
@@ -2050,7 +2114,7 @@ function renderInference(d, src = 'Cloud') {
     maxLogit: Math.max(...(p.logits || [0])),
     bRegs,
   });
-  renderClassBarsAndMath(p.pred_class, p.logits, p.softmax, p.confidence_math);
+  renderClassBarsAndMath(p.pred_class, p.logits, p.softmax, p.confidence_math, p.mode_bits);
 
   const hm = p.mode_bits === 8 ? 255 : 15;
   document.getElementById('h1Heatmap').innerHTML = (p.h1 || []).map((v, j) => {
@@ -2103,7 +2167,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function renderTrace() {
   if (!LAST_INFER || !LAST_INFER.results) return;
-  const r = LAST_INFER.results[document.getElementById('traceMode').value] || LAST_INFER.results['8b'] || LAST_INFER.results['4b'];
+  const tmEl = document.getElementById('traceMode');
+  let r = LAST_INFER.results[tmEl.value];
+  if (!r) {
+    const preferKey = SW0_MODE === '4b' ? '4b' : '8b';
+    r = LAST_INFER.results[preferKey] || LAST_INFER.results['4b'] || LAST_INFER.results['8b'];
+    if (r && tmEl) tmEl.value = r.mode;
+  }
   if (!r || !r.trace) return;
   const tr = r.trace, ok = (tr.acc_after - tr.acc_before) === tr.exact_product;
   document.getElementById('traceSummary').textContent =
@@ -2308,23 +2378,28 @@ async function syncUiFromBoardEvent(obj) {
     BOARD_HW_SWITCHES.valid = true;
     BOARD_HW_SWITCHES.sw_hi = Math.floor((Number(obj.idx) % 300) / 2) & 0x7F;
   }
-  if (cmd === 'SW0' && typeof obj.mode === 'number') {
+  if ((cmd === 'SW0' || cmd === 'GPIO_SW') && typeof obj.mode === 'number') {
     BOARD_HW_SWITCHES.valid = true;
     BOARD_HW_SWITCHES.sw0 = obj.mode ? 1 : 0;
   }
 
   if (_boardSyncBusy) return;
-  const boardInitiated = ['SW0', 'GPIO_SW', 'BTNL', 'BTNU', 'BTND'].includes(cmd);
-  if (typeof obj.sw0 === 'number' && ['status', 'set_mode', 'regs', 'ping'].includes(cmdLow)) {
-    SW0_MODE = obj.sw0 ? '8b' : '4b';
-    document.getElementById('sw0ModeSel').value = SW0_MODE;
+  const boardInitiated = ['SW0', 'GPIO_SW', 'BTNL', 'BTNU', 'BTND', 'BOTH'].includes(cmd);
+  if (['status', 'set_mode', 'regs', 'ping'].includes(cmdLow)) {
+    const effModeBit = cmdLow === 'set_mode' && (obj.mode === 0 || obj.mode === 1)
+      ? obj.mode
+      : (typeof obj.sw0 === 'number' ? obj.sw0 : null);
+    if (effModeBit === 0 || effModeBit === 1) {
+      SW0_MODE = effModeBit ? '8b' : '4b';
+      document.getElementById('sw0ModeSel').value = SW0_MODE;
+    }
     const targetIdx = (typeof obj.sw_hi === 'number') ? Math.min(2946, obj.sw_hi * 2) : Number(document.getElementById('sampleIdx').value || 0);
     document.getElementById('sampleIdx').value = String(targetIdx);
     renderDipSwitches(targetIdx, SW0_MODE);
     if (cmdLow === 'status' && typeof obj.sw_hi === 'number' && (!LAST_INFER || LAST_INFER.idx !== targetIdx)) {
       _boardSyncBusy = true;
       try {
-        await runInfer(true);
+        await runInfer({ skipUartTx: true, boardObj: obj });
       } finally {
         _boardSyncBusy = false;
       }
@@ -2346,7 +2421,7 @@ async function syncUiFromBoardEvent(obj) {
   document.getElementById('sw0ModeSel').value = SW0_MODE;
   _boardSyncBusy = true;
   try {
-    await runInfer(true);
+    await runInfer({ skipUartTx: true, boardObj: obj });
   } finally {
     _boardSyncBusy = false;
   }
@@ -2361,7 +2436,9 @@ function applyBoardTelemetry(obj) {
 
   // Handle nested BOTH payload emitted by sw/main.c (`m8` and `m4` objects)
   if ((obj.m8 && typeof obj.m8 === 'object') || (obj.m4 && typeof obj.m4 === 'object')) {
-    const primary = (SW0_MODE === '4b' && obj.m4) ? obj.m4 : (obj.m8 || obj.m4);
+    const prefer4b = SW0_MODE === '4b' || (typeof obj.sw0 === 'number' && obj.sw0 === 0) || (SW0_MODE === 'both' && BOARD_HW_SWITCHES.valid && BOARD_HW_SWITCHES.sw0 === 0);
+    const primary = (prefer4b && obj.m4) ? obj.m4 : (obj.m8 || obj.m4);
+    const activeBits = (primary === obj.m4 && obj.m4) ? 4 : 8;
     const plUs = 'pl_us_x10' in primary ? Number(primary.pl_us_x10) / 10.0 : ('pl_us' in primary ? Number(primary.pl_us) : NaN);
     const armUs = 'arm_us_x10' in primary ? Number(primary.arm_us_x10) / 10.0 : ('arm_us' in primary ? Number(primary.arm_us) : NaN);
     const spd = Number.isFinite(plUs) && plUs > 0 && Number.isFinite(armUs) ? armUs / plUs : (Number(primary.spd_x10 || 0) / 10.0);
@@ -2375,7 +2452,7 @@ function applyBoardTelemetry(obj) {
     document.getElementById('wsMatchInfo').textContent = predTxt;
     const pCls = Number(primary?.pred);
     if (Number.isFinite(pCls) && typeof setHoloBoardLive === 'function') {
-      setHoloBoardLive(pCls, primary?.cyc ?? '-', (SW0_MODE === '4b') ? 4 : 8, obj.parity !== false, obj);
+      setHoloBoardLive(pCls, primary?.cyc ?? '-', activeBits, obj.parity !== false, obj);
     }
     return;
   }
@@ -2637,8 +2714,8 @@ async function useBundledSampleImu() {
     }).then(r=>r.json());
     if (d.rows && d.rows[0]) {
       document.getElementById('imuStatusBadge').textContent =
-        `Sample IMU #${s.test_idx} (${fmtAct(s.true_label)}): 8b=${fmtAct(d.rows[0].pred8_label)}, 4b=${fmtAct(d.rows[0].pred4_label)}`;
-      if (d.first_x8) await loadCustomVectorIntoTwin(d.first_x8, s.true_class, 'Sample IMU (SW Demo)');
+        `Sample IMU #${s.test_idx} (${fmtAct(s.true_label)}): 8b=${fmtAct(d.rows[0].pred8_label)} | 4b=${fmtAct(d.rows[0].pred4_label)}`;
+      if (d.first_x8) await loadCustomVectorIntoTwin(d.first_x8, s.true_class, 'Sample IMU (SW Demo)', d.first_x4 || null);
     }
   };
   await playOne();
@@ -2715,10 +2792,19 @@ async function toggleLiveHandSensor() {
   imuTimer = setInterval(async () => {
     if (!imuActive || imuBuffer.length < 24) return;
     const win = imuBuffer.slice(-128);
+    let maxMag = 0;
+    for (const row of win) {
+      for (let k = 0; k < 6; k++) maxMag = Math.max(maxMag, Math.abs(Number(row[k]) || 0));
+    }
+    if (maxMag < 1e-4) {
+      document.getElementById('imuStatusBadge').textContent = 'Motion readings are all zero — allow browser motion sensors or move device.';
+      return;
+    }
     const d = await fetch('/api/import_eval', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ rows_raw_imu:[win] }) }).then(r=>r.json());
     if (d.rows && d.rows[0]) {
-      document.getElementById('imuStatusBadge').textContent = `Software IMU Demo: ${fmtAct(d.rows[0].pred8_label)} (${win.length} frames)`;
-      if (d.first_x8) await loadCustomVectorIntoTwin(d.first_x8, d.rows[0].pred8, 'Hand IMU (SW Demo)');
+      const activePred = SW0_MODE === '4b' ? d.rows[0].pred4 : d.rows[0].pred8;
+      document.getElementById('imuStatusBadge').textContent = `Software IMU Demo: 8b=${fmtAct(d.rows[0].pred8_label)} | 4b=${fmtAct(d.rows[0].pred4_label)} (${win.length} frames)`;
+      if (d.first_x8) await loadCustomVectorIntoTwin(d.first_x8, activePred, 'Hand IMU (SW Demo)', d.first_x4 || null);
     }
   }, 1300);
 }
@@ -2804,14 +2890,16 @@ async function inspectImportedRow(rowIdx) {
   const body = rowsRawImu ? { rows_raw_imu:[rowsRawImu[rowIdx]], labels: normLbl?[normLbl[rowIdx]]:null }
                           : { rows_float:[rowsFloat[rowIdx]], labels: normLbl?[normLbl[rowIdx]]:null };
   const d = await fetch('/api/import_eval', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) }).then(r=>r.json());
-  if (d.first_x8) { showTab('live'); await loadCustomVectorIntoTwin(d.first_x8, normLbl ? normLbl[rowIdx] : 0, 'Imported'); }
+  if (d.first_x8) { showTab('live'); await loadCustomVectorIntoTwin(d.first_x8, normLbl ? normLbl[rowIdx] : 0, 'Imported', d.first_x4 || null); }
 }
 
-async function loadCustomVectorIntoTwin(x8Vec, trueClass = 0, src = 'Custom') {
+async function loadCustomVectorIntoTwin(x8Vec, trueClass = 0, src = 'Custom', x4Vec = null) {
   const tf = Number(document.getElementById('traceFeat').value||0), tn = Number(document.getElementById('traceNeuron').value||0);
+  const payload = { idx:0, mode:SW0_MODE, custom_x8:x8Vec, true_class:trueClass, trace_feature:tf, trace_neuron:tn };
+  if (Array.isArray(x4Vec) && x4Vec.length === 561) payload.custom_x4 = x4Vec;
   const d = await fetch('/api/infer', {
     method:'POST', headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({ idx:0, mode:SW0_MODE, custom_x8:x8Vec, true_class:trueClass, trace_feature:tf, trace_neuron:tn })
+    body:JSON.stringify(payload)
   }).then(r=>r.json());
   LAST_INFER = d;
   // Intentionally NEVER forward live software-side browser IMU into physical ZedBoard board path
@@ -2870,7 +2958,7 @@ function renderMetricsDrivenChrome(m) {
 
   const iv = m?.imu_validation;
   document.getElementById('imuValErrorBadge').textContent = (iv && iv.max_abs_error !== undefined)
-    ? ` | Validated vs UCI HAR X_test (N=${iv.n_samples}): max_err=${iv.max_abs_error}, RMSE=${iv.rmse}, r=${iv.mean_pearson_r}, W8A8=${iv.w8a8_acc_pct}%`
+    ? ` | Validated vs UCI HAR X_test (N=${iv.n_samples}): max_err=${iv.max_abs_error}, RMSE=${iv.rmse}, r=${iv.mean_pearson_r}, W8A8=${iv.w8a8_acc_pct}%, W4A4=${iv.w4a4_acc_pct ?? 'pending'}%`
     : ' | Feature error check pending';
 
   const hil = m?.hil || {};
@@ -3157,7 +3245,8 @@ function renderConfidenceMath(p) {
   if (!cm) return;
   const rawPct = Number(cm.raw_top_pct).toFixed(1);
   const calPct = Number(cm.cal_top_pct).toFixed(1);
-  document.getElementById('confCapMeta').textContent = `Calibrated Cap ≤ ${cm.theoretical_cap_pct}% · FC2 → ArgMax`;
+  const mTag = p.mode_bits ? `Active: ${p.mode_bits}-bit (${p.mode_bits === 4 ? 'W4A4 [-8,+7]' : 'W8A8 [-128,+127]'}) · ` : '';
+  document.getElementById('confCapMeta').textContent = `${mTag}Calibrated Cap ≤ ${cm.theoretical_cap_pct}% · FC2 → ArgMax`;
   document.getElementById('confDeltaPill').textContent = `Uncalibrated T=1: ${rawPct}% → Calibrated: ${calPct}%`;
   document.getElementById('cmMarginVal').textContent = `${cm.z_top1} − (${cm.z_top2}) = ${cm.margin}`;
   document.getElementById('cmTauEpsVal').textContent = `τ=${cm.tau} · ε=${(cm.eps * 100).toFixed(2)}%`;
@@ -3285,7 +3374,7 @@ function setHoloBoardLive(clsIdx, cycles, modeBits, parityOk, rawObj = null) {
     });
     if (Array.isArray(rawObj.logits) && rawObj.logits.length === 6) {
       const cal = computeClientCalibrated(rawObj.logits, modeBits);
-      renderClassBarsAndMath(c, rawObj.logits, cal.softmax, cal.confidence_math);
+      renderClassBarsAndMath(c, rawObj.logits, cal.softmax, cal.confidence_math, modeBits);
       const calPct = Number(cal.confidence_math.cal_top_pct).toFixed(1);
       HOLO_STATE.conf = calPct;
       if (bTxt) bTxt.textContent = `${actNice} (${calPct}% cal.)`;

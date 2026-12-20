@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20 09:31:17",
+  "generated_at": "2026-12-20 10:05:15",
   "project": {
     "title": "PS 4: MAC-Free Bit-Serial Neural Computation Engine",
     "board": "Digilent ZedBoard (XC7Z020-CLG484-1)",
@@ -30,8 +30,8 @@
     "sims": {
       "exists": true,
       "file": "reports/sim_results.json",
-      "mtime": "2026-12-20 09:28",
-      "tag": "measured on 2026-12-20 09:28 from reports/sim_results.json"
+      "mtime": "2026-12-20 09:33",
+      "tag": "measured on 2026-12-20 09:33 from reports/sim_results.json"
     },
     "timesim_log": {
       "exists": true,
@@ -54,26 +54,26 @@
     "hil": {
       "exists": true,
       "file": "reports/benchmarks_n300.json",
-      "mtime": "2026-12-20 09:12",
-      "tag": "measured on 2026-12-20 09:12 from reports/benchmarks_n300.json"
+      "mtime": "2026-12-20 09:33",
+      "tag": "measured on 2026-12-20 09:33 from reports/benchmarks_n300.json"
     },
     "hil_50_historical": {
       "exists": true,
       "file": "reports/hil.json",
-      "mtime": "2026-12-20 09:12",
-      "tag": "measured on 2026-12-20 09:12 from reports/hil.json"
+      "mtime": "2026-12-20 09:33",
+      "tag": "measured on 2026-12-20 09:33 from reports/hil.json"
     },
     "imu_validation": {
       "exists": true,
       "file": "reports/imu_validation.json",
-      "mtime": "2026-12-19 21:56",
-      "tag": "measured on 2026-12-19 21:56 from reports/imu_validation.json"
+      "mtime": "2026-12-20 09:59",
+      "tag": "measured on 2026-12-20 09:59 from reports/imu_validation.json"
     },
     "glossary": {
       "exists": true,
       "file": "archive/docs_legacy/01_GLOSSARY_FULL_FORMS.md",
-      "mtime": "2026-12-19 18:59",
-      "tag": "measured on 2026-12-19 18:59 from archive/docs_legacy/01_GLOSSARY_FULL_FORMS.md"
+      "mtime": "2026-12-20 09:33",
+      "tag": "measured on 2026-12-20 09:33 from archive/docs_legacy/01_GLOSSARY_FULL_FORMS.md"
     }
   },
   "cycles": {
@@ -539,7 +539,7 @@
     "mismatches": 0,
     "verified_vectors": 5894,
     "badge_text": "HW == SW Bit-Exact (0 Mismatch across 2,947x2 RTL vectors)",
-    "tag": "measured on 2026-12-20 09:28 from reports/sim_results.json"
+    "tag": "measured on 2026-12-20 09:33 from reports/sim_results.json"
   },
   "hil": {
     "available": true,
@@ -569,7 +569,7 @@
     "subset_acc_4b_pct": 97.67,
     "subset_note": "Golden-reference accuracy on the first 300 vectors (subset); headline full-test accuracy is N=2,947 (94.88% / 95.22%)",
     "sw0_toggle_check": "evidence: docs/board_evidence/demo_sw0_live_toggle.mp4, docs/board_evidence/08_uart_sw0_4b_vs_8b_toggle.png (manual SW0 flip verified; automated --sw0-check flag pending)",
-    "tag": "measured on 2026-12-20 09:12 from reports/benchmarks_n300.json"
+    "tag": "measured on 2026-12-20 09:33 from reports/benchmarks_n300.json"
   },
   "hil_50_historical": {
     "file": "reports/hil.json",
@@ -582,132 +582,132 @@
     "source": "judge_rag/lib/ps4_engine.mjs :: extractRaw6ImuTo561Float (6-axis software-side demo input)",
     "reference": "golden/data/UCI HAR Dataset/test/X_test.txt",
     "n_samples": 12,
-    "max_abs_error": 1.44112,
-    "mean_abs_error": 0.0727,
-    "rmse": 0.1417,
-    "mean_pearson_r": 0.9609,
-    "w8a8_acc_pct": 83.33,
-    "w8a8_correct": 10,
+    "max_abs_error": 1.8121,
+    "mean_abs_error": 0.05335,
+    "rmse": 0.11731,
+    "mean_pearson_r": 0.9732,
+    "w8a8_acc_pct": 91.67,
+    "w8a8_correct": 11,
     "w4a4_acc_pct": 83.33,
     "w4a4_correct": 10,
     "per_sample": [
       {
         "test_idx": 79,
         "true_class": 0,
-        "max_abs_err": 0.59863,
-        "mean_abs_err": 0.05145,
-        "rmse": 0.09413,
-        "pearson_r": 0.9805,
+        "max_abs_err": 0.55712,
+        "mean_abs_err": 0.03748,
+        "rmse": 0.07677,
+        "pearson_r": 0.987,
         "pred8": 0,
         "pred4": 0
       },
       {
         "test_idx": 80,
         "true_class": 0,
-        "max_abs_err": 0.62233,
-        "mean_abs_err": 0.06341,
-        "rmse": 0.10983,
-        "pearson_r": 0.9731,
+        "max_abs_err": 0.47218,
+        "mean_abs_err": 0.04657,
+        "rmse": 0.09234,
+        "pearson_r": 0.981,
         "pred8": 0,
         "pred4": 0
       },
       {
         "test_idx": 133,
         "true_class": 1,
-        "max_abs_err": 0.71262,
-        "mean_abs_err": 0.079,
-        "rmse": 0.12548,
-        "pearson_r": 0.9659,
+        "max_abs_err": 0.90998,
+        "mean_abs_err": 0.05533,
+        "rmse": 0.10542,
+        "pearson_r": 0.9751,
         "pred8": 1,
         "pred4": 1
       },
       {
         "test_idx": 134,
         "true_class": 1,
-        "max_abs_err": 0.65117,
-        "mean_abs_err": 0.073,
-        "rmse": 0.1198,
-        "pearson_r": 0.9679,
+        "max_abs_err": 0.72434,
+        "mean_abs_err": 0.05902,
+        "rmse": 0.10551,
+        "pearson_r": 0.975,
         "pred8": 1,
         "pred4": 1
       },
       {
         "test_idx": 109,
         "true_class": 2,
-        "max_abs_err": 0.94063,
-        "mean_abs_err": 0.07578,
-        "rmse": 0.13521,
-        "pearson_r": 0.9578,
+        "max_abs_err": 1.04195,
+        "mean_abs_err": 0.0528,
+        "rmse": 0.11269,
+        "pearson_r": 0.9711,
         "pred8": 2,
         "pred4": 2
       },
       {
         "test_idx": 110,
         "true_class": 2,
-        "max_abs_err": 1.41732,
-        "mean_abs_err": 0.07656,
-        "rmse": 0.1479,
-        "pearson_r": 0.9518,
+        "max_abs_err": 1.01856,
+        "mean_abs_err": 0.05384,
+        "rmse": 0.11756,
+        "pearson_r": 0.9698,
         "pred8": 2,
         "pred4": 2
       },
       {
         "test_idx": 31,
         "true_class": 3,
-        "max_abs_err": 0.79207,
-        "mean_abs_err": 0.08102,
-        "rmse": 0.16537,
-        "pearson_r": 0.9527,
+        "max_abs_err": 1.11548,
+        "mean_abs_err": 0.06253,
+        "rmse": 0.14794,
+        "pearson_r": 0.9621,
         "pred8": 4,
         "pred4": 4
       },
       {
         "test_idx": 32,
         "true_class": 3,
-        "max_abs_err": 0.85626,
-        "mean_abs_err": 0.05998,
-        "rmse": 0.14263,
-        "pearson_r": 0.965,
-        "pred8": 4,
+        "max_abs_err": 0.72505,
+        "mean_abs_err": 0.04152,
+        "rmse": 0.113,
+        "pearson_r": 0.9782,
+        "pred8": 3,
         "pred4": 4
       },
       {
         "test_idx": 0,
         "true_class": 4,
-        "max_abs_err": 1.44112,
-        "mean_abs_err": 0.08943,
-        "rmse": 0.17608,
-        "pearson_r": 0.9441,
+        "max_abs_err": 1.8121,
+        "mean_abs_err": 0.06779,
+        "rmse": 0.16081,
+        "pearson_r": 0.9533,
         "pred8": 4,
         "pred4": 4
       },
       {
         "test_idx": 1,
         "true_class": 4,
-        "max_abs_err": 1.281,
-        "mean_abs_err": 0.07508,
-        "rmse": 0.16443,
-        "pearson_r": 0.9522,
+        "max_abs_err": 1.01146,
+        "mean_abs_err": 0.05853,
+        "rmse": 0.13299,
+        "pearson_r": 0.9691,
         "pred8": 4,
         "pred4": 4
       },
       {
         "test_idx": 55,
         "true_class": 5,
-        "max_abs_err": 0.92755,
-        "mean_abs_err": 0.0821,
-        "rmse": 0.15972,
-        "pearson_r": 0.953,
+        "max_abs_err": 0.57559,
+        "mean_abs_err": 0.05779,
+        "rmse": 0.11569,
+        "pearson_r": 0.9756,
         "pred8": 5,
         "pred4": 5
       },
       {
         "test_idx": 56,
         "true_class": 5,
-        "max_abs_err": 0.73054,
-        "mean_abs_err": 0.06562,
-        "rmse": 0.13614,
-        "pearson_r": 0.9669,
+        "max_abs_err": 0.66205,
+        "mean_abs_err": 0.04705,
+        "rmse": 0.10188,
+        "pearson_r": 0.9815,
         "pred8": 5,
         "pred4": 5
       }
