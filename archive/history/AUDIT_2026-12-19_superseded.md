@@ -1,3 +1,5 @@
+HISTORICAL: superseded; all items below were resolved. See reports/FINAL_REPORT.md.
+
 # Phase A Adversarial Audit & Cycle-Count Reconciliation
 
 **Audit Date:** 2026-12-19 15:38 IST (`git HEAD`: `0be289c`)  
