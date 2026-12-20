@@ -89,11 +89,11 @@
 
   .seg-nav {
     display: flex;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 2px;
-    gap: 2px;
+    background: rgba(16,19,25,0.9);
+    border: 1px solid var(--border-hi);
+    border-radius: 7px;
+    padding: 3px;
+    gap: 3px;
     white-space: nowrap;
   }
   .tab {
@@ -103,14 +103,24 @@
     font-family: var(--font-sans);
     font-size: 11.5px;
     font-weight: 500;
-    padding: 5px 9px;
-    border-radius: 4px;
+    padding: 5px 10px;
+    border-radius: 5px;
     cursor: pointer;
-    transition: background .12s, color .12s;
+    position: relative;
+    transition: background .14s, color .14s;
   }
-  .tab:hover { color: var(--text); }
-  .tab.active { background: #262930; color: var(--text); font-weight: 600; }
+  .tab:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  .tab.active {
+    background: linear-gradient(180deg, #272c36, #1d2129);
+    color: #fff;
+    font-weight: 600;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -2px 0 var(--emerald);
+  }
 
+  @keyframes ps4Pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.65); }
+    50% { box-shadow: 0 0 0 5px rgba(16,185,129,0); }
+  }
   .conn-strip { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
   .conn-strip button { white-space: nowrap; }
   .status-badge {
@@ -121,12 +131,12 @@
     font-size: 11px;
     color: var(--text-2);
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-hi);
     padding: 5px 10px;
-    border-radius: 5px;
+    border-radius: 6px;
   }
   .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
-  .dot.live { background: var(--emerald); box-shadow: 0 0 8px rgba(16,185,129,0.55); }
+  .dot.live { background: var(--emerald); animation: ps4Pulse 1.8s infinite; }
 
   /* Secondary Sub-Control Strip */
   .dock {
@@ -181,9 +191,10 @@
   .chip { padding: 4px 8px; font-size: 11px; background: var(--well); color: var(--text-2); }
   .chip:hover { color: var(--text); border-color: var(--border-hi); }
 
-  .shell { max-width: 1440px; margin: 0 auto; padding: 16px 22px 44px; }
+  @keyframes fadeTab { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+  .shell { max-width: 1440px; margin: 0 auto; padding: 16px 22px 48px; }
   .pane { display: none; }
-  .pane.active { display: block; }
+  .pane.active { display: block; animation: fadeTab .16s ease-out; }
 
   .split-main { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; align-items: start; }
   .split-main > *, .grid2 > *, .grid4 > * { min-width: 0; }
@@ -192,10 +203,77 @@
   @media(max-width: 1080px) { .split-main, .grid2, .grid4 { grid-template-columns: 1fr; } }
 
   .panel {
-    background: var(--surface);
+    background: linear-gradient(180deg, rgba(19,23,31,0.97) 0%, rgba(12,15,21,0.98) 100%);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 15px 17px;
+    margin-bottom: 14px;
+    min-width: 0;
+    max-width: 100%;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 8px 24px rgba(0,0,0,0.32);
+  }
+  .hero-panel {
+    background:
+      radial-gradient(circle at 12% 0%, rgba(16,185,129,0.08), transparent 46%),
+      radial-gradient(circle at 90% 4%, rgba(34,211,238,0.06), transparent 40%),
+      linear-gradient(180deg, rgba(19,23,31,0.98) 0%, rgba(11,14,19,0.99) 100%);
+  }
+
+  /* Executive Workbench KPI Ribbon */
+  .kpi-ribbon {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .kpi-pill-card {
+    background: linear-gradient(180deg, rgba(17,21,29,0.95), rgba(9,12,17,0.98));
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--border-hi);
+    border-radius: 7px;
+    padding: 9px 12px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.03), 0 4px 14px rgba(0,0,0,0.24);
+    transition: border-color .15s, transform .12s;
+  }
+  .kpi-pill-card:hover { transform: translateY(-1px); border-color: var(--border-hi); }
+  .kpi-pill-card.em { border-top-color: var(--emerald); }
+  .kpi-pill-card.cy { border-top-color: var(--cyan); }
+  .kpi-pill-card.am { border-top-color: var(--amber); }
+  .kpi-pill-k { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
+  .kpi-pill-v { font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: var(--text); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi-pill-s { font-family: var(--font-mono); font-size: 10px; color: var(--text-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media(max-width: 1080px) { .kpi-ribbon { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* Dual Precision Latency Visual Meter */
+  .lat-meter {
+    background: rgba(6,8,12,0.85);
     border: 1px solid var(--border);
     border-radius: 6px;
-    padding: 15px 16px;
+    padding: 8px 11px;
+    margin-bottom: 12px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px 14px;
+    align-items: center;
+  }
+  .lat-bars { display: flex; flex-direction: column; gap: 5px; }
+  .lat-row { display: grid; grid-template-columns: 74px 1fr 94px; gap: 8px; align-items: center; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-2); }
+  .lat-track { height: 7px; background: #0e1218; border: 1px solid #1e2430; border-radius: 4px; overflow: hidden; }
+  .lat-fill8 { height: 100%; width: 100%; background: linear-gradient(90deg, #3b82f6, #60a5fa); border-radius: 4px; }
+  .lat-fill4 { height: 100%; width: 51.7%; background: linear-gradient(90deg, #10b981, #22d3ee); border-radius: 4px; transition: width .22s ease-out; }
+  .lat-save-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: #6ee7b7;
+    background: rgba(16,185,129,0.10);
+    border: 1px solid rgba(16,185,129,0.38);
+    border-radius: 5px;
+    padding: 6px 10px;
+    text-align: center;
+    line-height: 1.3;
+  }
+  @media(max-width: 720px) { .lat-meter { grid-template-columns: 1fr; } .lat-row { grid-template-columns: 62px 1fr 82px; font-size: 10px; } }
     margin-bottom: 14px;
     min-width: 0;
     max-width: 100%;
@@ -310,67 +388,97 @@
 
   /* Physical ZedBoard Chassis Deck */
   .pcb-deck {
-    background: #101215;
-    border: 1px solid #2b2f38;
-    border-top: 2px solid #b45309;
+    background:
+      radial-gradient(circle at 95% 4%, rgba(34,211,238,0.06), transparent 36%),
+      linear-gradient(180deg, #11151b 0%, #0b0e13 100%);
+    border: 1px solid #2b3240;
+    border-top: 2px solid #d97706;
   }
+  .zed-board-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-2);
+  }
+  .zed-mini-led {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--well);
+    border: 1px solid var(--border);
+  }
+  .zed-mini-led i {
+    width: 7px; height: 7px; border-radius: 50%; display: inline-block;
+  }
+  .zed-mini-led.pwr i { background: #10b981; box-shadow: 0 0 7px #10b981; }
+  .zed-mini-led.done i { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
   .led-rail {
     display: grid;
     grid-template-columns: repeat(8, 1fr);
     gap: 4px;
-    background: var(--well);
-    border: 1px solid var(--border);
-    border-radius: 5px;
+    background: #06080c;
+    border: 1px solid #242a35;
+    border-radius: 6px;
     padding: 10px 8px;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.5);
   }
   .led-slot { text-align: center; }
   .led-dome {
-    width: 11px; height: 11px; border-radius: 50%; margin: 0 auto 6px;
-    background: #1c1f24; border: 1px solid #30343d;
-    transition: all .12s;
+    width: 12px; height: 12px; border-radius: 50%; margin: 0 auto 6px;
+    background: #1a1e24; border: 1px solid #303642;
+    transition: all .14s;
   }
-  .led-dome.em { background: radial-gradient(circle at 35% 35%, #6ee7b7, #10b981 65%, #065f46); border-color: #34d399; box-shadow: 0 0 10px rgba(16,185,129,0.75); }
-  .led-dome.am { background: radial-gradient(circle at 35% 35%, #fde68a, #f59e0b 65%, #92400e); border-color: #fbbf24; box-shadow: 0 0 10px rgba(245,158,11,0.7); }
-  .led-txt { font-family: var(--font-mono); font-size: 10px; color: var(--text); font-weight: 500; }
+  .led-dome.em { background: radial-gradient(circle at 35% 35%, #a7f3d0, #10b981 65%, #065f46); border-color: #34d399; box-shadow: 0 0 11px rgba(16,185,129,0.8); }
+  .led-dome.am { background: radial-gradient(circle at 35% 35%, #fde68a, #f59e0b 65%, #92400e); border-color: #fbbf24; box-shadow: 0 0 11px rgba(245,158,11,0.75); }
+  .led-txt { font-family: var(--font-mono); font-size: 10px; color: var(--text); font-weight: 600; }
   .led-fn { font-family: var(--font-mono); font-size: 9px; color: var(--muted); margin-top: 1px; }
 
   .dip-housing {
     display: grid;
     grid-template-columns: repeat(8, 1fr);
     gap: 5px;
-    background: #1f1215;
-    border: 1px solid #452328;
-    border-radius: 5px;
-    padding: 8px 8px;
+    background: linear-gradient(180deg, #2b1318, #1c0d11);
+    border: 1px solid #632832;
+    border-radius: 6px;
+    padding: 9px 8px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.45);
   }
   .dip-unit { text-align: center; cursor: pointer; user-select: none; }
   .dip-slot {
-    width: 18px; height: 28px; margin: 0 auto 4px;
-    background: #090a0c; border: 1px solid #383c46; border-radius: 2px;
+    width: 18px; height: 29px; margin: 0 auto 4px;
+    background: #08090c; border: 1px solid #414653; border-radius: 3px;
     position: relative;
   }
   .dip-slider {
     position: absolute; left: 2px; right: 2px; height: 11px;
-    background: #d4d4d8; border-radius: 1px; top: 13px; transition: top .1s;
+    background: linear-gradient(180deg, #f4f4f5, #a1a1aa); border-radius: 1.5px; top: 14px; transition: top .1s;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.6);
   }
-  .dip-unit.up .dip-slider { top: 2px; background: var(--emerald); }
-  .dip-id { font-family: var(--font-mono); font-size: 10px; color: #e4e4e7; }
+  .dip-unit.up .dip-slider { top: 2px; background: linear-gradient(180deg, #6ee7b7, #10b981); box-shadow: 0 0 6px rgba(16,185,129,0.55); }
+  .dip-id { font-family: var(--font-mono); font-size: 10px; color: #f4f4f5; }
 
   .btn-deck {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin-top: 8px;
+    margin-top: 9px;
   }
   .hw-key {
     font-family: var(--font-mono);
     font-size: 11px;
     padding: 6px 10px;
-    background: #1b1e24;
-    border: 1px solid #323741;
-    border-bottom: 2px solid #090a0c;
+    background: linear-gradient(180deg, #242933, #171a21);
+    border: 1px solid #383e4b;
+    border-bottom: 3px solid #090b0e;
+    border-radius: 5px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
   }
-  .hw-key:active { transform: translateY(1px); }
+  .hw-key:hover { border-color: #4f586a; background: linear-gradient(180deg, #2b313d, #1c2028); }
+  .hw-key:active { transform: translateY(1px); border-bottom-width: 2px; }
 
   /* Bit-Plane Strip inside Module 2 */
   .plane-strip {
@@ -393,6 +501,7 @@
 
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
   th, td { border-bottom: 1px solid #1d2027; padding: 6px 8px; text-align: left; }
+  tbody tr:hover td { background: rgba(255,255,255,0.025); }
   th { color: var(--muted); font-weight: 500; font-size: 11px; }
   td.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
   td.code { font-family: var(--font-mono); font-size: 11px; color: var(--text-2); }
@@ -480,14 +589,61 @@
     margin-top: 10px;
   }
   .proof-card {
+    position: relative;
     background: var(--well);
     border: 1px solid var(--border);
     border-radius: 6px;
     overflow: hidden;
     cursor: zoom-in;
-    transition: border-color .15s, transform .12s;
+    transition: border-color .15s, transform .12s, box-shadow .15s;
   }
-  .proof-card:hover { border-color: rgba(16,185,129,0.6); transform: translateY(-1px); }
+  .proof-card:hover {
+    border-color: rgba(16,185,129,0.65);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+  }
+  .proof-card::after {
+    content: "Zoom";
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: #ecfdf5;
+    background: rgba(6,8,12,0.82);
+    border: 1px solid rgba(16,185,129,0.45);
+    padding: 2px 6px;
+    border-radius: 4px;
+    opacity: 0;
+    transition: opacity .15s;
+  }
+  .proof-card:hover::after { opacity: 1; }
+  .hw-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+    padding: 9px 11px;
+    background: rgba(10,13,18,0.9);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    align-items: center;
+  }
+  .hw-filter-btn {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 9px;
+    background: var(--well);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    border-radius: 5px;
+  }
+  .hw-filter-btn.active {
+    background: rgba(16,185,129,0.14);
+    border-color: rgba(16,185,129,0.55);
+    color: #6ee7b7;
+    font-weight: 600;
+  }
   .proof-card img { width: 100%; height: 175px; object-fit: cover; object-position: top left; display: block; background: #040608; }
   .proof-cap { padding: 8px 10px; border-top: 1px solid var(--border); }
   .proof-cap strong { display: block; font-size: 11.5px; color: var(--text); font-weight: 600; margin-bottom: 2px; }
@@ -537,13 +693,14 @@
   a.dl { color: var(--text-2); text-decoration: none; border-bottom: 1px dotted var(--muted); font-family: var(--font-mono); font-size: 11px; }
   a.dl:hover { color: var(--text); }
 
-  /* Active Activity Chip & Top Bar Polish */
+  /* Top Bar Polish */
   .topbar {
-    background: rgba(6, 8, 11, 0.92);
-    backdrop-filter: blur(10px);
+    background: rgba(6, 8, 11, 0.94);
+    backdrop-filter: blur(12px);
     position: sticky;
     top: 0;
     z-index: 40;
+    border-top: 2px solid var(--emerald);
   }
   .dock {
     background: rgba(11, 14, 19, 0.94);
@@ -912,6 +1069,14 @@
 <div class="shell">
   <!-- TAB 1: WORKBENCH -->
   <div id="tab-live" class="pane active">
+    <div id="wbKpiRibbon" class="kpi-ribbon">
+      <div class="kpi-pill-card em"><div class="kpi-pill-k">Hardware Multipliers</div><div id="rkDsp" class="kpi-pill-v">pending</div><div id="rkDspSub" class="kpi-pill-s">Loading summary.json...</div></div>
+      <div class="kpi-pill-card cy"><div class="kpi-pill-k">100 MHz Closure</div><div id="rkWns" class="kpi-pill-v">pending</div><div id="rkWnsSub" class="kpi-pill-s">Timing check</div></div>
+      <div class="kpi-pill-card em"><div class="kpi-pill-k">4-Bit vs 8-Bit</div><div id="rkCycSpd" class="kpi-pill-v">pending</div><div id="rkCycSub" class="kpi-pill-s">Cycle reduction</div></div>
+      <div class="kpi-pill-card"><div class="kpi-pill-k">Golden == RTL Parity</div><div id="rkAcc" class="kpi-pill-v">pending</div><div id="rkAccSub" class="kpi-pill-s">N=2,947 test vectors</div></div>
+      <div class="kpi-pill-card am"><div class="kpi-pill-k">ZedBoard COM14 HIL</div><div id="rkArm" class="kpi-pill-v">pending</div><div id="rkArmSub" class="kpi-pill-s">PL vs ARM C (-O2)</div></div>
+    </div>
+
     <div id="imuLiveStrip" class="panel" style="display:none;border-color:rgba(245,158,11,0.45);">
       <div class="panel-hd">
         <span class="panel-title">Software-side demo input &middot; Browser IMU Capture (128&times;6 &rarr; 561)</span>
@@ -931,7 +1096,7 @@
     <div class="split-main">
       <!-- LEFT: SIGNAL ANALYZER & CLASSIFICATION -->
       <div>
-        <div class="panel">
+        <div class="panel hero-panel">
           <div class="panel-hd">
             <h2 class="panel-title">Inference &amp; Telemetry</h2>
             <span id="hwSwMatchBadge" class="panel-sub">Checking parity...</span>
@@ -956,6 +1121,14 @@
               </div>
               <div class="time-sub" style="margin-top:5px;">HW specs &amp; cycles: <span id="metricsProvTag" class="pill-tag">loading...</span></div>
             </div>
+          </div>
+
+          <div id="latCompareWrap" class="lat-meter">
+            <div class="lat-bars">
+              <div class="lat-row"><span>8-bit (SW0=1)</span><div class="lat-track"><div id="latFill8" class="lat-fill8"></div></div><span id="latTxt8" style="text-align:right;">19,106 cyc</span></div>
+              <div class="lat-row"><span>4-bit (SW0=0)</span><div class="lat-track"><div id="latFill4" class="lat-fill4"></div></div><span id="latTxt4" style="text-align:right;color:var(--emerald);">9,874 cyc</span></div>
+            </div>
+            <div id="latSaveBadge" class="lat-save-badge">1.935x Faster<br/><span style="font-size:9.5px;color:#a7f3d0;">48.3% fewer cyc</span></div>
           </div>
 
           <!-- LIVE PS 4 KINETIC ACTIVITY HOLOGRAM -->
@@ -1046,7 +1219,10 @@
         <div class="panel pcb-deck">
           <div class="panel-hd">
             <h2 class="panel-title">Digilent ZedBoard (XC7Z020 PL Deck)</h2>
-            <span class="panel-sub">AXIS 0x4040_0000 &middot; Regs 0x4000_0000</span>
+            <div class="zed-board-badges">
+              <span class="zed-mini-led pwr"><i></i>LD13 PWR</span>
+              <span class="zed-mini-led done"><i></i>LD12 DONE</span>
+            </div>
           </div>
 
           <div class="sec-hd" style="margin-top:0;"><span>On-Board LEDs LD[7:0]</span><span class="panel-sub">Bit-mapped status</span></div>
@@ -1273,7 +1449,18 @@
 
   <!-- TAB 3: HARDWARE ARCHITECTURE & CODE -->
   <div id="tab-hw" class="pane">
-    <div class="grid2">
+    <div class="hw-filter-bar">
+      <span class="lbl-inline" style="margin-right:4px;">Proof Filter:</span>
+      <button type="button" class="hw-filter-btn active" data-hwf="all" onclick="filterHwSections('all')">All Proof Sections</button>
+      <button type="button" class="hw-filter-btn" data-hwf="arch" onclick="filterHwSections('arch')">Architecture &amp; Waveforms</button>
+      <button type="button" class="hw-filter-btn" data-hwf="tests" onclick="filterHwSections('tests')">All Test Suites</button>
+      <button type="button" class="hw-filter-btn" data-hwf="pspl" onclick="filterHwSections('pspl')">PS &harr; PL &amp; Vitis</button>
+      <button type="button" class="hw-filter-btn" data-hwf="timing" onclick="filterHwSections('timing')">Timing &amp; 0-DSP48</button>
+      <button type="button" class="hw-filter-btn" data-hwf="board" onclick="filterHwSections('board')">Live ZedBoard</button>
+      <button type="button" class="hw-filter-btn" data-hwf="code" onclick="filterHwSections('code')">RTL &amp; C Code</button>
+    </div>
+
+    <div class="grid2" data-hwcat="arch">
       <div class="panel">
         <div class="panel-hd"><h2 class="panel-title">Zynq-7000 PS &harr; PL Block Diagram</h2></div>
         <img class="imgframe" src="/assets/block_diagram.png" alt="Architecture Block Diagram" />
@@ -1289,7 +1476,7 @@
       </div>
     </div>
 
-    <div class="grid2">
+    <div class="grid2" data-hwcat="timing">
       <div class="panel">
         <div class="panel-hd"><h2 class="panel-title">Vivado Post-Implementation &amp; Yosys</h2><span id="vivProvTag" class="pill-tag">pending</span></div>
         <table><thead><tr><th>Metric</th><th>Vivado Full SoC</th><th>Yosys Standalone Top</th></tr></thead><tbody id="vivadoUtilBody"></tbody></table>
@@ -1300,7 +1487,7 @@
       </div>
     </div>
 
-    <div class="panel">
+    <div class="panel" data-hwcat="tests">
       <div class="panel-hd">
         <h2 class="panel-title">All Test Cases Completion &amp; Simulation Verification</h2>
         <span id="simProvTag" class="pill-tag">pending</span>
@@ -1323,7 +1510,7 @@
       </div>
     </div>
 
-    <div class="panel">
+    <div class="panel" data-hwcat="pspl">
       <div class="panel-hd">
         <h2 class="panel-title">PS &harr; PL Connections, Block Design &amp; Vitis 2026.1 Workspace</h2>
         <span class="pill-tag">AXI4-Lite GP0 · AXI-DMA HP0 · AXI-GPIO · UART1</span>
@@ -1357,7 +1544,7 @@
       </div>
     </div>
 
-    <div class="panel">
+    <div class="panel" data-hwcat="timing">
       <div class="panel-hd">
         <h2 class="panel-title">100 MHz Timing Closure, 0-DSP48E1 &amp; Power Completion Proofs</h2>
         <span class="pill-tag">WNS +1.413 ns · TNS 0.000 ns · WHS +0.030 ns · 0/220 DSP48</span>
@@ -1390,7 +1577,7 @@
       </div>
     </div>
 
-    <div class="panel">
+    <div class="panel" data-hwcat="board">
       <div class="panel-hd">
         <h2 class="panel-title">Live ZedBoard Silicon Working Screenshots (Hardware in Operation)</h2>
         <span class="pill-tag">COM14 · Blue DONE + LD[7:0] · SW0 Live Toggle</span>
@@ -1423,7 +1610,7 @@
       </div>
     </div>
 
-    <div class="panel">
+    <div class="panel" data-hwcat="code">
       <div class="panel-hd">
         <h2 class="panel-title">Verilog RTL &amp; Bare-Metal Firmware Source</h2>
         <div class="grp">
@@ -1796,6 +1983,21 @@ function renderInference(d, src = 'Cloud') {
   document.getElementById('heroSub8').textContent = c8 === 'pending' ? '8b · pending' : `8b · ${Number(c8).toLocaleString()} cyc`;
   document.getElementById('heroTime4').innerHTML = u4 === 'pending' ? 'pending' : `${u4} <span style="font-size:11px;color:var(--muted);">us</span>`;
   document.getElementById('heroSub4').textContent = c4 === 'pending' ? '4b · pending' : `4b · ${Number(c4).toLocaleString()} cyc (${cm.spd}×)`;
+
+  const c8n = Number(c8), c4n = Number(c4);
+  if (Number.isFinite(c8n) && Number.isFinite(c4n) && c8n > 0) {
+    const pct4 = Math.max(8, Math.min(100, (c4n / c8n) * 100));
+    const savePct = (((c8n - c4n) / c8n) * 100).toFixed(1);
+    const ratio = (c8n / c4n).toFixed(3);
+    const f4 = document.getElementById('latFill4');
+    const t8 = document.getElementById('latTxt8');
+    const t4 = document.getElementById('latTxt4');
+    const sb = document.getElementById('latSaveBadge');
+    if (f4) f4.style.width = `${pct4.toFixed(1)}%`;
+    if (t8) t8.textContent = `${c8n.toLocaleString()} cyc`;
+    if (t4) t4.textContent = `${c4n.toLocaleString()} cyc`;
+    if (sb) sb.innerHTML = `${ratio}x Faster<br/><span style="font-size:9.5px;color:#a7f3d0;">${savePct}% fewer cyc</span>`;
+  }
 
   document.getElementById('trueLbl').textContent = fmtAct(d.true_label);
   document.getElementById('trueIdx').textContent = `#${d.idx}` + (d.noise_std > 0 ? ` σ=${d.noise_std}` : '');
@@ -2677,6 +2879,55 @@ function renderMetricsDrivenChrome(m) {
     ['8-bit W8A8', `${cm.u8} us (${cm.c8} cyc)`, fmtVal(hil.arm_8b_us, ' us'), fmtVal(hil.dma_pl_8b_us, ' us'), fmtVal(hil.speedup_8b, 'x'), hil.status || 'pending'],
     ['4-bit W4A4', `${cm.u4} us (${cm.c4} cyc)`, fmtVal(hil.arm_4b_us, ' us'), fmtVal(hil.dma_pl_4b_us, ' us'), fmtVal(hil.speedup_4b, 'x'), hil.status || 'pending'],
   ].map(r => `<tr>${r.map((x,i)=>`<td class="${i?'code':''}">${x}</td>`).join('')}</tr>`).join('');
+
+  // Populate Workbench KPI Ribbon strictly from metrics.json
+  const lutPct = m?.vivado?.full_impl?.util?.LUT?.pct;
+  const fmaxVal = m?.gates?.fmax_mhz;
+  const accObj = m?.golden?.accuracy_pct || {};
+  const setKpi = (id, v, subId, s) => {
+    const ve = document.getElementById(id), se = document.getElementById(subId);
+    if (ve) ve.textContent = v;
+    if (se) se.textContent = s;
+  };
+  setKpi(
+    'rkDsp',
+    g.dsp48_used !== undefined ? `${g.dsp48_used} / 220 DSP48` : 'pending',
+    'rkDspSub',
+    lutPct !== undefined ? `${lutPct}% LUT · ${g.latches ?? 0} Latches` : 'Shift-add PE16'
+  );
+  setKpi(
+    'rkWns',
+    g.wns_ns !== undefined ? `WNS +${g.wns_ns} ns` : 'pending',
+    'rkWnsSub',
+    fmaxVal !== undefined ? `Fmax ${fmaxVal} MHz @ 100 MHz` : 'TNS 0.000 ns'
+  );
+  setKpi(
+    'rkCycSpd',
+    cm.spd !== 'pending' ? `${cm.spd}x E2E` : 'pending',
+    'rkCycSub',
+    cm.c8 !== 'pending' ? `${Number(cm.c8).toLocaleString()} -> ${Number(cm.c4).toLocaleString()} cyc` : '4b vs 8b'
+  );
+  setKpi(
+    'rkAcc',
+    accObj.w8a8 !== undefined ? `${accObj.w8a8}% / ${accObj.w4a4}%` : 'pending',
+    'rkAccSub',
+    m?.hw_sw_parity?.verified ? `N=${m?.golden?.n_test ?? 2947} · 0 Mismatches` : 'Golden verification'
+  );
+  setKpi(
+    'rkArm',
+    hil.available ? `${hil.speedup_8b}x / ${hil.speedup_4b}x` : 'pending',
+    'rkArmSub',
+    hil.available ? `${hil.port} (${hil.n_samples_verified}/${hil.n_samples_verified}) vs ARM -O2` : 'Awaiting HIL'
+  );
+}
+
+function filterHwSections(cat) {
+  document.querySelectorAll('.hw-filter-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.hwf === cat);
+  });
+  document.querySelectorAll('#tab-hw [data-hwcat]').forEach((el) => {
+    el.style.display = (cat === 'all' || el.dataset.hwcat === cat) ? '' : 'none';
+  });
 }
 
 function renderStaticTables(ov) {
