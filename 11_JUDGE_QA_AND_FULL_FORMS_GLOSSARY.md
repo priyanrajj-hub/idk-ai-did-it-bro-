@@ -9,7 +9,7 @@
 2. **Why is 4-bit mode `1.935x` faster instead of exactly `2.000x`?**  
    Pure bit-serial compute obeys `2,308 × B`, dropping from `18,464` to `9,232` cycles (**exact `2.000x`**). The fixed `642`-cycle overhead (`562` AXI-Stream RX + `80` prefetch/post) does not shrink with `B`, giving `19,106 / 9,874 = 1.935x`.
 3. **How does the 16-PE PL compare to the ARM Cortex-A9 CPU (`sw/main.c`)?**  
-   With `16` bit-serial PEs (`100 MHz` PL vs `666.67 MHz` Cortex-A9 `-O2`), calibrated ZedBoard telemetry (`reports/hil.json`, `COM14`) measures **PL `191.0 us` vs ARM `232.7 us` (`1.22x`)** in 8-bit and **PL `98.7 us` vs ARM `233.0 us` (`2.36x`)** in 4-bit (`1.18x`/`2.23x` including DMA), while saving **`2.66x` LUTs & `3.0x` dynamic power** at `0` DSP48E1.
+   With `16` bit-serial PEs (`100 MHz` PL vs `666.67 MHz` Cortex-A9 `-O2`), canonical `COM14` `N=300` telemetry (`reports/benchmarks_n300.json`) measures **PL `191.0 us` vs ARM `232.6 us` (`1.21x`)** in 8-bit and **PL `98.7 us` vs ARM `232.8 us` (`2.35x`)** in 4-bit (`1.18x`/`2.23x` including DMA), while saving **`2.66x` LUTs & `3.0x` dynamic power** at `0` DSP48E1.
 4. **How do you avoid BRAM bandwidth bottlenecks?**  
    Each 16-weight word is read **once per input feature `i`** and held stable for all `B` bit-plane cycles (`8` or `4`), cutting BRAM reads by a factor of `B`.
 5. **What happens if someone flips `SW0` mid-inference?**  
@@ -25,13 +25,13 @@
 10. **Does the design have external sensors or violate Rule 6?**  
     No — the ZedBoard demo uses **only the ZedBoard + laptop USB**. The phone-motion IMU page in Vercel is strictly a software-only illustration (`83.33%` on `12` real samples).
 
-Extended Q&A: [`docs/QA_CHEATSHEET.md`](docs/QA_CHEATSHEET.md) & [`docs/09_JUDGE_QA.md`](docs/09_JUDGE_QA.md).
+Extended Q&A: [`docs/QA_CHEATSHEET.md`](docs/QA_CHEATSHEET.md) & [`docs/JUDGE_DEMO_SCRIPT.md`](docs/JUDGE_DEMO_SCRIPT.md).
 
 ---
 
 ## 2. Full Forms of Abbreviations (Appendix A)
 
-Full interactive glossary in the web app (`Glossary` tab, [`judge_rag/public/data/glossary.json`](judge_rag/public/data/glossary.json)) and [`docs/GLOSSARY.md`](docs/GLOSSARY.md):
+Full interactive glossary in the web app (`Glossary` tab, [`judge_rag/public/data/glossary.json`](judge_rag/public/data/glossary.json)):
 
 | Abbreviation | Full Form | Simple Meaning |
 |---|---|---|

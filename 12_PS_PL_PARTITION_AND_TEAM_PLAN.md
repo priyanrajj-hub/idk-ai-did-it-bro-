@@ -19,4 +19,4 @@
 | **PRIYANRAJ J** | `CCE25020` | Golden model & QAT quantization (`golden/`), RTL modules M1–M3 (`rtl/`), bare-metal ARM firmware (`sw/`), HIL/WebSerial integration & deployed dashboard (`judge_rag/`) |
 | **MAHADEVAN MS** | `CCE25004` | RTL modules M4–M5 (`rtl/`), self-checking testbenches & Verilator/xsim verification (`tb/`), Vivado batch Tcl flow & pin constraints (`vivado/`), plain-language docs & presentation (`docs/`) |
 
-Full timeline, risk matrix & 3-workstream plan: [`docs/partition_and_plan.md`](docs/partition_and_plan.md) and [`docs/06_TEAM_PLAN.md`](docs/06_TEAM_PLAN.md).
+Detailed PS–PL module proofs: [`proofs/02_rule_ps_pl_5_modules.md`](proofs/02_rule_ps_pl_5_modules.md) and [`rtl/README.md`](rtl/README.md).
