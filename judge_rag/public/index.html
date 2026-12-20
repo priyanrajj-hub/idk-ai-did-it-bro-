@@ -243,41 +243,6 @@
   .kpi-pill-v { font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: var(--text); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .kpi-pill-s { font-family: var(--font-mono); font-size: 10px; color: var(--text-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media(max-width: 1080px) { .kpi-ribbon { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
-  /* Dual Precision Latency Visual Meter */
-  .lat-meter {
-    background: rgba(6,8,12,0.85);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 8px 11px;
-    margin-bottom: 12px;
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 8px 14px;
-    align-items: center;
-  }
-  .lat-bars { display: flex; flex-direction: column; gap: 5px; }
-  .lat-row { display: grid; grid-template-columns: 74px 1fr 94px; gap: 8px; align-items: center; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-2); }
-  .lat-track { height: 7px; background: #0e1218; border: 1px solid #1e2430; border-radius: 4px; overflow: hidden; }
-  .lat-fill8 { height: 100%; width: 100%; background: linear-gradient(90deg, #3b82f6, #60a5fa); border-radius: 4px; }
-  .lat-fill4 { height: 100%; width: 51.7%; background: linear-gradient(90deg, #10b981, #22d3ee); border-radius: 4px; transition: width .22s ease-out; }
-  .lat-save-badge {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 600;
-    color: #6ee7b7;
-    background: rgba(16,185,129,0.10);
-    border: 1px solid rgba(16,185,129,0.38);
-    border-radius: 5px;
-    padding: 6px 10px;
-    text-align: center;
-    line-height: 1.3;
-  }
-  @media(max-width: 720px) { .lat-meter { grid-template-columns: 1fr; } .lat-row { grid-template-columns: 62px 1fr 82px; font-size: 10px; } }
-    margin-bottom: 14px;
-    min-width: 0;
-    max-width: 100%;
-  }
   .panel-hd {
     display: flex;
     align-items: center;
@@ -1121,14 +1086,6 @@
               </div>
               <div class="time-sub" style="margin-top:5px;">HW specs &amp; cycles: <span id="metricsProvTag" class="pill-tag">loading...</span></div>
             </div>
-          </div>
-
-          <div id="latCompareWrap" class="lat-meter">
-            <div class="lat-bars">
-              <div class="lat-row"><span>8-bit (SW0=1)</span><div class="lat-track"><div id="latFill8" class="lat-fill8"></div></div><span id="latTxt8" style="text-align:right;">19,106 cyc</span></div>
-              <div class="lat-row"><span>4-bit (SW0=0)</span><div class="lat-track"><div id="latFill4" class="lat-fill4"></div></div><span id="latTxt4" style="text-align:right;color:var(--emerald);">9,874 cyc</span></div>
-            </div>
-            <div id="latSaveBadge" class="lat-save-badge">1.935x Faster<br/><span style="font-size:9.5px;color:#a7f3d0;">48.3% fewer cyc</span></div>
           </div>
 
           <!-- LIVE PS 4 KINETIC ACTIVITY HOLOGRAM -->
@@ -2047,21 +2004,6 @@ function renderInference(d, src = 'Cloud', opts = {}) {
   document.getElementById('heroSub8').textContent = c8 === 'pending' ? '8b · pending' : `8b · ${Number(c8).toLocaleString()} cyc`;
   document.getElementById('heroTime4').innerHTML = u4 === 'pending' ? 'pending' : `${u4} <span style="font-size:11px;color:var(--muted);">us</span>`;
   document.getElementById('heroSub4').textContent = c4 === 'pending' ? '4b · pending' : `4b · ${Number(c4).toLocaleString()} cyc (${cm.spd}×)`;
-
-  const c8n = Number(c8), c4n = Number(c4);
-  if (Number.isFinite(c8n) && Number.isFinite(c4n) && c8n > 0) {
-    const pct4 = Math.max(8, Math.min(100, (c4n / c8n) * 100));
-    const savePct = (((c8n - c4n) / c8n) * 100).toFixed(1);
-    const ratio = (c8n / c4n).toFixed(3);
-    const f4 = document.getElementById('latFill4');
-    const t8 = document.getElementById('latTxt8');
-    const t4 = document.getElementById('latTxt4');
-    const sb = document.getElementById('latSaveBadge');
-    if (f4) f4.style.width = `${pct4.toFixed(1)}%`;
-    if (t8) t8.textContent = `${c8n.toLocaleString()} cyc`;
-    if (t4) t4.textContent = `${c4n.toLocaleString()} cyc`;
-    if (sb) sb.innerHTML = `${ratio}x Faster<br/><span style="font-size:9.5px;color:#a7f3d0;">${savePct}% fewer cyc</span>`;
-  }
 
   document.getElementById('trueLbl').textContent = fmtAct(d.true_label);
   document.getElementById('trueIdx').textContent = `#${d.idx}` + (d.noise_std > 0 ? ` σ=${d.noise_std}` : '');
