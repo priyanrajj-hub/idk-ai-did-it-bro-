@@ -39,21 +39,42 @@ Interactive **WebSerial (`115200 8N1` `COM` port)** hardware deck, **60 FPS Kine
 
 ---
 
+## Live ZedBoard Verification Verdict: Accelerator Works Properly ✅
+
+> **Hardware Verdict (`COM14`, `N=300`, `100 MHz` PL):** **The MAC-Free Bit-Serial PL Accelerator is working properly on physical ZedBoard silicon (`xc7z020clg484-1`).**  
+> Hardware link check passes **`Magic=0x5053 (OK) | 0-DSP48=1 | GPIO_SW=0x00 | AXI-DMA=READY`**, achieves **`300 / 300` bit-exact Golden match in BOTH 8-bit and 4-bit modes (`0` mismatches)**, uses **`0 / 220` DSP48E1 slices**, and outperforms the `667 MHz` ARM Cortex-A9 `-O2` CPU baseline (**`1.21x` faster in 8-bit, `2.35x` faster in 4-bit, `1.93x` 8b->4b PL scaling**).
+
+### Live On-Board Vitis Benchmark Suite (`all_benchmarks_suite`, `COM14`, `N=300`)
+
+| Metric | **Just PS Alone (ARM `-O2`)** | **Just PL Alone (FPGA `100 MHz`)** | **Whole System (`PS + AXI-DMA + PL`)** | Tick |
+|---|---|---|---|---|
+| **8-bit (`W8A8`) Latency** | `232.6 us` | **`191.0 us`** (`19,106` cyc) | **`196.7 us`** (`DMA+PL E2E`) | ✅ **PASS** |
+| **4-bit (`W4A4`) Latency** | `232.8 us` | **`98.7 us`** (`9,874` cyc) | **`104.3 us`** (`DMA+PL E2E`) | ✅ **PASS** |
+| **Speedup vs. ARM PS (`8b` / `4b`)** | `1.00x` / `1.00x` *(baseline)* | **`1.21x` / `2.35x`** | **`1.18x` / `2.23x`** | ✅ **PASS** |
+| **Accuracy (`8b` / `4b`, `N=300`)** | `295 / 293` (`98.33%` / `97.67%`) | `295 / 293` (`0-DSP48`) | `295 / 293` (`0-DSP48`) | ✅ **PASS** |
+| **8b -> 4b PL Speedup & Parity** | `1.00x` *(32b ARM CPU ops)* | **`1.93x` PL Speedup · `300/300` Match (`8b` & `4b`)** | **`300/300` Bit-Exact End-to-End** | ✅ **PASS** |
+
+| Live `COM14` Board Comparison Table (`all_benchmarks_suite`, `N=300`) | Vitis Unified IDE `2026.1` `pl_only_bench` (`0` ARM Math, Build ✅) |
+| :---: | :---: |
+| ![Live COM14 Vitis All-In-One Benchmark Table](docs/board_evidence/18_zedboard_all_benchmarks_suite_clean_table_com14.png) | ![Vitis 2026.1 pl_only_bench Build Passed](docs/screenshots/26_vitis_2026_1_pl_only_bench_build_ok.png) |
+
+---
+
 ## Verified Headline Scorecard (`reports/summary.json` & `golden/results.json`)
 
 Every number below is read directly from generated verification files — zero invented metrics:
 
 | Criterion | Verified Result | Source / Proof File | Status |
 |---|---|---|---|
-| **Hard Rule 1 — Zero DSP48 / No `*`** | **`0 / 220` DSP48E1 (`0.0%`)** in Vivado + Yosys `0.71+140`; no `*` on data paths | [`05_ZERO_DSP48_AND_NO_MULTIPLIER_PROOF.md`](05_ZERO_DSP48_AND_NO_MULTIPLIER_PROOF.md) | **PASS** |
-| **Hard Rule 2 — 5 PL Modules + PS Role** | All **5** core modules in PL; ARM handles DMA, AXI4-Lite, UART UI & `-O2` C baseline | [`02_ARCHITECTURE_AND_5_MODULES.md`](02_ARCHITECTURE_AND_5_MODULES.md) | **PASS** |
-| **Hard Rule 3 — Full Verification Parity** | **5/5** module TBs + **`2,947 x 2`** Verilator RTL (`0` mismatches) + SDF (`0` X-states) | [`06_VERIFICATION_AND_WAVEFORMS.md`](06_VERIFICATION_AND_WAVEFORMS.md) | **PASS** |
-| **Hard Rule 4 — 100 MHz Timing & Latches** | **`WNS = +1.413 ns`**, **`TNS = 0.0 ns`**, **`WHS = +0.03 ns`**, **`Fmax = 116.46 MHz`**, **`0` latches** | [`07_VIVADO_UTILIZATION_TIMING_POWER.md`](07_VIVADO_UTILIZATION_TIMING_POWER.md) | **PASS** |
-| **SoC Resource Utilization (`XC7Z020`)** | **`2,879` LUTs (`5.41%`)**, **`2,701` FFs (`2.54%`)**, **`24.5` BRAM36 (`17.5%`)**, **`0` DSP48** | [`reports/summary.json`](reports/summary.json) | **PASS** |
-| **UCI HAR Accuracy (`561 -> 64 -> 6`)** | Float32 **`94.67%`** · `W8A8` **`94.88%`** (`2,796/2,947`) · `W4A4` **`95.22%`** (`2,806/2,947`) | [`04_GOLDEN_MODEL_AND_ACCURACY.md`](04_GOLDEN_MODEL_AND_ACCURACY.md) | **PASS** |
-| **Dynamic `SW0` Precision Scaling** | `8b` (`SW0=1`) **`19,106` cyc (`191.06 us`)** vs `4b` (`SW0=0`) **`9,874` cyc (`98.74 us`)** -> **`1.935x`** (`18,544`/`9,312` compute+post = `1.991x`) | [`09_ON_BOARD_ZEDBOARD_RESULTS_AND_SWITCH_GUIDE.md`](09_ON_BOARD_ZEDBOARD_RESULTS_AND_SWITCH_GUIDE.md) | **PASS** |
-| **16-PE OOC Area & Power vs LUT-MAC** | **`578` LUTs / `0.007 W`** (Ours) vs **`1,537` LUTs / `0.021 W`** (LUT-MAC) -> **`2.66x` fewer LUTs, `3.0x` lower dyn power** | [`08_BENCHMARKS_AND_MAC_COMPARISON.md`](08_BENCHMARKS_AND_MAC_COMPARISON.md) | **PASS** |
-| **SoC Power (`reports/power.rpt`)** | **`1.757 W`** total (`1.539 W` PS7 + **`0.071 W` PL dynamic** + `0.147 W` static, vectorless) | [`proofs/05_rule_benchmarks_and_power.md`](proofs/05_rule_benchmarks_and_power.md) | **PASS** |
+| **Hard Rule 1 — Zero DSP48 / No `*`** | **`0 / 220` DSP48E1 (`0.0%`)** in Vivado + Yosys `0.71+140`; no `*` on data paths | [`05_ZERO_DSP48_AND_NO_MULTIPLIER_PROOF.md`](05_ZERO_DSP48_AND_NO_MULTIPLIER_PROOF.md) | ✅ **PASS** |
+| **Hard Rule 2 — 5 PL Modules + PS Role** | All **5** core modules in PL; ARM handles DMA, AXI4-Lite, UART UI & `-O2` C baseline | [`02_ARCHITECTURE_AND_5_MODULES.md`](02_ARCHITECTURE_AND_5_MODULES.md) | ✅ **PASS** |
+| **Hard Rule 3 — Full Verification Parity** | **5/5** module TBs + **`2,947 x 2`** Verilator RTL (`0` mismatches) + SDF (`0` X-states) | [`06_VERIFICATION_AND_WAVEFORMS.md`](06_VERIFICATION_AND_WAVEFORMS.md) | ✅ **PASS** |
+| **Hard Rule 4 — 100 MHz Timing & Latches** | **`WNS = +1.413 ns`**, **`TNS = 0.0 ns`**, **`WHS = +0.03 ns`**, **`Fmax = 116.46 MHz`**, **`0` latches** | [`07_VIVADO_UTILIZATION_TIMING_POWER.md`](07_VIVADO_UTILIZATION_TIMING_POWER.md) | ✅ **PASS** |
+| **SoC Resource Utilization (`XC7Z020`)** | **`2,879` LUTs (`5.41%`)**, **`2,701` FFs (`2.54%`)**, **`24.5` BRAM36 (`17.5%`)**, **`0` DSP48** | [`reports/summary.json`](reports/summary.json) | ✅ **PASS** |
+| **UCI HAR Accuracy (`561 -> 64 -> 6`)** | Float32 **`94.67%`** · `W8A8` **`94.88%`** (`2,796/2,947`) · `W4A4` **`95.22%`** (`2,806/2,947`) | [`04_GOLDEN_MODEL_AND_ACCURACY.md`](04_GOLDEN_MODEL_AND_ACCURACY.md) | ✅ **PASS** |
+| **Dynamic `SW0` Precision Scaling** | `8b` (`SW0=1`) **`19,106` cyc (`191.06 us`)** vs `4b` (`SW0=0`) **`9,874` cyc (`98.74 us`)** -> **`1.935x`** (`18,544`/`9,312` compute+post = `1.991x`) | [`09_ON_BOARD_ZEDBOARD_RESULTS_AND_SWITCH_GUIDE.md`](09_ON_BOARD_ZEDBOARD_RESULTS_AND_SWITCH_GUIDE.md) | ✅ **PASS** |
+| **16-PE OOC Area & Power vs LUT-MAC** | **`578` LUTs / `0.007 W`** (Ours) vs **`1,537` LUTs / `0.021 W`** (LUT-MAC) -> **`2.66x` fewer LUTs, `3.0x` lower dyn power** | [`08_BENCHMARKS_AND_MAC_COMPARISON.md`](08_BENCHMARKS_AND_MAC_COMPARISON.md) | ✅ **PASS** |
+| **SoC Power (`reports/power.rpt`)** | **`1.757 W`** total (`1.539 W` PS7 + **`0.071 W` PL dynamic** + `0.147 W` static, vectorless) | [`proofs/05_rule_benchmarks_and_power.md`](proofs/05_rule_benchmarks_and_power.md) | ✅ **PASS** |
 
 ### 4-Way Timing, Throughput & Speedup Comparison (`Pure C` vs. `Just PS` vs. `Just PL` vs. `Whole System`)
 
@@ -94,19 +115,19 @@ Every number below is read directly from generated verification files — zero i
 
 | Suite / Test Target | Tool / Host | Coverage / Scope | Observed Result / Latency | Status |
 |---|---|---|---|---|
-| **`mod1_serializer_bram`** | Icarus Verilog `12.0` | 32b AXI-Stream RX, `TVALID`/`TREADY` stalls, 8b/4b weights | `0.76s` (`tb/build/tb_mod1.vcd`, `0` mismatches) | **PASS** |
-| **`mod2_pe_array`** | Icarus Verilog `12.0` | `16` PEs, FC1 signed & FC2 unsigned, `+/-9.19M` worst-case | `1.51s` (`tb/build/tb_mod2.vcd`, `0` mismatches) | **PASS** |
-| **`mod3_precision_ctrl`** | Icarus Verilog `12.0` | `SW0` start latch, mid-flight lock, `19,106` vs `9,874` cyc (`1.935x`) | `0.65s` (`tb/build/tb_mod3.vcd`, `0` mismatches) | **PASS** |
-| **`mod4_post_proc_argmax`** | Icarus Verilog `12.0` | 26b bias, ReLU, `>>>` shift, saturation, `ArgMax` tie-break | `0.06s` (`tb/build/tb_mod4.vcd`, `0` mismatches) | **PASS** |
-| **`mod5_axi_demo_if`** | Icarus Verilog `12.0` | AXI4-Lite skewed `AW/W`, `0-DSP` flag, `CYC_4B`/`8B`, LEDs | `0.03s` (`tb/build/tb_mod5.vcd`, `0` mismatches) | **PASS** |
-| **`sys_vcd_1` & `sys_iverilog_20`** | Icarus Verilog `12.0` | End-to-end SoC `N=1` VCD + `N=20` both modes | `2.60s` / `32.23s` (`20/20`, `100%` bit-exact) | **PASS** |
-| **`verilator_2947_full`** | Verilator `5.055` | Full UCI HAR test set (`2,947 x 2 = 5,894` inferences) | `85.05s` build, `12.91s` sim (`8b: 94.88%`, `4b: 95.22%`, **`0` mismatches**) | **PASS** |
-| **`xsim_20`** | Vivado `2026.1` `xsim` | Full system regression in Xilinx simulator (`N=20` both modes) | `31.74s` (`20/20`, `19,106` / `9,874` cyc, `1.935x`) | **PASS** |
-| **`post_impl_timing_sim`** | Vivado Routed SDF @ `100 MHz` | Gate-level timing simulation on routed netlist | `0` X-states (`29,030` checks; note: `97 $hold` OOC `RAMB18E1` warnings) | **PASS** |
-| **`c_standalone_bench`** | Host `GCC -O2` (`C99`) | Standalone pure integer C reference (`N=300 x 50` reps) | `12.9502 us` (`8b`) / `10.1975 us` (`4b`), `0/300` mismatch | **PASS** |
-| **`hil_test.py` (`COM14`)** | Physical ZedBoard (`BOOT.BIN`) | `50/50` bit-exact + `300`-sweep + ARM Global Timer | `ARM 232.7/232.9 us`, `PL 191.0/98.7 us`, `DSP=0` (`0` mismatches) | **PASS** |
-| **`pytest` (`5` suites, `14` tests)** | Python `3.13.7` | Number consistency, 30-Q RAG eval, golden `2,947x2`, mock HIL, end-to-end | `14/14` in `17.96s` | **PASS** |
-| **`test_vercel_local.mjs`** | WSL Chromium Playwright | `2,947x2` `/api/infer` (`0` mismatch), `24` images, WebSerial, `390px` mobile | `errs: 0`, `brokenImgs: 0`, `mobile_390px: PASS` | **PASS** |
+| **`mod1_serializer_bram`** | Icarus Verilog `12.0` | 32b AXI-Stream RX, `TVALID`/`TREADY` stalls, 8b/4b weights | `0.76s` (`tb/build/tb_mod1.vcd`, `0` mismatches) | ✅ **PASS** |
+| **`mod2_pe_array`** | Icarus Verilog `12.0` | `16` PEs, FC1 signed & FC2 unsigned, `+/-9.19M` worst-case | `1.51s` (`tb/build/tb_mod2.vcd`, `0` mismatches) | ✅ **PASS** |
+| **`mod3_precision_ctrl`** | Icarus Verilog `12.0` | `SW0` start latch, mid-flight lock, `19,106` vs `9,874` cyc (`1.935x`) | `0.65s` (`tb/build/tb_mod3.vcd`, `0` mismatches) | ✅ **PASS** |
+| **`mod4_post_proc_argmax`** | Icarus Verilog `12.0` | 26b bias, ReLU, `>>>` shift, saturation, `ArgMax` tie-break | `0.06s` (`tb/build/tb_mod4.vcd`, `0` mismatches) | ✅ **PASS** |
+| **`mod5_axi_demo_if`** | Icarus Verilog `12.0` | AXI4-Lite skewed `AW/W`, `0-DSP` flag, `CYC_4B`/`8B`, LEDs | `0.03s` (`tb/build/tb_mod5.vcd`, `0` mismatches) | ✅ **PASS** |
+| **`sys_vcd_1` & `sys_iverilog_20`** | Icarus Verilog `12.0` | End-to-end SoC `N=1` VCD + `N=20` both modes | `2.60s` / `32.23s` (`20/20`, `100%` bit-exact) | ✅ **PASS** |
+| **`verilator_2947_full`** | Verilator `5.055` | Full UCI HAR test set (`2,947 x 2 = 5,894` inferences) | `85.05s` build, `12.91s` sim (`8b: 94.88%`, `4b: 95.22%`, **`0` mismatches**) | ✅ **PASS** |
+| **`xsim_20`** | Vivado `2026.1` `xsim` | Full system regression in Xilinx simulator (`N=20` both modes) | `31.74s` (`20/20`, `19,106` / `9,874` cyc, `1.935x`) | ✅ **PASS** |
+| **`post_impl_timing_sim`** | Vivado Routed SDF @ `100 MHz` | Gate-level timing simulation on routed netlist | `0` X-states (`29,030` checks; note: `97 $hold` OOC `RAMB18E1` warnings) | ✅ **PASS** |
+| **`c_standalone_bench`** | Host `GCC -O2` (`C99`) | Standalone pure integer C reference (`N=300 x 50` reps) | `12.9502 us` (`8b`) / `10.1975 us` (`4b`), `0/300` mismatch | ✅ **PASS** |
+| **`hil_test.py` (`COM14`)** | Physical ZedBoard (`BOOT.BIN`) | `50/50` bit-exact + `300`-sweep + ARM Global Timer | `ARM 232.7/232.9 us`, `PL 191.0/98.7 us`, `DSP=0` (`0` mismatches) | ✅ **PASS** |
+| **`pytest` (`5` suites, `14` tests)** | Python `3.13.7` | Number consistency, 30-Q RAG eval, golden `2,947x2`, mock HIL, end-to-end | `14/14` in `17.96s` | ✅ **PASS** |
+| **`test_vercel_local.mjs`** | WSL Chromium Playwright | `2,947x2` `/api/infer` (`0` mismatch), `24` images, WebSerial, `390px` mobile | `errs: 0`, `brokenImgs: 0`, `mobile_390px: PASS` | ✅ **PASS** |
 
 ### Vitis Unified IDE `2026.1` Components & Hardware Links (`C:\ps4_vitis_all_ws`)
 
