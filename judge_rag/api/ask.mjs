@@ -18,7 +18,8 @@ const EXPANSIONS = {
   dma: ["axi_dma", "tvalid", "tready", "564", "hp0", "cache"],
   arm: ["ps", "cortex", "xtime_gettimer", "baseline", "uart", "hil"],
   hil: ["hardware", "loop", "pending", "uart", "arm"],
-  speedup: ["ratio", "hil", "cycle_count", "benchmarks"],
+  speedup: ["ratio", "hil", "cycle_count", "benchmarks", "19106", "9874"],
+  ratio: ["19106", "9874", "1.935x", "1.991x", "2.000x", "compute"],
   glossary: ["01_glossary_full_forms", "full", "form"],
   team: ["priyanraj", "mahadevan", "cce25020", "cce25004", "workstream"],
   member: ["priyanraj", "mahadevan", "cce25020", "cce25004"],
@@ -34,15 +35,20 @@ const EXPANSIONS = {
 };
 
 const CANONICAL_BOOST_DOCS = new Set([
-  "docs/CYCLE_COUNT.md",
-  "docs/PROTOCOL.md",
+  "README.md",
+  "docs/QA_CHEATSHEET.md",
+  "docs/ARM_BASELINE_AUDIT.md",
+  "docs/JUDGE_DEMO_SCRIPT.md",
+  "docs/HARDWARE_BRINGUP.md",
   "reports/FINAL_REPORT.md",
   "reports/BENCHMARKS.md",
+  "reports/VITIS_WORKSPACE_TABLE.md",
+  "reports/benchmarks_n300.json",
 ]);
 
 function isCanonicalDoc(docPath) {
   return (
-    /^docs\/(0[0-9]|10)_.*\.md$/.test(docPath) ||
+    /^(0[0-9]|1[0-3])_.*\.md$/.test(docPath) ||
     docPath.startsWith("proofs/") ||
     CANONICAL_BOOST_DOCS.has(docPath)
   );
@@ -93,8 +99,8 @@ function retrieve(query, topK = 5) {
   const b = 0.65;
   const scored = [];
   for (const doc of KB.docs) {
-    // Skip stale Review 1 PPT duplicates even if an older kb_index.json is still present
-    if (doc.path.startsWith("REVIEW 1 PPT/")) continue;
+    // Skip superseded archive or Review 1 duplicates even if an older kb_index.json is still present
+    if (doc.path.startsWith("REVIEW 1 PPT/") || doc.path.startsWith("archive/") || doc.path.startsWith("docs/review1/")) continue;
     let score = 0;
     const dl = Math.max(1, doc.len);
     for (const t of expanded) {
@@ -227,7 +233,7 @@ function offlineAnswer(question, chunks, metrics) {
 
   if (hilPending && wantsOnboard) {
     lines.push(
-      "- **Physical ZedBoard Status:** **pending (not yet measured on the physical ZedBoard)** — on-board ARM (Advanced RISC Machine) Cortex-A9 baseline latency, ARM-vs-PL (Programmable Logic) speedup, DMA+PL (Direct Memory Access + PL) latency, and physical board power meter readings are not yet captured in `reports/hil.json` (`public/data/metrics.json`). I will not invent numbers or cite illustrative JSON format examples from `docs/PROTOCOL.md` as real measurements."
+      "- **Physical ZedBoard Status:** **pending (not yet measured on the physical ZedBoard)** — on-board ARM (Advanced RISC Machine) Cortex-A9 baseline latency, ARM-vs-PL (Programmable Logic) speedup, DMA+PL (Direct Memory Access + PL) latency, and physical board power meter readings are not yet captured in `reports/benchmarks_n300.json` (`public/data/metrics.json`). I will not invent numbers or cite illustrative JSON format examples as real measurements."
     );
     const c = metrics?.cycles || {};
     const g = metrics?.gates || {};
@@ -237,7 +243,12 @@ function offlineAnswer(question, chunks, metrics) {
   } else if (!hilPending && wantsOnboard && metrics?.hil) {
     const h = metrics.hil;
     lines.push(
-      `- **Measured On-Board ZedBoard PS vs PL Telemetry** (\`public/data/metrics.json\` / \`reports/hil.json\`, port \`${h.port}\`, ${h.n_samples_verified} vectors, ${h.mismatches} mismatches): 8-bit PL=${h.pl_8b_us} us, DMA+PL=${h.dma_pl_8b_us} us, ARM C=${h.arm_8b_us} us (**${h.speedup_8b}x**); 4-bit PL=${h.pl_4b_us} us, DMA+PL=${h.dma_pl_4b_us} us, ARM C=${h.arm_4b_us} us (**${h.speedup_4b}x**), 0-DSP48 verified.`
+      `- **Measured On-Board ZedBoard PS vs PL Telemetry** (\`public/data/metrics.json\` / \`reports/benchmarks_n300.json\`, port \`${h.port}\`, ${h.n_samples_verified} vectors, ${h.mismatches} mismatches): 8-bit PL=${h.pl_8b_us} us, DMA+PL=${h.dma_pl_8b_us} us, ARM C=${h.arm_8b_us} us (**${h.speedup_8b}x**); 4-bit PL=${h.pl_4b_us} us, DMA+PL=${h.dma_pl_4b_us} us, ARM C=${h.arm_4b_us} us (**${h.speedup_4b}x**), 0-DSP48 verified.`
+    );
+  } else if (/\b(speedup|ratio|cycles?|4-?bit|8-?bit)\b/i.test(question) && metrics?.cycles) {
+    const c = metrics.cycles;
+    lines.push(
+      `- **Cycle & Precision Scaling** (\`public/data/metrics.json\` / \`golden/results.json\`): 8-bit=${c.cycles_8b ?? "pending"} cyc (${c.pl_us_8b ?? "pending"} us), 4-bit=${c.cycles_4b ?? "pending"} cyc (${c.pl_us_4b ?? "pending"} us), speedup=**${c.speedup_8b_to_4b ?? "pending"}x** end-to-end (**${c.speedup_compute_plus_post ?? "pending"}x** compute+post only; **${c.speedup_pure_compute ?? "pending"}x** pure compute).`
     );
   }
 
@@ -253,10 +264,10 @@ function offlineAnswer(question, chunks, metrics) {
     const snippet = cleanText
       .split(/\r?\n/)
       .map((l) => l.trim())
-      .filter((l) => l && !l.startsWith("#"))
-      .slice(0, 3)
+      .filter((l) => l && !l.startsWith("#") && !/^[-|=:\s]+$/.test(l))
+      .slice(0, 6)
       .join(" ")
-      .slice(0, 260);
+      .slice(0, 480);
     return `- **${c.title}** (\`${c.path}\`): ${snippet}`;
   });
   const header = hilPending && wantsOnboard
