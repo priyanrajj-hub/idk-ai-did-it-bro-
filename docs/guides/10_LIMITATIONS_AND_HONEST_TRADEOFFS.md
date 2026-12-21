@@ -1,6 +1,6 @@
 # 10 · Honest Limitations, Caveats & Future Work (`v2-upgrade`)
 
-Every caveat below is disclosed transparently so judges see honest engineering rigor rather than cherry-picked claims. (Matches [`reports/PS4_ZedRush_Final_Report.pdf`](reports/PS4_ZedRush_Final_Report.pdf).)
+Every caveat below is disclosed transparently so judges see honest engineering rigor rather than cherry-picked claims. (Matches [`reports/PS4_ZedRush_Final_Report.pdf`](../../reports/PS4_ZedRush_Final_Report.pdf).)
 
 | # | Limitation / Caveat | Exact Cause | Impact / Mitigation / Next Step |
 |---|---|---|---|

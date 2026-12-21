@@ -51,6 +51,10 @@ CANONICAL_BOOST_DOCS = {
     "repo://code_locations_map",
     "repo://benchmarks_catalog",
     "README.md",
+    "docs/README.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "CHANGELOG.md",
     "docs/QA_CHEATSHEET.md",
     "docs/ARM_BASELINE_AUDIT.md",
     "docs/JUDGE_DEMO_SCRIPT.md",
@@ -117,7 +121,7 @@ def redact_secrets(text: str, env_map: dict[str, str] | None = None) -> tuple[st
 
 def _is_canonical_doc(doc_path: str) -> bool:
     return (
-        bool(re.match(r"^(0[0-9]|1[0-3])_.*\.md$", doc_path))
+        bool(re.match(r"^docs/guides/(0[0-9]|1[0-3])_.*\.md$", doc_path))
         or doc_path.startswith("proofs/")
         or doc_path in CANONICAL_BOOST_DOCS
     )
@@ -154,6 +158,108 @@ def _sanitize_excerpt_for_pending_hil(doc_path: str, text: str, hil_pending: boo
     return "\n".join(out)
 
 
+def _best_excerpt(text: str, q_toks: list[str], max_len: int = 320, exp_toks: list[str] | None = None) -> str:
+    if not text:
+        return ""
+    if len(text) <= max_len or (not q_toks and not exp_toks):
+        return text[:max_len]
+    q_set = set(q_toks)
+    e_set = set(exp_toks or ()) - q_set
+    lines = text.splitlines()
+    if not lines:
+        return text[:max_len]
+    best_idx = -1
+    best_score = 0
+    for idx, ln in enumerate(lines):
+        ln_toks = set(tokenize(ln))
+        sc = 3 * len(q_set & ln_toks) + len(e_set & ln_toks)
+        if sc > best_score:
+            best_score = sc
+            best_idx = idx
+    if best_score <= 0 or best_idx < 0:
+        return text[:max_len]
+    anchor = lines[best_idx]
+    if len(anchor) >= max_len:
+        low = anchor.lower()
+        hit = min((low.find(t) for t in q_set | e_set if low.find(t) >= 0), default=0)
+        start = max(0, hit - max_len // 4)
+        return anchor[start : start + max_len]
+    lo = hi = best_idx
+    total = len(anchor)
+    while True:
+        added = False
+        if hi + 1 < len(lines) and total + 1 + len(lines[hi + 1]) <= max_len:
+            hi += 1
+            total += 1 + len(lines[hi])
+            added = True
+        if lo - 1 >= 0 and total + 1 + len(lines[lo - 1]) <= max_len:
+            lo -= 1
+            total += 1 + len(lines[lo])
+            added = True
+        if not added:
+            break
+    return "\n".join(lines[lo : hi + 1])[:max_len]
+
+
+QUERY_EXPANSIONS: dict[str, list[str]] = {
+    "dsp": ["dsp48", "dsp48e1", "use_dsp", "multiplier"],
+    "4b": ["w4a4", "9874", "speedup", "sw0", "planes"],
+    "8b": ["w8a8", "19106", "planes"],
+    "2x": ["1.935x", "19106", "9874", "ratio"],
+    "dma": ["axi_dma", "tvalid", "tready", "564", "hp0", "cache"],
+    "arm": ["ps", "cortex", "xtime_gettimer", "baseline", "uart", "hil"],
+    "hil": ["hardware", "loop", "pending", "uart", "arm"],
+    "ratio": ["19106", "9874", "1.935x", "1.991x", "2.000x", "compute"],
+    "speedup": ["ratio", "hil", "cycle_count", "benchmarks", "19106", "9874"],
+    "glossary": ["01_glossary_full_forms", "full", "form"],
+    "team": ["priyanraj", "mahadevan", "cce25020", "cce25004", "workstream"],
+    "member": ["priyanraj", "mahadevan", "cce25020", "cce25004"],
+    "vivado": ["wns", "lut", "bram", "timing", "dsp48"],
+    "timing": ["wns", "100", "fmax", "pipeline"],
+    "argmax": ["post_proc_argmax", "tie", "logit", "class"],
+    "acc": ["26", "9191424", "overflow", "signed"],
+    "accumulator": ["26", "9191424", "overflow", "signed"],
+    "bram": ["ramb36", "ramb18", "140", "24.5"],
+    "ram": ["bram", "ramb36", "140", "24.5"],
+    "multiplication": ["serial", "lsb", "plane", "shift", "use_dsp"],
+    "serial": ["lsb", "plane", "shift", "add", "use_dsp"],
+    "imu": ["software", "raw", "imu_validation", "91.67", "83.33", "external"],
+    "extractor": ["imu_validation", "1.8121", "0.11731", "0.9732"],
+    "128x6": ["imu_validation", "1.8121", "0.11731", "0.9732"],
+    "hand": ["imu", "software", "external", "laptop"],
+    "sensor": ["imu", "software", "external"],
+    "constraints": ["zedboard_ps4", "xdc", "f22", "lvcmos18", "digilent"],
+    "pin": ["zedboard_ps4", "xdc", "f22", "lvcmos18", "digilent"],
+    "sw0": ["precision_ctrl_fsm", "active_mode", "synchronizer", "mid"],
+    "switch": ["sw0", "precision_ctrl_fsm", "active_mode"],
+    "vitis": ["main", "ps_only_bench", "pl_only_bench", "c_standalone_bench", "xsa", "boot", "vitis_ps_pl_c_benchmarks"],
+    "code": ["location", "rtl", "sw", "golden", "tb", "vivado", "code_locations_map"],
+    "location": ["code", "path", "rtl", "sw", "golden", "tb", "vivado", "code_locations_map"],
+    "where": ["location", "code", "path", "rtl", "sw", "golden", "tb", "code_locations_map"],
+    "file": ["code", "location", "path", "rtl", "sw", "code_locations_map"],
+    "benchmark": ["benchmarks", "uci", "har", "n300", "ooc", "mac", "benchmarks_catalog"],
+    "benchmarks": ["benchmark", "uci", "har", "n300", "ooc", "mac", "benchmarks_catalog"],
+    "dataset": ["uci", "har", "2947", "7352", "561", "golden"],
+    "verilator": ["2947", "5894", "06_verification_and_waveforms", "verilator_main", "sim_results"],
+    "samples": ["2947", "5894", "uci", "har"],
+    "verilog": ["rtl", "bit_serial_pe_array", "bit_serial_serializer_bram", "precision_ctrl_fsm", "post_proc_argmax", "axi_demo_if"],
+    "rtl": ["verilog", "bit_serial_pe_array", "bit_serial_serializer_bram", "precision_ctrl_fsm", "post_proc_argmax", "axi_demo_if"],
+    "firmware": ["sw", "main", "all_benchmarks_suite", "ps_only_bench", "pl_only_bench", "boot"],
+    "testbench": ["tb", "tb_mod1_serializer_bram", "tb_mod2_pe_array", "tb_ps4_system", "verilator", "xsim"],
+    "power": ["vectorless", "1.757", "0.071", "0.007", "ooc", "mac"],
+    "rag": ["ask", "build_index", "kb_index", "voice"],
+    "voice": ["rag", "judge", "speech"],
+}
+
+
+def _expand_query(query: str) -> tuple[list[str], list[str]]:
+    q_toks = tokenize(query)
+    expanded = list(q_toks)
+    for t in q_toks:
+        expanded.extend(QUERY_EXPANSIONS.get(t, []))
+    return q_toks, expanded
+
+
 class JudgeRAG:
     def __init__(self, index_path: Path = INDEX_PATH) -> None:
         if not index_path.is_file():
@@ -167,58 +273,7 @@ class JudgeRAG:
         self.env = load_env()
 
     def retrieve(self, query: str, top_k: int = 5) -> list[dict[str, Any]]:
-        q_toks = tokenize(query)
-        # Boost exact domain synonyms for super crisp short-query matching
-        expansions = {
-            "dsp": ["dsp48", "dsp48e1", "use_dsp", "multiplier"],
-            "4b": ["w4a4", "9874", "speedup", "sw0", "planes"],
-            "8b": ["w8a8", "19106", "planes"],
-            "2x": ["1.935x", "19106", "9874", "ratio"],
-            "dma": ["axi_dma", "tvalid", "tready", "564", "hp0", "cache"],
-            "arm": ["ps", "cortex", "xtime_gettimer", "baseline", "uart", "hil"],
-            "hil": ["hardware", "loop", "pending", "uart", "arm"],
-            "ratio": ["19106", "9874", "1.935x", "1.991x", "2.000x", "compute"],
-            "speedup": ["ratio", "hil", "cycle_count", "benchmarks", "19106", "9874"],
-            "glossary": ["01_glossary_full_forms", "full", "form"],
-            "team": ["priyanraj", "mahadevan", "cce25020", "cce25004", "workstream"],
-            "member": ["priyanraj", "mahadevan", "cce25020", "cce25004"],
-            "vivado": ["wns", "lut", "bram", "timing", "dsp48"],
-            "timing": ["wns", "100", "fmax", "pipeline"],
-            "argmax": ["post_proc_argmax", "tie", "logit", "class"],
-            "acc": ["26", "9191424", "overflow", "signed"],
-            "accumulator": ["26", "9191424", "overflow", "signed"],
-            "bram": ["ramb36", "ramb18", "140", "24.5"],
-            "ram": ["bram", "ramb36", "140", "24.5"],
-            "multiplication": ["serial", "lsb", "plane", "shift", "use_dsp"],
-            "serial": ["lsb", "plane", "shift", "add", "use_dsp"],
-            "imu": ["software", "raw", "imu_validation", "91.67", "83.33", "external"],
-            "extractor": ["imu_validation", "1.8121", "0.11731", "0.9732"],
-            "128x6": ["imu_validation", "1.8121", "0.11731", "0.9732"],
-            "hand": ["imu", "software", "external", "laptop"],
-            "sensor": ["imu", "software", "external"],
-            "constraints": ["zedboard_ps4", "xdc", "f22", "lvcmos18", "digilent"],
-            "pin": ["zedboard_ps4", "xdc", "f22", "lvcmos18", "digilent"],
-            "sw0": ["precision_ctrl_fsm", "active_mode", "synchronizer", "mid"],
-            "switch": ["sw0", "precision_ctrl_fsm", "active_mode"],
-            "vitis": ["main", "ps_only_bench", "pl_only_bench", "c_standalone_bench", "xsa", "boot", "vitis_ps_pl_c_benchmarks"],
-            "code": ["location", "rtl", "sw", "golden", "tb", "vivado", "code_locations_map"],
-            "location": ["code", "path", "rtl", "sw", "golden", "tb", "vivado", "code_locations_map"],
-            "where": ["location", "code", "path", "rtl", "sw", "golden", "tb", "code_locations_map"],
-            "file": ["code", "location", "path", "rtl", "sw", "code_locations_map"],
-            "benchmark": ["benchmarks", "uci", "har", "n300", "ooc", "mac", "benchmarks_catalog"],
-            "benchmarks": ["benchmark", "uci", "har", "n300", "ooc", "mac", "benchmarks_catalog"],
-            "dataset": ["uci", "har", "2947", "7352", "561", "golden"],
-            "verilog": ["rtl", "bit_serial_pe_array", "bit_serial_serializer_bram", "precision_ctrl_fsm", "post_proc_argmax", "axi_demo_if"],
-            "rtl": ["verilog", "bit_serial_pe_array", "bit_serial_serializer_bram", "precision_ctrl_fsm", "post_proc_argmax", "axi_demo_if"],
-            "firmware": ["sw", "main", "all_benchmarks_suite", "ps_only_bench", "pl_only_bench", "boot"],
-            "testbench": ["tb", "tb_mod1_serializer_bram", "tb_mod2_pe_array", "tb_ps4_system", "verilator", "xsim"],
-            "power": ["vectorless", "1.757", "0.071", "0.007", "ooc", "mac"],
-            "rag": ["ask", "build_index", "kb_index", "voice"],
-            "voice": ["rag", "judge", "speech"],
-        }
-        expanded = list(q_toks)
-        for t in q_toks:
-            expanded.extend(expansions.get(t, []))
+        _, expanded = _expand_query(query)
 
         k1, b = 1.4, 0.65
         scored: list[tuple[float, dict[str, Any]]] = []
@@ -235,7 +290,7 @@ class JudgeRAG:
                     f = tf[t]
                     idf = self.idf.get(t, 0.5)
                     score += idf * (f * (k1 + 1.0)) / (f + k1 * (1.0 - b + b * dl / self.avg_dl))
-            # Prior boost strictly for canonical docs/00_..10_*.md, CYCLE_COUNT, PROTOCOL, reports/, and proofs/
+            # Prior boost strictly for canonical docs/guides/00_..13_*.md, docs/README.md, root OSS docs, reports/, and proofs/
             if _is_canonical_doc(p):
                 score *= 1.55
             if score > 0:
@@ -406,6 +461,7 @@ class JudgeRAG:
                 f"(**{c.get('speedup_compute_plus_post', 'pending')}x** compute+post only; "
                 f"**{c.get('speedup_pure_compute', 'pending')}x** pure compute)."
             )
+        q_toks, expanded = _expand_query(question)
         for c in chunks[:3]:
             clean = _sanitize_excerpt_for_pending_hil(c["path"], c["text"], hil_pending)
             lines = [
@@ -415,7 +471,10 @@ class JudgeRAG:
             ]
             max_lines = 12 if c["path"].startswith("repo://") else 6
             max_len = 900 if c["path"].startswith("repo://") else 480
-            snippet = " ".join(lines[:max_lines])[:max_len]
+            if c["path"].startswith("repo://"):
+                snippet = " ".join(lines[:max_lines])[:max_len]
+            else:
+                snippet = " ".join(_best_excerpt("\n".join(lines), q_toks, max_len, expanded).splitlines())
             bullets.append(f"- **{c['title']}** (`{c['path']}`): {snippet}")
         if not bullets:
             bullets.append(self.pinned_facts)
@@ -486,11 +545,13 @@ class JudgeRAG:
 
         safe_ans, ans_redacted = redact_secrets(ans_text, self.env)
         any_redacted = ans_redacted
+        q_toks, expanded = _expand_query(question)
         safe_citations = []
         for c in chunks:
             p_txt, r1 = redact_secrets(c["path"], self.env)
             t_txt, r2 = redact_secrets(c["title"], self.env)
-            e_txt, r3 = redact_secrets(_sanitize_excerpt_for_pending_hil(c["path"], c["text"], hil_pending)[:320], self.env)
+            sanitized = _sanitize_excerpt_for_pending_hil(c["path"], c["text"], hil_pending)
+            e_txt, r3 = redact_secrets(_best_excerpt(sanitized, q_toks, 320, expanded), self.env)
             any_redacted = any_redacted or r1 or r2 or r3
             safe_citations.append({"path": p_txt, "title": t_txt, "score": c["score"], "excerpt": e_txt})
 

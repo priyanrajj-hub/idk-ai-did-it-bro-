@@ -15,15 +15,17 @@ ROOT = Path(__file__).resolve().parent.parent
 LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 HTML_SRC_RE = re.compile(r"""(?:src|href)=["']([^"']+)["']""", re.IGNORECASE)
 
-SKIP_PREFIXES = ("http://", "https://", "mailto:", "tel:", "data:", "javascript:", "#")
+SKIP_PREFIXES = ("http://", "https://", "mailto:", "repo://", "tel:", "data:", "javascript:", "#")
 
 
 def iter_active_markdown() -> list[Path]:
+    """Collect active Markdown files: root *.md, docs/**/*.md, proofs/**/*.md, .github/**/*.md, and module docs (skipping archive/)."""
     files: list[Path] = []
     for p in ROOT.rglob("*.md"):
         rel = p.relative_to(ROOT).as_posix()
         if (
             rel.startswith("archive/")
+            or "/archive/" in rel
             or rel.startswith(".git/")
             or rel.startswith("node_modules/")
             or "/node_modules/" in rel
@@ -54,7 +56,8 @@ def main() -> int:
     broken: list[tuple[str, int, str, str]] = []
     checked = 0
 
-    for md in iter_active_markdown():
+    md_files = iter_active_markdown()
+    for md in md_files:
         text = md.read_text(encoding="utf-8", errors="ignore")
         rel_md = md.relative_to(ROOT).as_posix()
         in_fence = False
@@ -72,10 +75,10 @@ def main() -> int:
             targets += [m.group(1) for m in HTML_SRC_RE.finditer(cleaned)]
 
             for raw in targets:
-                if not raw or raw.strip().startswith(SKIP_PREFIXES):
+                if not raw or raw.strip().lower().startswith(SKIP_PREFIXES):
                     continue
                 target = normalize_target(raw)
-                if not target or target.startswith(SKIP_PREFIXES):
+                if not target or target.lower().startswith(SKIP_PREFIXES):
                     continue
                 checked += 1
                 # Relative to file parent; also accept repo-root paths if starts with /
@@ -86,7 +89,7 @@ def main() -> int:
                 if not cand.exists():
                     broken.append((rel_md, lineno, raw, cand.relative_to(ROOT).as_posix() if str(cand).startswith(str(ROOT)) else str(cand)))
 
-    print(f"Checked {checked} links across {len(iter_active_markdown())} Markdown files.")
+    print(f"Checked {checked} links across {len(md_files)} Markdown files.")
     if broken:
         print(f"FAIL: Found {len(broken)} broken relative link(s):")
         for rel_md, lineno, raw, resolved in broken:

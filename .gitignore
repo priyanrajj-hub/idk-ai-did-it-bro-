@@ -18,6 +18,7 @@ vivado/ip_repo/
 *.jou
 *.log
 !reports/sim/*.log
+*.backup.*
 *.str
 .Xil/
 vivado_pid*.debug
@@ -45,6 +46,7 @@ BOOT.BIN
 
 # Local secrets & Vercel CLI state (NEVER commit API keys or link metadata)
 .env
+.env*
 *.env
 judge_rag/.env
 .vercel/

@@ -1,19 +1,19 @@
 # 03 · Inputs, Data Formats, End-to-End Workflow & Outputs
 
-This file answers **"Where do the inputs come from, what exact format is transferred at every hop, which module handles it, and how are outputs formatted?"** (Matching [`reports/PS4_ZedRush_Final_Report.pdf`](reports/PS4_ZedRush_Final_Report.pdf).)
+This file answers **"Where do the inputs come from, what exact format is transferred at every hop, which module handles it, and how are outputs formatted?"** (Matching [`reports/PS4_ZedRush_Final_Report.pdf`](../../reports/PS4_ZedRush_Final_Report.pdf).)
 
 ---
 
 ## 1. Where the Inputs Come From
 
-The classifier takes **one 561-feature motion vector** from the **UCI Human Activity Recognition (HAR)** test set (`2,947` vectors, standardized smartphone accelerometer + gyroscope statistics), quantized offline by `golden/run_golden.py` and embedded in DDR3 via [`sw/model_data.h`](sw/model_data.h) (both 8-bit and 4-bit versions).
+The classifier takes **one 561-feature motion vector** from the **UCI Human Activity Recognition (HAR)** test set (`2,947` vectors, standardized smartphone accelerometer + gyroscope statistics), quantized offline by `golden/run_golden.py` and embedded in DDR3 via [`sw/model_data.h`](../../sw/model_data.h) (both 8-bit and 4-bit versions).
 
 Inputs can be triggered in **3 ways** on the ZedBoard:
 1. **Physical Slide Switches (live demo):** `SW[7:1]` selects sample index `2 × SW[7:1]`, and `SW0` picks precision (`0` = 4-bit, `1` = 8-bit).
 2. **Physical Pushbuttons:** `BTNL`/`BTNU` = previous/next sample, `BTND` = compare 8b vs 4b, `BTNC` = 50-sample burst, `BTNR` = 300-sample sweep.
-3. **USB-UART (`J14`, `115200 8N1`) Commands** from WebSerial or Python ([`tools/hil_test.py`](tools/hil_test.py)): `PING`, `status`, `regs`, `set mode <0|1|sw0>`, `infer idx <i> [mode]`, `infer features <mode> <y> <561 ints>`, `BOTH <i>`, `burst <n> [mode]`, `sweep [mode]`.
+3. **USB-UART (`J14`, `115200 8N1`) Commands** from WebSerial or Python ([`tools/hil_test.py`](../../tools/hil_test.py)): `PING`, `status`, `regs`, `set mode <0|1|sw0>`, `infer idx <i> [mode]`, `infer features <mode> <y> <561 ints>`, `BOTH <i>`, `burst <n> [mode]`, `sweep [mode]`.
 
-> **Software-only illustration:** The Vercel web app also includes a phone-motion **128 × 6 raw IMU → 561 features** converter (`361` zero-phase `0.3 Hz` Butterworth + spectral/correlation/AR/angle features). It is **not** wired into the ZedBoard path (Rule 6 forbids external sensors on the board demo). Validated on 12 real UCI HAR samples: `91.67%` 8-bit (`11/12`) / `83.33%` 4-bit (`10/12`), `mean_abs_error = 0.05335`, `max_abs_error = 1.8121`, `RMSE = 0.11731`, Pearson `r = 0.9732` ([`reports/imu_validation.json`](reports/imu_validation.json)).
+> **Software-only illustration:** The Vercel web app also includes a phone-motion **128 × 6 raw IMU → 561 features** converter (`361` zero-phase `0.3 Hz` Butterworth + spectral/correlation/AR/angle features). It is **not** wired into the ZedBoard path (Rule 6 forbids external sensors on the board demo). Validated on 12 real UCI HAR samples: `91.67%` 8-bit (`11/12`) / `83.33%` 4-bit (`10/12`), `mean_abs_error = 0.05335`, `max_abs_error = 1.8121`, `RMSE = 0.11731`, Pearson `r = 0.9732` ([`reports/imu_validation.json`](../../reports/imu_validation.json)).
 
 ---
 
@@ -70,4 +70,4 @@ Inputs can be triggered in **3 ways** on the ZedBoard:
 | `0x18` / `0x1C` | `CYC_4B_LAST` / `CYC_8B_LAST` | RO | Last 4-bit / 8-bit cycle count |
 | `0x20` | `CONFIG_META` | RO | Packed shifts & `PE = 16`, `ACC = 26b`, `DSP = 0` |
 
-Full wire protocol & HIL script: [`tools/hil_test.py`](tools/hil_test.py) (`--samples 300`, `115200 8N1`).
+Full wire protocol & HIL script: [`tools/hil_test.py`](../../tools/hil_test.py) (`--samples 300`, `115200 8N1`).

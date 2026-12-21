@@ -17,23 +17,27 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_INDEX = Path(__file__).resolve().parent / "kb_index.json"
 
 TARGET_FILES = [
-    # Root Judge Entry Guides (00..13) + README / START_HERE
-    ("00_START_HERE_JUDGES.md", "Judge Navigation Guide"),
-    ("01_PROBLEM_STATEMENT_COMPLIANCE.md", "Problem Statement Compliance & Tick-Mark Sheet"),
-    ("02_ARCHITECTURE_AND_5_MODULES.md", "5-Module PL Architecture, Bit-Widths & Cycle Formula"),
-    ("03_INPUTS_DATA_FORMATS_AND_WORKFLOW.md", "Inputs, Data Formats, End-to-End Workflow & Outputs"),
-    ("04_GOLDEN_MODEL_AND_ACCURACY.md", "Golden Model, Quantization, 26-bit Proof & Accuracy"),
-    ("05_ZERO_DSP48_AND_NO_MULTIPLIER_PROOF.md", "Zero DSP48E1 & Zero Hardware Multiplier Proof"),
-    ("06_VERIFICATION_AND_WAVEFORMS.md", "Self-Checking Verification, Testbenches & Waveforms"),
-    ("07_VIVADO_UTILIZATION_TIMING_POWER.md", "Vivado Utilization, Timing & Power"),
-    ("08_BENCHMARKS_AND_MAC_COMPARISON.md", "Benchmarks: 4b vs 8b, OOC PE vs MAC & PL vs ARM"),
-    ("09_ON_BOARD_ZEDBOARD_RESULTS_AND_SWITCH_GUIDE.md", "On-Board ZedBoard Results, Photos & Switch Guide"),
-    ("10_LIMITATIONS_AND_HONEST_TRADEOFFS.md", "Honest Limitations, Caveats & Future Work"),
-    ("11_JUDGE_QA_AND_FULL_FORMS_GLOSSARY.md", "Judge Q&A Cheat Sheet & Full-Forms Glossary"),
-    ("12_PS_PL_PARTITION_AND_TEAM_PLAN.md", "PS-PL Partition & Team Workstream Split"),
-    ("13_HOW_TO_REPRODUCE_AND_RELEASE_FILES.md", "Reproducibility & Release Binaries"),
-    ("START_HERE.md", "Quick-Start Guide & Repository Map"),
+    # Judge Entry Guides (docs/guides/00..13 + START_HERE), Docs Index & Root Governance
+    ("docs/guides/00_START_HERE_JUDGES.md", "Judge Navigation Guide"),
+    ("docs/guides/01_PROBLEM_STATEMENT_COMPLIANCE.md", "Problem Statement Compliance & Tick-Mark Sheet"),
+    ("docs/guides/02_ARCHITECTURE_AND_5_MODULES.md", "5-Module PL Architecture, Bit-Widths & Cycle Formula"),
+    ("docs/guides/03_INPUTS_DATA_FORMATS_AND_WORKFLOW.md", "Inputs, Data Formats, End-to-End Workflow & Outputs"),
+    ("docs/guides/04_GOLDEN_MODEL_AND_ACCURACY.md", "Golden Model, Quantization, 26-bit Proof & Accuracy"),
+    ("docs/guides/05_ZERO_DSP48_AND_NO_MULTIPLIER_PROOF.md", "Zero DSP48E1 & Zero Hardware Multiplier Proof"),
+    ("docs/guides/06_VERIFICATION_AND_WAVEFORMS.md", "Self-Checking Verification, Testbenches & Waveforms"),
+    ("docs/guides/07_VIVADO_UTILIZATION_TIMING_POWER.md", "Vivado Utilization, Timing & Power"),
+    ("docs/guides/08_BENCHMARKS_AND_MAC_COMPARISON.md", "Benchmarks: 4b vs 8b, OOC PE vs MAC & PL vs ARM"),
+    ("docs/guides/09_ON_BOARD_ZEDBOARD_RESULTS_AND_SWITCH_GUIDE.md", "On-Board ZedBoard Results, Photos & Switch Guide"),
+    ("docs/guides/10_LIMITATIONS_AND_HONEST_TRADEOFFS.md", "Honest Limitations, Caveats & Future Work"),
+    ("docs/guides/11_JUDGE_QA_AND_FULL_FORMS_GLOSSARY.md", "Judge Q&A Cheat Sheet & Full-Forms Glossary"),
+    ("docs/guides/12_PS_PL_PARTITION_AND_TEAM_PLAN.md", "PS-PL Partition & Team Workstream Split"),
+    ("docs/guides/13_HOW_TO_REPRODUCE_AND_RELEASE_FILES.md", "Reproducibility & Release Binaries"),
+    ("docs/guides/START_HERE.md", "Quick-Start Guide & Repository Map"),
+    ("docs/README.md", "Documentation Index & Guides Overview"),
     ("README.md", "Repository Overview & Results Summary"),
+    ("CONTRIBUTING.md", "Contributing Guide & PR Checklist"),
+    ("SECURITY.md", "Security Policy & Secret Hygiene"),
+    ("CHANGELOG.md", "Project Changelog & Verified Milestones"),
     # Kept Docs & Board Evidence
     ("docs/HARDWARE_BRINGUP.md", "ZedBoard Step-by-Step Board Bring-Up & Troubleshooting"),
     ("docs/JUDGE_DEMO_SCRIPT.md", "60-Second Click Path & 3-Minute Live Judge Demo Script"),
@@ -177,6 +181,7 @@ def build_code_locations_map() -> str:
         "- `tb/` (Testbenches): `tb_mod1_serializer_bram.v`..`tb_mod5_axi_demo_if.v`, `tb_ps4_system.v`, `tb_post_impl_timing.v`, `verilator_main.cpp` (2,947x2), `run_sims.py`, `test_c_baseline.c`.\n"
         "- `vivado/`: `tcl/build_bd_and_impl.tcl`, `tcl/compare_mac_vivado.tcl`, `tcl/post_impl_timing_sim.tcl`, `tcl/run_yosys_check.py`, `xdc/zedboard_ps4.xdc`.\n"
         "- `judge_rag/` (Vercel Voice RAG & Workbench): `public/index.html`, `api/ask.mjs`, `api/infer.mjs`, `api/benchmark.mjs`, `api/import_eval.mjs`, `lib/ps4_engine.mjs`, `build_index.py`, `rag_engine.py`. Local studio: `app/server.py`, `app/rtl_infer_runner.cpp`.\n"
+        "- `docs/` & CI: `docs/README.md`, `docs/guides/` (`00_START_HERE_JUDGES.md`..`13_HOW_TO_REPRODUCE_AND_RELEASE_FILES.md`, `START_HERE.md`), `proofs/`, `.github/workflows/ci.yml`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`.\n"
         "- `tools/` & `tests/`: `gen_site_data.py`, `gen_final_report.py`, `hil_test.py`, `validate_imu_extractor.py`, `check_links.py`, `test_number_consistency.py`, `test_rag_eval.py`. Release: `release/BOOT.BIN`, `ps4_system_wrapper.bit`, `.xsa`, `.elf`, `SHA256SUMS.txt`."
     )
 
@@ -185,9 +190,9 @@ def build_benchmarks_catalog() -> str:
     return (
         "# Benchmarks, Datasets & Comparisons Used in PS 4\n"
         "1. Dataset: UCI HAR (Human Activity Recognition) — 6 classes (Walking, Upstairs, Downstairs, Sitting, Standing, Laying), 561 features, 7,352 train / 2,947 test vectors (`golden/results.json`).\n"
-        "2. Full-test accuracy benchmark (`N=2,947`): Float32 vs quantized W8A8 & W4A4 (`golden/results.json`, `04_GOLDEN_MODEL_AND_ACCURACY.md`).\n"
+        "2. Full-test accuracy benchmark (`N=2,947`): Float32 vs quantized W8A8 & W4A4 (`golden/results.json`, `docs/guides/04_GOLDEN_MODEL_AND_ACCURACY.md`).\n"
         "3. On-board ZedBoard live benchmark (`N=300`, `COM14`, `sw/all_benchmarks_suite.c`, `reports/benchmarks_n300.json`): Just PS (ARM Cortex-A9 `-O2` C) vs Just PL (100 MHz FPGA `CYCLE_CNT`) vs Whole System (PS+AXI-DMA+PL), plus 300/300 golden parity.\n"
-        "4. Cycle scaling benchmark (8-bit W8A8 vs 4-bit W4A4): end-to-end (AXIS beat 0 -> done_pulse), compute+post only, pure compute (`02_ARCHITECTURE_AND_5_MODULES.md`, `reports/summary.json`).\n"
+        "4. Cycle scaling benchmark (8-bit W8A8 vs 4-bit W4A4): end-to-end (AXIS beat 0 -> done_pulse), compute+post only, pure compute (`docs/guides/02_ARCHITECTURE_AND_5_MODULES.md`, `reports/summary.json`).\n"
         "5. Out-of-Context (OOC) hardware comparison (`vivado/tcl/compare_mac_vivado.tcl`, `rtl/mac_baseline_ref.v`): 16-PE bit-serial vs parallel DSP-MAC vs parallel LUT-MAC at 100 MHz (Vivado vectorless Low-confidence power).\n"
         "6. Verification suites (`tb/run_sims.py`, `reports/sim_results.json`): 5 unit TBs, system TB, Verilator 2,947x2, Vivado xsim, routed SDF timing sim, Yosys `synth_xilinx` 0-DSP check.\n"
         "7. Software-only raw IMU demo validation (`tools/validate_imu_extractor.py`, `reports/imu_validation.json`): 12 real UCI HAR 128x6 windows via 361-feature 0.3 Hz Butterworth pipeline (never wired to ZedBoard)."
@@ -208,7 +213,7 @@ def _extract_md_title(fp: Path, fallback: str) -> str:
 
 
 def collect_target_files() -> list[tuple[str, str]]:
-    """Build deduplicated target list, prioritizing canonical docs/00_..10_*.md and proofs/*.md."""
+    """Build deduplicated target list, prioritizing canonical docs/guides/00_..13_*.md and proofs/*.md."""
     seen: set[str] = set()
     entries: list[tuple[str, str]] = []
 
@@ -219,10 +224,12 @@ def collect_target_files() -> list[tuple[str, str]]:
         seen.add(norm)
         entries.append((norm, title))
 
-    # 1. Root canonical numbered docs (00_START_HERE_JUDGES.md .. 13_*.md)
-    for fp in sorted(ROOT.glob("*.md")):
-        if re.match(r"^(0[0-9]|1[0-3])_.*\.md$", fp.name):
-            add(fp.name, _extract_md_title(fp, fp.stem.replace("_", " ")))
+    # 1. Canonical numbered judge guides (docs/guides/00_START_HERE_JUDGES.md .. 13_*.md) + START_HERE.md
+    guides_dir = ROOT / "docs" / "guides"
+    if guides_dir.is_dir():
+        for fp in sorted(guides_dir.glob("*.md")):
+            if re.match(r"^(0[0-9]|1[0-3])_.*\.md$", fp.name) or fp.name == "START_HERE.md":
+                add(f"docs/guides/{fp.name}", _extract_md_title(fp, fp.stem.replace("_", " ")))
 
     # 2. Proof notes (proofs/*.md)
     proofs_dir = ROOT / "proofs"

@@ -74,14 +74,21 @@ def _allowed_number_tokens() -> set[str]:
 
 
 def _scan_active_text_files() -> list[Path]:
-    files: list[Path] = [ROOT / "README.md", ROOT / "START_HERE.md"]
-    for p in sorted(ROOT.glob("[0-9][0-9]_*.md")):
-        files.append(p)
+    files: list[Path] = [ROOT / "README.md", ROOT / "docs" / "guides" / "START_HERE.md"]
+    for p in sorted((ROOT / "docs" / "guides").glob("[0-9][0-9]_*.md")):
+        if p not in files:
+            files.append(p)
     for p in sorted((ROOT / "docs").rglob("*.md")):
-        files.append(p)
+        if p not in files:
+            files.append(p)
     for p in sorted((ROOT / "proofs").glob("*.md")):
-        files.append(p)
+        if p not in files:
+            files.append(p)
     for rel in (
+        "docs/README.md",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "CHANGELOG.md",
         "reports/FINAL_REPORT.md",
         "reports/BENCHMARKS.md",
         "reports/VITIS_WORKSPACE_TABLE.md",
@@ -93,7 +100,7 @@ def _scan_active_text_files() -> list[Path]:
         "judge_rag/public/index.html",
     ):
         fp = ROOT / rel
-        if fp.is_file():
+        if fp.is_file() and fp not in files:
             files.append(fp)
     return files
 
@@ -194,15 +201,15 @@ def test_metrics_json_and_rag_kb_index_consistency() -> None:
     ):
         assert req in pf, f"kb_index pinned_facts missing {req} from metrics.json:\n{pf}"
 
-    # Headline numbers in START_HERE.md must all belong to allow-list / metrics.json
+    # Headline numbers in docs/guides/START_HERE.md must all belong to allow-list / metrics.json
     allowed = _allowed_number_tokens()
-    start_txt = (ROOT / "START_HERE.md").read_text(encoding="utf-8")
+    start_txt = (ROOT / "docs" / "guides" / "START_HERE.md").read_text(encoding="utf-8")
     # Strip markdown links/paths/dates/handles first
     clean = re.sub(r"\([^)]+\)", " ", start_txt)
     clean = re.sub(r"2026-\d{2}-\d{2}|\d{2}–\d{2}", " ", clean)
     found_nums = set(re.findall(r"\b\d[\d,]*(?:\.\d+)?\b", clean))
     unknown = [n for n in sorted(found_nums) if n.replace(",", "") not in allowed]
-    assert not unknown, f"Unrecognized metric numbers in START_HERE.md not backed by metrics.json/allow-list: {unknown}"
+    assert not unknown, f"Unrecognized metric numbers in docs/guides/START_HERE.md not backed by metrics.json/allow-list: {unknown}"
 
 
 if __name__ == "__main__":

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation Index
+    url: https://github.com/priyanrajj-hub/idk-ai-did-it-bro-/blob/main/docs/README.md
+    about: Browse judge guides, hardware bring-up, proofs, and architecture documentation.
+  - name: Live Workbench & Judge Q&A
+    url: https://ps4-judge-rag.vercel.app
+    about: Test 2,947 UCI HAR vectors in the browser and ask grounded questions about the repository.

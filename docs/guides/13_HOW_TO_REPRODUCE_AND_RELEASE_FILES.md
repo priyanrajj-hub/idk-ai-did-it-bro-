@@ -6,13 +6,13 @@
 
 | File | Purpose | How to Load on ZedBoard |
 |---|---|---|
-| [`release/BOOT.BIN`](release/BOOT.BIN) | Complete microSD boot image (`fsbl.elf` + `.bit` + `ps4_demo_app.elf` w/ calibrated `PS4_GTIMER_HZ` fix) | Copy to FAT32 SD card root, set `JP7..JP11` to SD boot (`MIO4/5=3V3`, `MIO2/3/6=GND`), power ON |
-| [`release/ps4_system_wrapper.bit`](release/ps4_system_wrapper.bit) | Routed `xc7z020clg484-1` FPGA bitstream (`0` DSP48, `WNS +1.413 ns`) | Program over `J17 PROG` via Vivado Hardware Manager or `sw/deploy_zedboard.py` |
-| [`release/ps4_system_wrapper.xsa`](release/ps4_system_wrapper.xsa) | Vivado 2026.1 hardware handoff archive (PS7 + AXI-DMA + GPIO + custom IP) | Input to Vitis `sw/build_sw.py` |
-| [`release/ps4_demo_app.elf`](release/ps4_demo_app.elf) | Bare-metal ARM Cortex-A9 `-O2` firmware executable | Run via `xsdb` / Vitis over `J17 PROG` |
-| [`release/SHA256SUMS.txt`](release/SHA256SUMS.txt) | SHA-256 checksums for all 4 binaries | Verify integrity after download |
+| [`release/BOOT.BIN`](../../release/BOOT.BIN) | Complete microSD boot image (`fsbl.elf` + `.bit` + `ps4_demo_app.elf` w/ calibrated `PS4_GTIMER_HZ` fix) | Copy to FAT32 SD card root, set `JP7..JP11` to SD boot (`MIO4/5=3V3`, `MIO2/3/6=GND`), power ON |
+| [`release/ps4_system_wrapper.bit`](../../release/ps4_system_wrapper.bit) | Routed `xc7z020clg484-1` FPGA bitstream (`0` DSP48, `WNS +1.413 ns`) | Program over `J17 PROG` via Vivado Hardware Manager or `sw/deploy_zedboard.py` |
+| [`release/ps4_system_wrapper.xsa`](../../release/ps4_system_wrapper.xsa) | Vivado 2026.1 hardware handoff archive (PS7 + AXI-DMA + GPIO + custom IP) | Input to Vitis `sw/build_sw.py` |
+| [`release/ps4_demo_app.elf`](../../release/ps4_demo_app.elf) | Bare-metal ARM Cortex-A9 `-O2` firmware executable | Run via `xsdb` / Vitis over `J17 PROG` |
+| [`release/SHA256SUMS.txt`](../../release/SHA256SUMS.txt) | SHA-256 checksums for all 4 binaries | Verify integrity after download |
 
-### Current [`release/SHA256SUMS.txt`](release/SHA256SUMS.txt)
+### Current [`release/SHA256SUMS.txt`](../../release/SHA256SUMS.txt)
 ```text
 9488b149aff4c501859b061b60d7404c45feca0de16f1b2eb4f4ecb2702722e6  ps4_system_wrapper.bit
 c07633dad343794769a07da7b8cfad70214728a0b3942ad1f865e88332c7fc79  ps4_system_wrapper.xsa
@@ -42,7 +42,7 @@ python tools/hil_test.py --samples 300
 python sw/uart_capture.py --port COM14
 ```
 
-Full step-by-step bring-up & troubleshooting: [`docs/HARDWARE_BRINGUP.md`](docs/HARDWARE_BRINGUP.md) · Pinned package versions: [`requirements.txt`](requirements.txt) · Auto-downloaded UCI HAR dataset instructions & SHA-256: [`golden/README.md`](golden/README.md).
+Full step-by-step bring-up & troubleshooting: [`docs/HARDWARE_BRINGUP.md`](../HARDWARE_BRINGUP.md) · Pinned package versions: [`requirements.txt`](../../requirements.txt) · Auto-downloaded UCI HAR dataset instructions & SHA-256: [`golden/README.md`](../../golden/README.md).
 
 ---
 

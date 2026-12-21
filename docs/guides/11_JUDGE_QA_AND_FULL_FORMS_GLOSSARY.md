@@ -25,13 +25,13 @@
 10. **Does the design have external sensors or violate Rule 6?**  
     No — the ZedBoard demo uses **only the ZedBoard + laptop USB**. The phone-motion IMU page in Vercel is strictly a software-only illustration (`91.67%` 8b / `83.33%` 4b on `12` real samples).
 
-Extended Q&A: [`docs/QA_CHEATSHEET.md`](docs/QA_CHEATSHEET.md) & [`docs/JUDGE_DEMO_SCRIPT.md`](docs/JUDGE_DEMO_SCRIPT.md).
+Extended Q&A: [`docs/QA_CHEATSHEET.md`](../QA_CHEATSHEET.md) & [`docs/JUDGE_DEMO_SCRIPT.md`](../JUDGE_DEMO_SCRIPT.md).
 
 ---
 
 ## 2. Full Forms of Abbreviations (Appendix A)
 
-Full interactive glossary in the web app (`Glossary` tab, [`judge_rag/public/data/glossary.json`](judge_rag/public/data/glossary.json)):
+Full interactive glossary in the web app (`Glossary` tab, [`judge_rag/public/data/glossary.json`](../../judge_rag/public/data/glossary.json)):
 
 | Abbreviation | Full Form | Simple Meaning |
 |---|---|---|

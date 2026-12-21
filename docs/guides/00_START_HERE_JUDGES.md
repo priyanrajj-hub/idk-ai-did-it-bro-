@@ -7,16 +7,16 @@
 **Team:** **PRIYANRAJ J** (`CCE25020`), **MAHADEVAN MS** (`CCE25004`) — Team *"IDK AI DID IT BRO"*  
 **Hackathon:** Zed Rush 24-Hour FPGA Hackathon (`DREAM`, Amrita Vishwa Vidyapeetham, Chennai — 19–20 Dec 2026)  
 **Live Dashboard (Vercel):** https://ps4-judge-rag.vercel.app  
-**Full IEEE-Style Paper:** [reports/PS4_ZedRush_Final_Report.pdf](reports/PS4_ZedRush_Final_Report.pdf)  
-**Final 7-Slide Presentation:** [docs/PS4_ZedRush_Review3.pptx](docs/PS4_ZedRush_Review3.pptx)
+**Full IEEE-Style Paper:** [reports/PS4_ZedRush_Final_Report.pdf](../../reports/PS4_ZedRush_Final_Report.pdf)  
+**Final 7-Slide Presentation:** [docs/PS4_ZedRush_Review3.pptx](../PS4_ZedRush_Review3.pptx)
 
 | Physical ZedBoard (`POWER` + Blue `DONE` + `LD[7:0]`) | Live Vercel Hologram & ZedBoard PL Lock |
 | :---: | :---: |
-| ![ZedBoard Live Hardware Close-Up](docs/board_evidence/11_zedboard_closeup_leds_done_power.jpg) | ![Live Vercel Connected ZedBoard Hologram](docs/board_evidence/13_vercel_live_zedboard_connected_hologram.png) |
+| ![ZedBoard Live Hardware Close-Up](../board_evidence/11_zedboard_closeup_leds_done_power.jpg) | ![Live Vercel Connected ZedBoard Hologram](../board_evidence/13_vercel_live_zedboard_connected_hologram.png) |
 
-> **Click any file below directly from the GitHub homepage to inspect proof for every rubric item:**
+> **Click any guide below inside `docs/guides/` to inspect proof for every rubric item:**
 
-| Judge Question | Open This Top-Level File | Key Verified Result |
+| Judge Question | Open This Guide | Key Verified Result |
 |---|---|---|
 | Does it meet **every PDF rule & rubric item**? | [01_PROBLEM_STATEMENT_COMPLIANCE.md](01_PROBLEM_STATEMENT_COMPLIANCE.md) | All 6 hard rules & Reviews 1–3 mapped to evidence files |
 | Show me the **5-module architecture & block diagram** | [02_ARCHITECTURE_AND_5_MODULES.md](02_ARCHITECTURE_AND_5_MODULES.md) | Block diagram PNG, M1–M5 table, bit-widths, cycle formula |
@@ -28,7 +28,7 @@
 | Show me **benchmarks, 4b vs 8b & MAC comparison** | [08_BENCHMARKS_AND_MAC_COMPARISON.md](08_BENCHMARKS_AND_MAC_COMPARISON.md) | `19,106` vs `9,874` cyc (`1.935x`); `2.66x` LUT / `3.0x` dyn W vs MAC |
 | Show me **physical ZedBoard proof & how to flip switches** | [09_ON_BOARD_ZEDBOARD_RESULTS_AND_SWITCH_GUIDE.md](09_ON_BOARD_ZEDBOARD_RESULTS_AND_SWITCH_GUIDE.md) | Photos, UART screenshots, live `SW0` video, all 6 class switch codes |
 | What are the **honest limitations & future work**? | [10_LIMITATIONS_AND_HONEST_TRADEOFFS.md](10_LIMITATIONS_AND_HONEST_TRADEOFFS.md) | `COM14` (`N=300`): ARM `-O2` `232.6/232.8 us` vs PL `191.0/98.7 us` (**`1.21x` / `2.35x`**); `1.935x` 8b->4b |
-| **Standalone Vitis PS, PL & C Benchmarks** | [reports/VITIS_WORKSPACE_TABLE.md](reports/VITIS_WORKSPACE_TABLE.md) | Pure C (`sw/c_standalone_bench.c`), PS (`ps_only_bench.elf`), PL (`pl_only_bench.elf`) |
+| **Standalone Vitis PS, PL & C Benchmarks** | [reports/VITIS_WORKSPACE_TABLE.md](../../reports/VITIS_WORKSPACE_TABLE.md) | Pure C (`sw/c_standalone_bench.c`), PS (`ps_only_bench.elf`), PL (`pl_only_bench.elf`) |
 | **Q&A defense cheat sheet & glossary (full forms)** | [11_JUDGE_QA_AND_FULL_FORMS_GLOSSARY.md](11_JUDGE_QA_AND_FULL_FORMS_GLOSSARY.md) | Fast answers to judge questions + every acronym expanded |
 | Clear **PS vs PL split & team task plan** | [12_PS_PL_PARTITION_AND_TEAM_PLAN.md](12_PS_PL_PARTITION_AND_TEAM_PLAN.md) | Exact ARM vs FPGA boundary + Priyanraj J & Mahadevan MS split |
 | **Reproduce everything & download release files** | [13_HOW_TO_REPRODUCE_AND_RELEASE_FILES.md](13_HOW_TO_REPRODUCE_AND_RELEASE_FILES.md) | `BOOT.BIN`, `.bit`, `.xsa`, `.elf`, `SHA256SUMS.txt`, `make` commands |
@@ -38,8 +38,8 @@
 ## Single Source of Truth (Every Number Verified)
 
 Every number across these files comes directly from generated machine-readable reports:
-- [`reports/summary.json`](reports/summary.json) (Vivado 2026.1 post-implementation utilization, timing, power, OOC MAC comparison, SDF timing simulation)
-- [`golden/results.json`](golden/results.json) (UCI HAR accuracy, shifts, 26-bit accumulator bounds, cycle formula)
-- [`reports/sim_results.json`](reports/sim_results.json) (5 unit TBs + Icarus + Verilator `2,947 × 2` + Vivado `xsim`)
-- [`reports/yosys_synth_summary.json`](reports/yosys_synth_summary.json) (independent open-source Yosys `synth_xilinx` check)
-- [`docs/board_evidence/`](docs/board_evidence/) (physical ZedBoard photos, UART logs, live `SW0` MP4 video, raw v1 HIL capture)
+- [`reports/summary.json`](../../reports/summary.json) (Vivado 2026.1 post-implementation utilization, timing, power, OOC MAC comparison, SDF timing simulation)
+- [`golden/results.json`](../../golden/results.json) (UCI HAR accuracy, shifts, 26-bit accumulator bounds, cycle formula)
+- [`reports/sim_results.json`](../../reports/sim_results.json) (5 unit TBs + Icarus + Verilator `2,947 × 2` + Vivado `xsim`)
+- [`reports/yosys_synth_summary.json`](../../reports/yosys_synth_summary.json) (independent open-source Yosys `synth_xilinx` check)
+- [`docs/board_evidence/`](../board_evidence/) (physical ZedBoard photos, UART logs, live `SW0` MP4 video, raw v1 HIL capture)

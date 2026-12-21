@@ -513,7 +513,7 @@ def main() -> int:
         ),
         "06_ps4_4bit_vs_8bit_speedup_and_accuracy.md": (
             "# Proof 06 — Dynamic Precision Scaling (`SW0`) 4-bit vs 8-bit Cycles & Accuracy\n\n"
-            f"- **Cycle Definition (`02_ARCHITECTURE_AND_5_MODULES.md`):** `{cm['definition']}`.\n"
+            f"- **Cycle Definition (`docs/guides/02_ARCHITECTURE_AND_5_MODULES.md`):** `{cm['definition']}`.\n"
             f"- **8-bit (`SW0=1`, `W8A8`):** `{cm['cycles_8b']}` cycles (`{cm['pl_us_8b']} us` @ 100 MHz), Test Accuracy = **`{acc['w8a8']}%`** (`{ver_c8_str}`).\n"
             f"- **4-bit (`SW0=0`, `W4A4`):** `{cm['cycles_4b']}` cycles (`{cm['pl_us_4b']} us` @ 100 MHz), Test Accuracy = **`{acc['w4a4']}%`** (`{ver_c4_str}`).\n"
             f"- **Speedup:** `{ratio_e2e}` end-to-end (incl. shared `{rx_cyc}`-cycle AXI-Stream RX), compute+post only (`{ratio_cp}`), `{ratio_comp}` pure bit-plane compute. Note: the `0.34%` 4b>8b test-accuracy gap on `N=2,947` is within `±0.8%` binomial sampling noise and we do not claim 4-bit is more accurate.\n"

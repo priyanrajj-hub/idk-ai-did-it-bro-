@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+title: "PS 4: MAC-Free Bit-Serial Neural Computation Engine"
+message: "If you use this hardware architecture, firmware, golden model, or benchmark suite in your work, please cite it using the metadata below."
+type: software
+authors:
+  - given-names: Priyanraj
+    family-names: J
+  - given-names: Mahadevan
+    family-names: MS
+repository-code: "https://github.com/priyanrajj-hub/idk-ai-did-it-bro-"
+url: "https://ps4-judge-rag.vercel.app"
+license: MIT
+version: "1.3.0"
+date-released: "2026-12-21"
+abstract: >-
+  A zero-DSP48E1, MAC-free bit-serial neural computation engine implementing a
+  dynamic-precision (W8A8/W4A4) 561->64->6 UCI HAR MLP accelerator on the
+  Digilent ZedBoard (Zynq-7000 XC7Z020-CLG484-1) at 100 MHz, accompanied by
+  bit-exact Python/C/Verilog verification suites, on-board N=300 benchmarks,
+  and a grounded Judge Q&A RAG web workbench.
+keywords:
+  - fpga
+  - bit-serial
+  - mac-free
+  - zedboard
+  - zynq-7000
+  - zero-dsp
+  - quantized-neural-network
+  - uci-har
+  - verilog
+  - hardware-accelerator

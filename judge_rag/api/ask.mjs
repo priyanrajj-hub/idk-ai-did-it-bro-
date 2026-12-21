@@ -49,6 +49,8 @@ const EXPANSIONS = {
   benchmark: ["benchmarks", "uci", "har", "n300", "ooc", "mac", "benchmarks_catalog"],
   benchmarks: ["benchmark", "uci", "har", "n300", "ooc", "mac", "benchmarks_catalog"],
   dataset: ["uci", "har", "2947", "7352", "561", "golden"],
+  verilator: ["2947", "5894", "06_verification_and_waveforms", "verilator_main", "sim_results"],
+  samples: ["2947", "5894", "uci", "har"],
   verilog: ["rtl", "bit_serial_pe_array", "bit_serial_serializer_bram", "precision_ctrl_fsm", "post_proc_argmax", "axi_demo_if"],
   rtl: ["verilog", "bit_serial_pe_array", "bit_serial_serializer_bram", "precision_ctrl_fsm", "post_proc_argmax", "axi_demo_if"],
   firmware: ["sw", "main", "all_benchmarks_suite", "ps_only_bench", "pl_only_bench", "boot"],
@@ -62,6 +64,10 @@ const CANONICAL_BOOST_DOCS = new Set([
   "repo://code_locations_map",
   "repo://benchmarks_catalog",
   "README.md",
+  "docs/README.md",
+  "CONTRIBUTING.md",
+  "SECURITY.md",
+  "CHANGELOG.md",
   "docs/QA_CHEATSHEET.md",
   "docs/ARM_BASELINE_AUDIT.md",
   "docs/JUDGE_DEMO_SCRIPT.md",
@@ -139,7 +145,7 @@ const SECRET_REFUSAL_MSG =
 
 function isCanonicalDoc(docPath) {
   return (
-    /^(0[0-9]|1[0-3])_.*\.md$/.test(docPath) ||
+    /^docs\/guides\/(0[0-9]|1[0-3])_.*\.md$/.test(docPath) ||
     docPath.startsWith("proofs/") ||
     CANONICAL_BOOST_DOCS.has(docPath)
   );
@@ -180,12 +186,69 @@ function tokenize(text) {
   return toks.filter((t) => t.length > 1 && !STOPWORDS.has(t));
 }
 
-function retrieve(query, topK = 5) {
+function expandQuery(query) {
   const qToks = tokenize(query);
   const expanded = [...qToks];
   for (const t of qToks) {
     if (EXPANSIONS[t]) expanded.push(...EXPANSIONS[t]);
   }
+  return { qToks, expanded };
+}
+
+function bestExcerpt(text, qToks, maxLen = 320, expToks = []) {
+  const s = String(text || "");
+  if (!s) return "";
+  if (s.length <= maxLen || (!qToks.length && !expToks.length)) return s.slice(0, maxLen);
+  const qSet = new Set(qToks);
+  const eSet = new Set(expToks.filter((t) => !qSet.has(t)));
+  const lines = s.split(/\r?\n/);
+  if (!lines.length) return s.slice(0, maxLen);
+  let bestIdx = -1;
+  let bestScore = 0;
+  for (let i = 0; i < lines.length; i += 1) {
+    const lnToks = new Set(tokenize(lines[i]));
+    let sc = 0;
+    for (const t of qSet) if (lnToks.has(t)) sc += 3;
+    for (const t of eSet) if (lnToks.has(t)) sc += 1;
+    if (sc > bestScore) {
+      bestScore = sc;
+      bestIdx = i;
+    }
+  }
+  if (bestScore <= 0 || bestIdx < 0) return s.slice(0, maxLen);
+  const anchor = lines[bestIdx];
+  if (anchor.length >= maxLen) {
+    const low = anchor.toLowerCase();
+    let hit = -1;
+    for (const t of [...qSet, ...eSet]) {
+      const idx = low.indexOf(t);
+      if (idx >= 0 && (hit < 0 || idx < hit)) hit = idx;
+    }
+    const start = Math.max(0, (hit >= 0 ? hit : 0) - Math.floor(maxLen / 4));
+    return anchor.slice(start, start + maxLen);
+  }
+  let lo = bestIdx;
+  let hi = bestIdx;
+  let total = anchor.length;
+  for (;;) {
+    let added = false;
+    if (hi + 1 < lines.length && total + 1 + lines[hi + 1].length <= maxLen) {
+      hi += 1;
+      total += 1 + lines[hi].length;
+      added = true;
+    }
+    if (lo - 1 >= 0 && total + 1 + lines[lo - 1].length <= maxLen) {
+      lo -= 1;
+      total += 1 + lines[lo].length;
+      added = true;
+    }
+    if (!added) break;
+  }
+  return lines.slice(lo, hi + 1).join("\n").slice(0, maxLen);
+}
+
+function retrieve(query, topK = 5) {
+  const { expanded } = expandQuery(query);
   const k1 = 1.4;
   const b = 0.65;
   const scored = [];
@@ -352,15 +415,16 @@ function offlineAnswer(question, chunks, metrics) {
     return `Verified Grounded Response (offline mode, \`public/data/metrics.json\`):\n${lines.join("\n")}`;
   }
 
+  const { qToks, expanded } = expandQuery(question);
   const bullets = chunks.slice(0, 3).map((c) => {
     const cleanText = sanitizeExcerptForPendingHil(c.path, c.text, hilPending);
-    const snippet = cleanText
+    const cleanedLines = cleanText
       .split(/\r?\n/)
       .map((l) => l.trim())
-      .filter((l) => l && !l.startsWith("#") && !/^[-|=:\s]+$/.test(l))
-      .slice(0, c.path.startsWith("repo://") ? 12 : 6)
-      .join(" ")
-      .slice(0, c.path.startsWith("repo://") ? 900 : 480);
+      .filter((l) => l && !l.startsWith("#") && !/^[-|=:\s]+$/.test(l));
+    const snippet = c.path.startsWith("repo://")
+      ? cleanedLines.slice(0, 12).join(" ").slice(0, 900)
+      : bestExcerpt(cleanedLines.join("\n"), qToks, 480, expanded).replace(/\s*\n\s*/g, " ");
     return `- **${c.title}** (\`${c.path}\`): ${snippet}`;
   });
   const header = hilPending && wantsOnboard
@@ -436,10 +500,12 @@ export async function POST(request) {
     if (!answer) answer = offlineAnswer(question, chunks, metrics);
     const scrubbedAns = redactSecrets(answer);
     let anyRedacted = scrubbedAns.redacted;
+    const { qToks, expanded } = expandQuery(question);
     const safeCitations = chunks.map((c) => {
       const scPath = redactSecrets(c.path);
       const scTitle = redactSecrets(c.title);
-      const scEx = redactSecrets(sanitizeExcerptForPendingHil(c.path, c.text, hilPending).slice(0, 320));
+      const sanitized = sanitizeExcerptForPendingHil(c.path, c.text, hilPending);
+      const scEx = redactSecrets(bestExcerpt(sanitized, qToks, 320, expanded));
       if (scPath.redacted || scTitle.redacted || scEx.redacted) anyRedacted = true;
       return {
         path: scPath.text,
