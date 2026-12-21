@@ -158,7 +158,7 @@
   }
   .mono-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
-  select, input[type=number], input[type=text] {
+  select, input[type=number], input[type=text], textarea {
     background: var(--well);
     color: var(--text);
     border: 1px solid var(--border);
@@ -168,7 +168,16 @@
     font-size: 12px;
     outline: none;
   }
-  select:focus, input:focus { border-color: var(--border-hi); }
+  select:focus, input:focus, textarea:focus { border-color: var(--border-hi); }
+  #ragQuestion {
+    flex: 1;
+    min-width: min(220px, 100%);
+    min-height: 32px;
+    max-height: 140px;
+    line-height: 1.45;
+    resize: none;
+    overflow-y: hidden;
+  }
 
   button {
     background: var(--surface-2);
@@ -242,7 +251,11 @@
   .kpi-pill-k { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
   .kpi-pill-v { font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: var(--text); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .kpi-pill-s { font-family: var(--font-mono); font-size: 10px; color: var(--text-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  @media(max-width: 1080px) { .kpi-ribbon { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media(max-width: 1080px) {
+    .kpi-ribbon { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi-pill-card:last-child { grid-column: 1 / -1; }
+    .kpi-pill-v, .kpi-pill-s { white-space: normal; overflow-wrap: anywhere; }
+  }
   .panel-hd {
     display: flex;
     align-items: center;
@@ -1116,11 +1129,13 @@
       <option id="optMode4" value="4b">SW0=0 &middot; 4-bit W4A4</option>
     </select>
 
-    <span class="lbl-inline" style="margin-left:6px;">Sample</span>
-    <button onclick="stepSample(-1)" title="Previous test vector">&larr;</button>
-    <input id="sampleIdx" type="number" min="0" max="2946" value="79" style="width:74px;" onchange="runInfer()" />
-    <button onclick="stepSample(1)" title="Next test vector">&rarr;</button>
-    <button id="btnStream" class="btn-hi" onclick="toggleStream()">Stream</button>
+    <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap;margin-left:6px;max-width:100%;">
+      <span class="lbl-inline" style="margin-right:0;">Sample</span>
+      <button onclick="stepSample(-1)" title="Previous test vector">&larr;</button>
+      <input id="sampleIdx" type="number" min="0" max="2946" value="79" style="width:74px;" onchange="runInfer()" />
+      <button onclick="stepSample(1)" title="Next test vector">&rarr;</button>
+      <button id="btnStream" class="btn-hi" onclick="toggleStream()">Stream</button>
+    </span>
   </div>
 
   <div class="grp">
@@ -1721,7 +1736,7 @@
         <button type="button" id="btnRagStopSpeak" class="chip" onclick="stopRagSpeech()" style="display:none;">Stop Voice</button>
       </div>
       <div class="grp" style="margin-bottom:12px;">
-        <input id="ragQuestion" type="text" style="flex:1;min-width:220px;" placeholder="Ask by voice or type: benchmarks, code locations, module roles, timing, quantization..." onkeydown="if(event.key==='Enter')submitRag('text')" />
+        <textarea id="ragQuestion" rows="1" placeholder="Ask by voice or type: benchmarks, code locations, module roles, timing, quantization..." oninput="autoGrowRagQuestion(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();submitRag('text');}"></textarea>
         <select id="ragMode">
           <option value="fast">Fast Pitch (~110w)</option>
           <option value="deep">Deep Technical (~220w)</option>
@@ -1798,6 +1813,26 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function stripMdForPreview(s) {
+  return String(s ?? '')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/^\s*#{1,6}\s+/gm, '')
+    .replace(/\*\*/g, '')
+    .replace(/\*/g, '')
+    .replace(/`/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function autoGrowRagQuestion(el) {
+  const t = el || document.getElementById('ragQuestion');
+  if (!t) return;
+  t.style.height = 'auto';
+  const maxH = 140;
+  t.style.height = Math.min(t.scrollHeight, maxH) + 'px';
+  t.style.overflowY = t.scrollHeight > maxH ? 'auto' : 'hidden';
 }
 
 function formatInlineMarkdown(escapedLine) {
@@ -2992,6 +3027,12 @@ async function runBenchmarkUI() {
   `;
   document.getElementById('cm8Wrap').innerHTML = renderCM(b.cm8, b.classes);
   document.getElementById('cm4Wrap').innerHTML = renderCM(b.cm4, b.classes);
+  const cmTag = document.getElementById('cmProvTag');
+  if (cmTag) {
+    cmTag.textContent = (Number(b.n_samples) === 2947 && METRICS?.golden?.tag)
+      ? METRICS.golden.tag
+      : `Live interactive run: N=${b.n_samples} vectors via /api/benchmark`;
+  }
 }
 
 function renderCM(cm, classes) {
@@ -3294,7 +3335,7 @@ function toggleRagVoice() {
       }
       const combined = (finalTranscript + interim).trim();
       const qEl = document.getElementById('ragQuestion');
-      if (qEl && combined) qEl.value = combined;
+      if (qEl && combined) { qEl.value = combined; autoGrowRagQuestion(qEl); }
       setRagVoiceUi('listening', combined ? `Heard: "${combined}"` : 'Listening...');
     };
     RAG_REC.onerror = (ev) => {
@@ -3314,7 +3355,8 @@ function toggleRagVoice() {
       RAG_LISTENING = false;
       const q = (finalTranscript || document.getElementById('ragQuestion')?.value || '').trim();
       if (q && finalTranscript.trim()) {
-        document.getElementById('ragQuestion').value = q;
+        const qEl = document.getElementById('ragQuestion');
+        if (qEl) { qEl.value = q; autoGrowRagQuestion(qEl); }
         setRagVoiceUi('idle', `Asking grounded RAG: "${q}"`);
         submitRag('voice');
       } else {
@@ -3342,16 +3384,18 @@ function renderRagHistory() {
     const srcBadge = it.blocked
       ? '<span class="rag-badge-guard">GUARDED</span>'
       : (it.inputMode === 'voice' ? '<span class="rag-badge-voice">VOICE</span>' : '<span class="rag-badge-text">TEXT</span>');
-    const preview = escapeHtml(String(it.answer || '').replace(/\s+/g, ' ').slice(0, 220));
+    const cleanAns = stripMdForPreview(it.answer || '');
+    const preview = escapeHtml(cleanAns.slice(0, 220));
     return `<div class="rag-hist-item">
       <div class="rag-hist-q">${srcBadge}<span>${escapeHtml(it.question)}</span><span class="panel-sub" style="margin-left:auto;">${escapeHtml(it.provider)} · ${it.citCount} cit</span></div>
-      <div class="rag-hist-a">${preview}${String(it.answer || '').length > 220 ? '…' : ''}</div>
+      <div class="rag-hist-a">${preview}${cleanAns.length > 220 ? '…' : ''}</div>
     </div>`;
   }).join('');
 }
 
 async function askPreset(q) {
-  document.getElementById('ragQuestion').value = q;
+  const qEl = document.getElementById('ragQuestion');
+  if (qEl) { qEl.value = q; autoGrowRagQuestion(qEl); }
   showTab('rag');
   await submitRag('preset');
 }
@@ -3375,7 +3419,7 @@ async function submitRag(inputMode = 'text') {
     const cits = r.citations || [];
     document.getElementById('ragCitations').innerHTML = cits.length
       ? cits.map(c =>
-          `<div class="cit-item"><div class="code" style="color:var(--emerald);">${escapeHtml(c.path)} &mdash; ${escapeHtml(c.title)} (score ${escapeHtml(c.score)})</div><div class="panel-sub" style="margin-top:4px;">${escapeHtml(c.excerpt)}</div></div>`
+          `<div class="cit-item"><div class="code" style="color:var(--emerald);">${escapeHtml(c.path)} &mdash; ${escapeHtml(c.title)} (score ${escapeHtml(c.score)})</div><div class="panel-sub" style="margin-top:4px;">${escapeHtml(stripMdForPreview(c.excerpt))}</div></div>`
         ).join('')
       : (r.blocked_secret_guard ? '<div class="panel-sub" style="color:var(--amber);">Zero files retrieved — request blocked by Secret Guard.</div>' : '<div class="panel-sub">No citations returned.</div>');
 
