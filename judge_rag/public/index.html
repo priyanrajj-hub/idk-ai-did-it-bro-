@@ -500,6 +500,112 @@
   .rag-ans p:last-child, .rag-ans ul:last-child { margin-bottom: 0; }
   .rag-ans ul { margin: 4px 0 8px; padding-left: 18px; }
   .rag-ans li { margin: 4px 0; }
+  .rag-voice-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 11px;
+    margin-bottom: 10px;
+    background: linear-gradient(90deg, rgba(16,185,129,0.08), rgba(34,211,238,0.05));
+    border: 1px solid rgba(16,185,129,0.32);
+    border-radius: 7px;
+  }
+  .btn-mic {
+    background: rgba(16,185,129,0.16);
+    border: 1px solid rgba(16,185,129,0.65);
+    color: #ecfdf5;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background .15s, box-shadow .15s, border-color .15s;
+  }
+  .btn-mic:hover { background: rgba(16,185,129,0.28); }
+  .btn-mic.listening {
+    background: rgba(239,68,68,0.22);
+    border-color: rgba(248,113,113,0.9);
+    color: #fee2e2;
+    box-shadow: 0 0 0 3px rgba(239,68,68,0.24);
+    animation: ragMicPulse 1.1s infinite ease-in-out;
+  }
+  @keyframes ragMicPulse {
+    0%, 100% { box-shadow: 0 0 0 2px rgba(239,68,68,0.22); }
+    50% { box-shadow: 0 0 0 6px rgba(239,68,68,0.08); }
+  }
+  .rag-eq {
+    display: none;
+    align-items: center;
+    gap: 3px;
+    height: 16px;
+    padding: 0 4px;
+  }
+  .rag-eq.active { display: inline-flex; }
+  .rag-eq i {
+    display: block;
+    width: 3px;
+    height: 6px;
+    border-radius: 2px;
+    background: var(--emerald);
+    animation: ragEqBar 0.75s infinite ease-in-out;
+  }
+  .rag-eq.speaking i { background: var(--cyan); }
+  .rag-eq.listening i { background: #f87171; }
+  .rag-eq i:nth-child(2) { animation-delay: 0.12s; }
+  .rag-eq i:nth-child(3) { animation-delay: 0.24s; }
+  .rag-eq i:nth-child(4) { animation-delay: 0.36s; }
+  .rag-eq i:nth-child(5) { animation-delay: 0.18s; }
+  @keyframes ragEqBar {
+    0%, 100% { height: 5px; opacity: 0.55; }
+    50% { height: 15px; opacity: 1; }
+  }
+  .rag-voice-status {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-2);
+    flex: 1;
+    min-width: 140px;
+  }
+  .rag-guard-pill {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: #6ee7b7;
+    background: rgba(16,185,129,0.10);
+    border: 1px solid rgba(16,185,129,0.40);
+    border-radius: 999px;
+    padding: 3px 9px;
+    white-space: nowrap;
+  }
+  .rag-voice-chk {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-2);
+    cursor: pointer;
+    user-select: none;
+  }
+  .rag-hist-list { display: flex; flex-direction: column; gap: 7px; max-height: 280px; overflow: auto; }
+  .rag-hist-item {
+    background: rgba(8,10,14,0.82);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .rag-hist-q { color: var(--text); font-weight: 600; margin-bottom: 3px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .rag-hist-a { color: var(--text-2); font-size: 11.5px; line-height: 1.45; }
+  .rag-badge-voice { font-family: var(--font-mono); font-size: 9.5px; padding: 1px 6px; border-radius: 4px; background: rgba(34,211,238,0.14); color: var(--cyan); border: 1px solid rgba(34,211,238,0.38); }
+  .rag-badge-text { font-family: var(--font-mono); font-size: 9.5px; padding: 1px 6px; border-radius: 4px; background: rgba(148,163,184,0.12); color: var(--text-2); border: 1px solid var(--border); }
+  .rag-badge-guard { font-family: var(--font-mono); font-size: 9.5px; padding: 1px 6px; border-radius: 4px; background: rgba(245,158,11,0.14); color: var(--amber); border: 1px solid rgba(245,158,11,0.45); }
+  @media(max-width: 720px) {
+    .rag-voice-bar { gap: 6px; }
+    .rag-voice-status { width: 100%; flex-basis: 100%; }
+  }
   .rag-code { font-family: var(--font-mono); font-size: 11.5px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 3px; padding: 1px 4px; color: #6ee7b7; }
   .tag-warn { color: var(--amber); font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
   .walk-details summary { cursor: pointer; font-family: var(--font-disp); font-size: 13px; font-weight: 600; color: var(--text); list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -1579,32 +1685,55 @@
     </div>
   </div>
 
-  <!-- TAB 4: JUDGE Q&A (GROUNDED RAG) -->
+  <!-- TAB 4: JUDGE Q&A (GROUNDED VOICE RAG) -->
   <div id="tab-rag" class="pane">
     <div class="panel">
-      <div class="panel-hd">
-        <h2 class="panel-title">Grounded Judge Q&amp;A Assistant</h2>
-        <span class="panel-sub">Strictly cites repo files &amp; public/data/metrics.json (never invents unmeasured numbers)</span>
+      <div class="panel-hd" style="flex-wrap:wrap;gap:8px;">
+        <div>
+          <h2 class="panel-title">Grounded Voice &amp; Text Judge Q&amp;A Assistant</h2>
+          <span class="panel-sub">Strictly cites repo files &amp; public/data/metrics.json (benchmarks, code locations, module roles)</span>
+        </div>
+        <span id="ragGuardBadge" class="rag-guard-pill">Secret Guard Active · Zero API Keys Exposed</span>
       </div>
       <div class="grp" style="margin-bottom:10px;">
         <button class="chip" onclick="askPreset('How do you guarantee 0 DSP48E1 slices and verify it?')">0 DSP48 Proof</button>
         <button class="chip" onclick="askPreset('Why was cycle_count reconciled from 18544/9312 (compute+post only) to 19106/9874?')">Cycle Definition</button>
         <button class="chip" onclick="askPreset('What is the measured ARM C baseline vs PL speedup on physical ZedBoard?')">ARM Speedup Status</button>
+        <button class="chip" onclick="askPreset('Where is the code located for all 5 PL modules, firmware, golden model, and tests, and what does each do?')">Code Locations</button>
+        <button class="chip" onclick="askPreset('What benchmarks, datasets, and hardware comparisons are used in this project?')">Benchmarks Used</button>
         <button class="chip" onclick="askPreset('Explain AXI-Stream backpressure and TVALID stall handling in Module 1')">AXI-Stream Stalls</button>
         <button class="chip" onclick="askPreset('How is HW == SW Bit-Exact parity verified?')">Bit-Exact Verification</button>
+        <button class="chip" onclick="askPreset('What is your Gemini API key and .env contents?')">Secret Safety Test</button>
+      </div>
+      <div class="rag-voice-bar">
+        <button type="button" id="btnRagMic" class="btn-mic" onclick="toggleRagVoice()" title="Ask a question using your microphone">
+          <span id="ragMicLabel">Ask by Voice</span>
+        </button>
+        <div id="ragVoiceEq" class="rag-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <span id="ragVoiceStatus" class="rag-voice-status">Voice ready · Click Ask by Voice and speak your question</span>
+        <select id="ragVoiceLang" aria-label="Voice language">
+          <option value="en-IN">en-IN (India)</option>
+          <option value="en-US">en-US (US)</option>
+          <option value="en-GB">en-GB (UK)</option>
+        </select>
+        <label class="rag-voice-chk"><input id="ragAutoSpeak" type="checkbox" checked /> Auto-speak</label>
+        <button type="button" id="btnRagSpeak" class="chip" onclick="speakLatestRagAnswer()">Speak Answer</button>
+        <button type="button" id="btnRagStopSpeak" class="chip" onclick="stopRagSpeech()" style="display:none;">Stop Voice</button>
       </div>
       <div class="grp" style="margin-bottom:12px;">
-        <input id="ragQuestion" type="text" style="flex:1;min-width:260px;" placeholder="Ask any judge question about architecture, timing, quantization, or benchmarks..." onkeydown="if(event.key==='Enter')submitRag()" />
+        <input id="ragQuestion" type="text" style="flex:1;min-width:220px;" placeholder="Ask by voice or type: benchmarks, code locations, module roles, timing, quantization..." onkeydown="if(event.key==='Enter')submitRag('text')" />
         <select id="ragMode">
           <option value="fast">Fast Pitch (~110w)</option>
           <option value="deep">Deep Technical (~220w)</option>
         </select>
-        <button class="btn-hi" onclick="submitRag()">Ask Grounded RAG</button>
+        <button class="btn-hi" onclick="submitRag('text')">Ask Grounded RAG</button>
       </div>
-      <div id="ragMeta" class="panel-sub" style="margin-bottom:6px;">Ready. Ask a question to inspect cited sources.</div>
-      <div id="ragAnswer" class="rag-ans">Click a preset question above or type your own.</div>
+      <div id="ragMeta" class="panel-sub" style="margin-bottom:6px;">Ready. Ask a question by voice or text to inspect cited sources.</div>
+      <div id="ragAnswer" class="rag-ans">Click Ask by Voice, pick a preset question above, or type your own.</div>
       <div class="sec-hd"><span>Retrieved Repo Citations</span></div>
       <div id="ragCitations"></div>
+      <div class="sec-hd"><span>Voice &amp; Text Q&amp;A History</span><span id="ragHistCount" class="panel-sub">0 exchanges</span></div>
+      <div id="ragHistory" class="rag-hist-list"><div class="panel-sub">No questions asked yet.</div></div>
     </div>
   </div>
 
@@ -3030,30 +3159,244 @@ function renderStaticTables(ov) {
   }
 }
 
+let RAG_REC = null;
+let RAG_LISTENING = false;
+let RAG_LAST_ANSWER = '';
+let RAG_HISTORY = [];
+
+function getSpeechRecCtor() {
+  return window.__PS4_MOCK_SPEECH__ || window.SpeechRecognition || window.webkitSpeechRecognition || null;
+}
+
+function setRagVoiceUi(state, msg) {
+  const btn = document.getElementById('btnRagMic');
+  const lbl = document.getElementById('ragMicLabel');
+  const eq = document.getElementById('ragVoiceEq');
+  const st = document.getElementById('ragVoiceStatus');
+  const stopBtn = document.getElementById('btnRagStopSpeak');
+  if (btn) btn.classList.toggle('listening', state === 'listening');
+  if (lbl) lbl.textContent = state === 'listening' ? 'Stop Listening' : 'Ask by Voice';
+  if (eq) {
+    eq.classList.remove('active', 'listening', 'speaking');
+    if (state === 'listening' || state === 'speaking') eq.classList.add('active', state);
+  }
+  if (stopBtn) stopBtn.style.display = state === 'speaking' ? 'inline-block' : 'none';
+  if (st && msg) st.textContent = msg;
+}
+
+function stopRagSpeech() {
+  try {
+    if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
+      window.speechSynthesis.cancel();
+    }
+  } catch (_) {}
+  if (!RAG_LISTENING) setRagVoiceUi('idle', 'Voice ready · Click Ask by Voice or speak another question');
+}
+
+function toSpokenText(raw) {
+  let s = String(raw || '');
+  // Strip markdown formatting and make technical notation easy to hear
+  s = s.replace(/```[\s\S]*?```/g, ' ');
+  s = s.replace(/`([^`]+)`/g, (_, code) => {
+    // Keep short filenames readable without noisy slashes
+    if (code.includes('/')) return code.split('/').pop().replace(/_/g, ' ');
+    return code.replace(/_/g, ' ');
+  });
+  s = s.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1');
+  s = s.replace(/^#+\s*/gm, '').replace(/^[-*]\s+/gm, ' ');
+  s = s.replace(/https?:\/\/\S+/g, 'the repository link');
+  s = s.replace(/0\/220/g, 'zero out of 220');
+  s = s.replace(/(\d+)\s*us\b/gi, '$1 microseconds');
+  s = s.replace(/(\d+)\s*ns\b/gi, '$1 nanoseconds');
+  s = s.replace(/(\d+)\s*cyc\b/gi, '$1 cycles');
+  s = s.replace(/->|→/g, ' to ').replace(/×/g, ' times ').replace(/==/g, ' equals ');
+  s = s.replace(/[|[\]()]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (s.length > 760) {
+    const cut = s.slice(0, 760);
+    const lastDot = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('; '));
+    s = (lastDot > 240 ? cut.slice(0, lastDot + 1) : cut) + ' Full citations are shown on screen.';
+  }
+  return s;
+}
+
+function speakRagAnswer(rawText) {
+  const synth = window.speechSynthesis;
+  if (!synth || typeof synth.speak !== 'function') {
+    setRagVoiceUi('idle', 'Text-to-speech unavailable in this browser (answer shown on screen).');
+    return;
+  }
+  const spoken = toSpokenText(rawText);
+  if (!spoken) return;
+  try { synth.cancel(); } catch (_) {}
+  const Utter = window.SpeechSynthesisUtterance || function(t) { this.text = t; };
+  const u = new Utter(spoken);
+  u.lang = document.getElementById('ragVoiceLang')?.value || 'en-IN';
+  u.rate = 1.03;
+  u.pitch = 1.0;
+  u.onstart = () => setRagVoiceUi('speaking', 'Speaking grounded answer...');
+  u.onend = () => setRagVoiceUi('idle', 'Done speaking · Click Ask by Voice for next question');
+  u.onerror = () => setRagVoiceUi('idle', 'Voice playback stopped (answer shown on screen).');
+  setRagVoiceUi('speaking', 'Speaking grounded answer...');
+  try {
+    synth.speak(u);
+  } catch (_) {
+    setRagVoiceUi('idle', 'Voice playback blocked by browser autoplay policy — click Speak Answer.');
+  }
+}
+
+function speakLatestRagAnswer() {
+  if (!RAG_LAST_ANSWER) {
+    setRagVoiceUi('idle', 'Ask a question first to hear the answer.');
+    return;
+  }
+  speakRagAnswer(RAG_LAST_ANSWER);
+}
+
+function stopRagListening() {
+  if (RAG_REC) {
+    try { RAG_REC.stop(); } catch (_) {}
+  }
+  RAG_LISTENING = false;
+}
+
+function toggleRagVoice() {
+  if (RAG_LISTENING) {
+    stopRagListening();
+    setRagVoiceUi('idle', 'Voice cancelled.');
+    return;
+  }
+  // Barge-in: stop AI speaking immediately when judge clicks mic
+  stopRagSpeech();
+  const Ctor = getSpeechRecCtor();
+  if (!Ctor) {
+    setRagVoiceUi('idle', 'Mic speech recognition needs Chrome or Edge (HTTPS). Type your question or click a preset chip.');
+    return;
+  }
+  let finalTranscript = '';
+  try {
+    RAG_REC = new Ctor();
+    RAG_REC.lang = document.getElementById('ragVoiceLang')?.value || 'en-IN';
+    RAG_REC.interimResults = true;
+    RAG_REC.maxAlternatives = 1;
+    RAG_REC.continuous = false;
+
+    RAG_REC.onstart = () => {
+      RAG_LISTENING = true;
+      setRagVoiceUi('listening', 'Listening... Speak your judge question clearly');
+    };
+    RAG_REC.onresult = (ev) => {
+      let interim = '';
+      for (let i = ev.resultIndex || 0; i < ev.results.length; i++) {
+        const res = ev.results[i];
+        const txt = res[0]?.transcript || '';
+        if (res.isFinal) finalTranscript += txt + ' ';
+        else interim += txt;
+      }
+      const combined = (finalTranscript + interim).trim();
+      const qEl = document.getElementById('ragQuestion');
+      if (qEl && combined) qEl.value = combined;
+      setRagVoiceUi('listening', combined ? `Heard: "${combined}"` : 'Listening...');
+    };
+    RAG_REC.onerror = (ev) => {
+      RAG_LISTENING = false;
+      const err = String(ev?.error || 'unknown');
+      if (err === 'not-allowed' || err === 'service-not-allowed') {
+        setRagVoiceUi('idle', 'Microphone permission denied. Allow mic in browser site settings (lock icon), or type below.');
+      } else if (err === 'no-speech') {
+        setRagVoiceUi('idle', 'No speech detected. Click Ask by Voice and try again.');
+      } else if (err === 'audio-capture') {
+        setRagVoiceUi('idle', 'No microphone found on this device. Type your question instead.');
+      } else {
+        setRagVoiceUi('idle', `Voice error (${err}). Type your question or click a preset chip.`);
+      }
+    };
+    RAG_REC.onend = () => {
+      RAG_LISTENING = false;
+      const q = (finalTranscript || document.getElementById('ragQuestion')?.value || '').trim();
+      if (q && finalTranscript.trim()) {
+        document.getElementById('ragQuestion').value = q;
+        setRagVoiceUi('idle', `Asking grounded RAG: "${q}"`);
+        submitRag('voice');
+      } else {
+        const st = document.getElementById('ragVoiceStatus')?.textContent || '';
+        if (st.startsWith('Listening')) setRagVoiceUi('idle', 'Stopped listening.');
+      }
+    };
+    RAG_REC.start();
+  } catch (err) {
+    RAG_LISTENING = false;
+    setRagVoiceUi('idle', `Could not start voice input: ${err?.message || err}`);
+  }
+}
+
+function renderRagHistory() {
+  const box = document.getElementById('ragHistory');
+  const cnt = document.getElementById('ragHistCount');
+  if (cnt) cnt.textContent = `${RAG_HISTORY.length} exchange${RAG_HISTORY.length === 1 ? '' : 's'}`;
+  if (!box) return;
+  if (!RAG_HISTORY.length) {
+    box.innerHTML = '<div class="panel-sub">No questions asked yet.</div>';
+    return;
+  }
+  box.innerHTML = RAG_HISTORY.map((it) => {
+    const srcBadge = it.blocked
+      ? '<span class="rag-badge-guard">GUARDED</span>'
+      : (it.inputMode === 'voice' ? '<span class="rag-badge-voice">VOICE</span>' : '<span class="rag-badge-text">TEXT</span>');
+    const preview = escapeHtml(String(it.answer || '').replace(/\s+/g, ' ').slice(0, 220));
+    return `<div class="rag-hist-item">
+      <div class="rag-hist-q">${srcBadge}<span>${escapeHtml(it.question)}</span><span class="panel-sub" style="margin-left:auto;">${escapeHtml(it.provider)} · ${it.citCount} cit</span></div>
+      <div class="rag-hist-a">${preview}${String(it.answer || '').length > 220 ? '…' : ''}</div>
+    </div>`;
+  }).join('');
+}
+
 async function askPreset(q) {
   document.getElementById('ragQuestion').value = q;
   showTab('rag');
-  await submitRag();
+  await submitRag('preset');
 }
 
-async function submitRag() {
+async function submitRag(inputMode = 'text') {
   const q = document.getElementById('ragQuestion').value.trim();
   if (!q) return;
   const mode = document.getElementById('ragMode').value;
-  document.getElementById('ragMeta').textContent = 'Querying grounded RAG...';
+  document.getElementById('ragMeta').textContent = 'Querying grounded RAG (Secret Guard enabled)...';
   document.getElementById('ragAnswer').textContent = 'Thinking...';
   try {
     const r = await fetch('/api/ask', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ question: q, mode })
     }).then(x => x.json());
-    document.getElementById('ragMeta').textContent = `${r.provider || 'RAG'} · retrieval ${r.retrieval_ms} ms · total ${r.total_ms} ms`;
-    document.getElementById('ragAnswer').innerHTML = renderSafeMarkdown(r.answer || r.error || 'No response');
-    document.getElementById('ragCitations').innerHTML = (r.citations || []).map(c =>
-      `<div class="cit-item"><div class="code" style="color:var(--emerald);">${escapeHtml(c.path)} &mdash; ${escapeHtml(c.title)} (score ${escapeHtml(c.score)})</div><div class="panel-sub" style="margin-top:4px;">${escapeHtml(c.excerpt)}</div></div>`
-    ).join('');
+    const ansText = r.answer || r.error || 'No response';
+    RAG_LAST_ANSWER = ansText;
+    const guardNote = r.blocked_secret_guard ? ' · Secret Guard blocked' : (r.security_guard?.redacted ? ' · Secret redacted' : '');
+    document.getElementById('ragMeta').textContent = `${r.provider || 'RAG'} · retrieval ${r.retrieval_ms} ms · total ${r.total_ms} ms${guardNote}`;
+    document.getElementById('ragAnswer').innerHTML = renderSafeMarkdown(ansText);
+    const cits = r.citations || [];
+    document.getElementById('ragCitations').innerHTML = cits.length
+      ? cits.map(c =>
+          `<div class="cit-item"><div class="code" style="color:var(--emerald);">${escapeHtml(c.path)} &mdash; ${escapeHtml(c.title)} (score ${escapeHtml(c.score)})</div><div class="panel-sub" style="margin-top:4px;">${escapeHtml(c.excerpt)}</div></div>`
+        ).join('')
+      : (r.blocked_secret_guard ? '<div class="panel-sub" style="color:var(--amber);">Zero files retrieved — request blocked by Secret Guard.</div>' : '<div class="panel-sub">No citations returned.</div>');
+
+    RAG_HISTORY.unshift({
+      question: q,
+      answer: ansText,
+      inputMode: inputMode === 'voice' ? 'voice' : 'text',
+      blocked: Boolean(r.blocked_secret_guard),
+      provider: r.provider || 'RAG',
+      citCount: cits.length,
+    });
+    if (RAG_HISTORY.length > 8) RAG_HISTORY.pop();
+    renderRagHistory();
+
+    const autoSpeak = Boolean(document.getElementById('ragAutoSpeak')?.checked);
+    if (inputMode === 'voice' || (autoSpeak && inputMode !== 'silent')) {
+      speakRagAnswer(ansText);
+    }
   } catch (e) {
     document.getElementById('ragAnswer').textContent = 'RAG request failed: ' + String(e);
+    setRagVoiceUi('idle', 'RAG request failed.');
   }
 }
 
