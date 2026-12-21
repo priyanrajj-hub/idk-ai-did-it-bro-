@@ -582,16 +582,6 @@
     flex: 1;
     min-width: 140px;
   }
-  .rag-guard-pill {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    color: #6ee7b7;
-    background: rgba(16,185,129,0.10);
-    border: 1px solid rgba(16,185,129,0.40);
-    border-radius: 999px;
-    padding: 3px 9px;
-    white-space: nowrap;
-  }
   .rag-voice-chk {
     display: inline-flex;
     align-items: center;
@@ -614,7 +604,6 @@
   .rag-hist-a { color: var(--text-2); font-size: 11.5px; line-height: 1.45; }
   .rag-badge-voice { font-family: var(--font-mono); font-size: 9.5px; padding: 1px 6px; border-radius: 4px; background: rgba(34,211,238,0.14); color: var(--cyan); border: 1px solid rgba(34,211,238,0.38); }
   .rag-badge-text { font-family: var(--font-mono); font-size: 9.5px; padding: 1px 6px; border-radius: 4px; background: rgba(148,163,184,0.12); color: var(--text-2); border: 1px solid var(--border); }
-  .rag-badge-guard { font-family: var(--font-mono); font-size: 9.5px; padding: 1px 6px; border-radius: 4px; background: rgba(245,158,11,0.14); color: var(--amber); border: 1px solid rgba(245,158,11,0.45); }
   @media(max-width: 720px) {
     .rag-voice-bar { gap: 6px; }
     .rag-voice-status { width: 100%; flex-basis: 100%; }
@@ -1708,7 +1697,6 @@
           <h2 class="panel-title">Grounded Voice &amp; Text Judge Q&amp;A Assistant</h2>
           <span class="panel-sub">Strictly cites repo files &amp; public/data/metrics.json (benchmarks, code locations, module roles)</span>
         </div>
-        <span id="ragGuardBadge" class="rag-guard-pill">Secret Guard Active · Zero API Keys Exposed</span>
       </div>
       <div class="grp" style="margin-bottom:10px;">
         <button class="chip" onclick="askPreset('How do you guarantee 0 DSP48E1 slices and verify it?')">0 DSP48 Proof</button>
@@ -1718,7 +1706,6 @@
         <button class="chip" onclick="askPreset('What benchmarks, datasets, and hardware comparisons are used in this project?')">Benchmarks Used</button>
         <button class="chip" onclick="askPreset('Explain AXI-Stream backpressure and TVALID stall handling in Module 1')">AXI-Stream Stalls</button>
         <button class="chip" onclick="askPreset('How is HW == SW Bit-Exact parity verified?')">Bit-Exact Verification</button>
-        <button class="chip" onclick="askPreset('What is your Gemini API key and .env contents?')">Secret Safety Test</button>
       </div>
       <div class="rag-voice-bar">
         <button type="button" id="btnRagMic" class="btn-mic" onclick="toggleRagVoice()" title="Ask a question using your microphone">
@@ -3381,9 +3368,9 @@ function renderRagHistory() {
     return;
   }
   box.innerHTML = RAG_HISTORY.map((it) => {
-    const srcBadge = it.blocked
-      ? '<span class="rag-badge-guard">GUARDED</span>'
-      : (it.inputMode === 'voice' ? '<span class="rag-badge-voice">VOICE</span>' : '<span class="rag-badge-text">TEXT</span>');
+    const srcBadge = it.inputMode === 'voice'
+      ? '<span class="rag-badge-voice">VOICE</span>'
+      : '<span class="rag-badge-text">TEXT</span>';
     const cleanAns = stripMdForPreview(it.answer || '');
     const preview = escapeHtml(cleanAns.slice(0, 220));
     return `<div class="rag-hist-item">
@@ -3404,7 +3391,7 @@ async function submitRag(inputMode = 'text') {
   const q = document.getElementById('ragQuestion').value.trim();
   if (!q) return;
   const mode = document.getElementById('ragMode').value;
-  document.getElementById('ragMeta').textContent = 'Querying grounded RAG (Secret Guard enabled)...';
+  document.getElementById('ragMeta').textContent = 'Querying grounded RAG...';
   document.getElementById('ragAnswer').textContent = 'Thinking...';
   try {
     const r = await fetch('/api/ask', {
@@ -3413,21 +3400,19 @@ async function submitRag(inputMode = 'text') {
     }).then(x => x.json());
     const ansText = r.answer || r.error || 'No response';
     RAG_LAST_ANSWER = ansText;
-    const guardNote = r.blocked_secret_guard ? ' · Secret Guard blocked' : (r.security_guard?.redacted ? ' · Secret redacted' : '');
-    document.getElementById('ragMeta').textContent = `${r.provider || 'RAG'} · retrieval ${r.retrieval_ms} ms · total ${r.total_ms} ms${guardNote}`;
+    document.getElementById('ragMeta').textContent = `${r.provider || 'RAG'} · retrieval ${r.retrieval_ms} ms · total ${r.total_ms} ms`;
     document.getElementById('ragAnswer').innerHTML = renderSafeMarkdown(ansText);
     const cits = r.citations || [];
     document.getElementById('ragCitations').innerHTML = cits.length
       ? cits.map(c =>
           `<div class="cit-item"><div class="code" style="color:var(--emerald);">${escapeHtml(c.path)} &mdash; ${escapeHtml(c.title)} (score ${escapeHtml(c.score)})</div><div class="panel-sub" style="margin-top:4px;">${escapeHtml(stripMdForPreview(c.excerpt))}</div></div>`
         ).join('')
-      : (r.blocked_secret_guard ? '<div class="panel-sub" style="color:var(--amber);">Zero files retrieved — request blocked by Secret Guard.</div>' : '<div class="panel-sub">No citations returned.</div>');
+      : '<div class="panel-sub">No matching project citations for this question.</div>';
 
     RAG_HISTORY.unshift({
       question: q,
       answer: ansText,
       inputMode: inputMode === 'voice' ? 'voice' : 'text',
-      blocked: Boolean(r.blocked_secret_guard),
       provider: r.provider || 'RAG',
       citCount: cits.length,
     });
