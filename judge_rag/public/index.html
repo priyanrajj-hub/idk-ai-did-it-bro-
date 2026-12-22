@@ -3217,22 +3217,50 @@ function getSpeechRecCtor() {
   return window.__PS4_MOCK_SPEECH__ || window.SpeechRecognition || window.webkitSpeechRecognition || null;
 }
 
+const VIRTUAL_MIC_RE = /iriun|steam streaming|vb-audio|cable output|voicemeeter|droidcam|epoccam|virtual|obs\b|stereo mix/i;
+const REAL_LAPTOP_MIC_RE = /microphone array|realtek|intel.*smart sound|internal|built[- ]?in|laptop|conexant|synaptics|amd audio/i;
+
+function pickPreferredRealMic(devs) {
+  if (!devs.length) return null;
+  const savedId = (() => { try { return localStorage.getItem('ps4_rag_mic_id') || ''; } catch (_) { return ''; } })();
+  if (savedId) {
+    const saved = devs.find((d) => d.deviceId === savedId && !VIRTUAL_MIC_RE.test(d.label || ''));
+    if (saved) return saved;
+  }
+  const realDevs = devs.filter((d) => d.deviceId !== 'default' && d.deviceId !== 'communications' && !VIRTUAL_MIC_RE.test(d.label || ''));
+  return (
+    realDevs.find((d) => REAL_LAPTOP_MIC_RE.test(d.label || '')) ||
+    realDevs[0] ||
+    devs.find((d) => REAL_LAPTOP_MIC_RE.test(d.label || '')) ||
+    devs.find((d) => !VIRTUAL_MIC_RE.test(d.label || '')) ||
+    devs[0]
+  );
+}
+
 async function refreshRagMicDevices(selectedId = '') {
   const sel = document.getElementById('ragMicSel');
-  if (!sel || !navigator.mediaDevices?.enumerateDevices) return;
+  if (!sel || !navigator.mediaDevices?.enumerateDevices) return [];
   try {
-    const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
-    if (devs.length <= 1) {
-      if (devs.length === 1 && devs[0].label) RAG_MIC_LABEL = devs[0].label;
+    const allDevs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+    const physical = allDevs.filter((d) => d.deviceId !== 'default' && d.deviceId !== 'communications' && !VIRTUAL_MIC_RE.test(d.label || ''));
+    const shown = physical.length ? physical : allDevs;
+    if (!shown.length) {
       sel.style.display = 'none';
-      return;
+      return allDevs;
     }
-    const cur = selectedId || sel.value;
-    sel.innerHTML = devs.map((d, i) =>
-      `<option value="${escapeHtml(d.deviceId)}"${d.deviceId === cur ? ' selected' : ''}>${escapeHtml(d.label || `Microphone ${i + 1}`)}</option>`
+    const chosen = (selectedId && shown.find((d) => d.deviceId === selectedId)) || pickPreferredRealMic(shown) || shown[0];
+    if (chosen?.label) RAG_MIC_LABEL = chosen.label;
+    sel.innerHTML = shown.map((d, i) =>
+      `<option value="${escapeHtml(d.deviceId)}"${d.deviceId === chosen?.deviceId ? ' selected' : ''}>${escapeHtml(d.label || `Microphone ${i + 1}`)}</option>`
     ).join('');
-    sel.style.display = 'inline-block';
-  } catch (_) {}
+    sel.onchange = () => {
+      try { localStorage.setItem('ps4_rag_mic_id', sel.value); } catch (_) {}
+    };
+    sel.style.display = shown.length > 1 ? 'inline-block' : 'none';
+    return allDevs;
+  } catch (_) {
+    return [];
+  }
 }
 
 function setRagEqLevel(rms) {
@@ -3574,14 +3602,41 @@ async function toggleRagVoice() {
     return;
   }
 
+  let defaultMicIsVirtual = false;
   if (hasGUM) {
     try {
-      const selDev = document.getElementById('ragMicSel')?.value || '';
+      // Pre-scan devices and automatically pick the built-in laptop mic (skipping Iriun / Steam / virtual mics)
+      let selDev = document.getElementById('ragMicSel')?.value || '';
+      if (navigator.mediaDevices.enumerateDevices) {
+        const preDevs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+        const defEntry = preDevs.find((d) => d.deviceId === 'default');
+        if (defEntry && VIRTUAL_MIC_RE.test(defEntry.label || '')) defaultMicIsVirtual = true;
+        const selEntry = selDev ? preDevs.find((d) => d.deviceId === selDev) : null;
+        if (!selDev || (selEntry && VIRTUAL_MIC_RE.test(selEntry.label || ''))) {
+          const best = pickPreferredRealMic(preDevs);
+          if (best?.deviceId) selDev = best.deviceId;
+        }
+      }
       const audioConstraint = selDev
         ? { deviceId: { exact: selDev }, echoCancellation: false, noiseSuppression: false, autoGainControl: true }
         : { echoCancellation: false, noiseSuppression: false, autoGainControl: true };
       RAG_MEDIA_STREAM = await navigator.mediaDevices.getUserMedia({ audio: audioConstraint });
-      const track = RAG_MEDIA_STREAM.getAudioTracks()[0];
+      let track = RAG_MEDIA_STREAM.getAudioTracks()[0];
+      // If first grant unlocked device labels and accidentally landed on a virtual mic, re-open the real laptop mic!
+      if (track && VIRTUAL_MIC_RE.test(track.label || '') && navigator.mediaDevices.enumerateDevices) {
+        const devsNow = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+        const defNow = devsNow.find((d) => d.deviceId === 'default');
+        if (defNow && VIRTUAL_MIC_RE.test(defNow.label || '')) defaultMicIsVirtual = true;
+        const real = pickPreferredRealMic(devsNow);
+        if (real && !VIRTUAL_MIC_RE.test(real.label || '') && real.deviceId !== track.getSettings?.().deviceId) {
+          RAG_MEDIA_STREAM.getTracks().forEach((t) => t.stop());
+          RAG_MEDIA_STREAM = await navigator.mediaDevices.getUserMedia({
+            audio: { deviceId: { exact: real.deviceId }, echoCancellation: false, noiseSuppression: false, autoGainControl: true },
+          });
+          track = RAG_MEDIA_STREAM.getAudioTracks()[0];
+          selDev = real.deviceId;
+        }
+      }
       RAG_MIC_LABEL = track?.label || 'Microphone';
       await refreshRagMicDevices(track?.getSettings?.().deviceId || selDev);
 
@@ -3657,8 +3712,8 @@ async function toggleRagVoice() {
   }
 
   RAG_LISTENING = true;
-  if (!Ctor) {
-    setRagVoiceUi('listening', `Recording (${RAG_MIC_LABEL || 'mic'})... Click Stop Listening to transcribe`);
+  if (!Ctor || (defaultMicIsVirtual && RAG_MEDIA_REC)) {
+    setRagVoiceUi('listening', `Listening (${RAG_MIC_LABEL || 'laptop mic'}) — speak now, pause when done`);
     return;
   }
 
