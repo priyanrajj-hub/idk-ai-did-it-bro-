@@ -1719,7 +1719,8 @@
           <option value="en-US">en-US (US)</option>
           <option value="en-GB">en-GB (UK)</option>
         </select>
-        <label class="rag-voice-chk"><input id="ragAutoSpeak" type="checkbox" checked /> Auto-speak</label>
+        <label class="rag-voice-chk" title="Automatically speak every AI answer aloud"><input id="ragAutoSpeak" type="checkbox" checked /> Auto-speak</label>
+        <label class="rag-voice-chk" title="Re-open the mic automatically after the AI finishes speaking"><input id="ragHandsFree" type="checkbox" /> Loop</label>
         <button type="button" id="btnRagSpeak" class="chip" onclick="speakLatestRagAnswer()">Speak Answer</button>
         <button type="button" id="btnRagStopSpeak" class="chip" onclick="stopRagSpeech()" style="display:none;">Stop Voice</button>
       </div>
@@ -3206,6 +3207,11 @@ let RAG_INTERIM_TRANSCRIPT = '';
 let RAG_USER_CANCELLED = false;
 let RAG_SPEECH_ERR = '';
 let RAG_SUBMITTED_THIS_TURN = false;
+let RAG_SPEECH_STARTED = false;
+let RAG_LAST_VOICE_TS = 0;
+let RAG_VOICE_START_TS = 0;
+let RAG_LAST_METER_TXT_TS = 0;
+let RAG_HANDS_FREE_TIMER = null;
 
 function getSpeechRecCtor() {
   return window.__PS4_MOCK_SPEECH__ || window.SpeechRecognition || window.webkitSpeechRecognition || null;
@@ -3392,6 +3398,7 @@ function setRagVoiceUi(state, msg) {
 }
 
 function stopRagSpeech() {
+  if (RAG_HANDS_FREE_TIMER) { clearTimeout(RAG_HANDS_FREE_TIMER); RAG_HANDS_FREE_TIMER = null; }
   try {
     if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
       window.speechSynthesis.cancel();
@@ -3426,7 +3433,26 @@ function toSpokenText(raw) {
   return s;
 }
 
-function speakRagAnswer(rawText) {
+function pickBestTtsVoice(lang) {
+  try {
+    const voices = window.speechSynthesis?.getVoices?.() || [];
+    if (!voices.length) return null;
+    const norm = String(lang || 'en-IN').toLowerCase();
+    const base = norm.slice(0, 2);
+    return (
+      voices.find((v) => v.lang?.toLowerCase() === norm && /natural|google|microsoft|neural/i.test(v.name)) ||
+      voices.find((v) => v.lang?.toLowerCase() === norm) ||
+      voices.find((v) => v.lang?.toLowerCase().startsWith(base) && /natural|google|microsoft/i.test(v.name)) ||
+      voices.find((v) => v.lang?.toLowerCase().startsWith(base)) ||
+      voices[0]
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+function speakRagAnswer(rawText, fromVoiceTurn = false) {
+  if (RAG_HANDS_FREE_TIMER) { clearTimeout(RAG_HANDS_FREE_TIMER); RAG_HANDS_FREE_TIMER = null; }
   const synth = window.speechSynthesis;
   if (!synth || typeof synth.speak !== 'function') {
     setRagVoiceUi('idle', 'Text-to-speech unavailable in this browser (answer shown on screen).');
@@ -3437,15 +3463,28 @@ function speakRagAnswer(rawText) {
   try { synth.cancel(); } catch (_) {}
   const Utter = window.SpeechSynthesisUtterance || function(t) { this.text = t; };
   const u = new Utter(spoken);
-  u.lang = document.getElementById('ragVoiceLang')?.value || 'en-IN';
+  const lang = document.getElementById('ragVoiceLang')?.value || 'en-IN';
+  u.lang = lang;
+  const voice = pickBestTtsVoice(lang);
+  if (voice) u.voice = voice;
   u.rate = 1.03;
   u.pitch = 1.0;
   u.onstart = () => setRagVoiceUi('speaking', 'Speaking grounded answer...');
-  u.onend = () => setRagVoiceUi('idle', 'Done speaking · Click Ask by Voice for next question');
+  u.onend = () => {
+    setRagVoiceUi('idle', 'Done speaking · Click Ask by Voice for next question');
+    if (fromVoiceTurn && document.getElementById('ragHandsFree')?.checked && !RAG_LISTENING) {
+      RAG_HANDS_FREE_TIMER = setTimeout(() => {
+        if (!RAG_LISTENING && document.getElementById('tab-rag')?.classList.contains('active')) {
+          toggleRagVoice();
+        }
+      }, 550);
+    }
+  };
   u.onerror = () => setRagVoiceUi('idle', 'Voice playback stopped (answer shown on screen).');
   setRagVoiceUi('speaking', 'Speaking grounded answer...');
   try {
     synth.speak(u);
+    if (typeof synth.resume === 'function') synth.resume();
   } catch (_) {
     setRagVoiceUi('idle', 'Voice playback blocked by browser autoplay policy — click Speak Answer.');
   }
@@ -3471,6 +3510,7 @@ async function toggleRagVoice() {
     return;
   }
   stopRagSpeech();
+  if (RAG_HANDS_FREE_TIMER) { clearTimeout(RAG_HANDS_FREE_TIMER); RAG_HANDS_FREE_TIMER = null; }
   RAG_FINAL_TRANSCRIPT = '';
   RAG_INTERIM_TRANSCRIPT = '';
   RAG_AUDIO_CHUNKS = [];
@@ -3479,6 +3519,10 @@ async function toggleRagVoice() {
   RAG_USER_CANCELLED = false;
   RAG_SPEECH_ERR = '';
   RAG_SUBMITTED_THIS_TURN = false;
+  RAG_SPEECH_STARTED = false;
+  RAG_LAST_VOICE_TS = 0;
+  RAG_VOICE_START_TS = performance.now();
+  RAG_LAST_METER_TXT_TS = 0;
 
   // Fast synchronous mock path for automated Playwright tests
   if (window.__PS4_MOCK_SPEECH__) {
@@ -3561,6 +3605,26 @@ async function toggleRagVoice() {
           const rms = Math.sqrt(sum / buf.length);
           if (rms > RAG_PEAK_RMS) RAG_PEAK_RMS = rms;
           setRagEqLevel(rms);
+          const now = performance.now();
+          if (rms > 0.024) {
+            if (!RAG_SPEECH_STARTED && (now - RAG_VOICE_START_TS) > 120) RAG_SPEECH_STARTED = true;
+            RAG_LAST_VOICE_TS = now;
+          }
+          // Live numeric mic level so user immediately sees their voice reaching Chrome
+          if (!RAG_FINAL_TRANSCRIPT && !RAG_INTERIM_TRANSCRIPT && (now - RAG_LAST_METER_TXT_TS) > 220) {
+            RAG_LAST_METER_TXT_TS = now;
+            const stEl = document.getElementById('ragVoiceStatus');
+            if (stEl) {
+              stEl.textContent = RAG_SPEECH_STARTED
+                ? `Hearing you (${RAG_MIC_LABEL}) · lvl ${rms.toFixed(2)} — pause when done`
+                : `Listening (${RAG_MIC_LABEL}) · lvl ${rms.toFixed(2)} — speak your question`;
+            }
+          }
+          // Auto-finish after user stops speaking (~1.45s silence) OR 20s max clip, even if Web Speech stayed silent
+          if ((RAG_SPEECH_STARTED && (now - RAG_LAST_VOICE_TS) > 1450) || (now - RAG_VOICE_START_TS) > 20000) {
+            finishRagVoiceSession(true);
+            return;
+          }
           RAG_METER_RAF = requestAnimationFrame(tick);
         };
         RAG_LISTENING = true;
@@ -3711,7 +3775,7 @@ async function submitRag(inputMode = 'text') {
 
     const autoSpeak = Boolean(document.getElementById('ragAutoSpeak')?.checked);
     if (inputMode === 'voice' || (autoSpeak && inputMode !== 'silent')) {
-      speakRagAnswer(ansText);
+      speakRagAnswer(ansText, inputMode === 'voice');
     }
   } catch (e) {
     document.getElementById('ragAnswer').textContent = 'RAG request failed: ' + String(e);
