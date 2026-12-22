@@ -3256,7 +3256,7 @@ async function refreshRagMicDevices(selectedId = '') {
     sel.onchange = () => {
       try { localStorage.setItem('ps4_rag_mic_id', sel.value); } catch (_) {}
     };
-    sel.style.display = shown.length > 1 ? 'inline-block' : 'none';
+    sel.style.display = physical.length && physical.some((d) => REAL_LAPTOP_MIC_RE.test(d.label || '')) ? 'none' : (shown.length > 1 ? 'inline-block' : 'none');
     return allDevs;
   } catch (_) {
     return [];
@@ -3267,7 +3267,7 @@ function setRagEqLevel(rms) {
   const eq = document.getElementById('ragVoiceEq');
   if (!eq || !eq.classList.contains('listening')) return;
   const bars = eq.querySelectorAll('i');
-  const norm = Math.min(1, rms * 10);
+  const norm = Math.min(1, rms * 35);
   bars.forEach((bar, i) => {
     const shape = [0.65, 0.95, 1.0, 0.85, 0.6][i] || 0.7;
     const h = Math.round(4 + norm * 13 * shape);
@@ -3377,7 +3377,7 @@ async function finishRagVoiceSession(allowServerFallback = true) {
     return;
   }
 
-  if (allowServerFallback && RAG_AUDIO_CHUNKS.length && peak > 0.002) {
+  if (allowServerFallback && RAG_AUDIO_CHUNKS.length && peak > 0.0005) {
     try {
       const tx = await transcribeRecordedAudio(mimeType);
       if (tx) {
@@ -3398,8 +3398,8 @@ async function finishRagVoiceSession(allowServerFallback = true) {
     setRagVoiceUi('idle', 'Microphone permission denied. Allow mic in browser site settings (lock icon), or type below.');
   } else if (RAG_SPEECH_ERR === 'audio-capture') {
     setRagVoiceUi('idle', 'No microphone found on this device. Type your question instead.');
-  } else if (peak <= 0.002 && RAG_MIC_LABEL) {
-    setRagVoiceUi('idle', `Mic "${micName}" sent flat silence (peak ${peak.toFixed(3)}). Pick another mic in the dropdown, unmute mic key, or check Windows Sound > Input.`);
+  } else if (peak <= 0.0005 && RAG_MIC_LABEL) {
+    setRagVoiceUi('idle', `Mic "${micName}" sent flat silence (peak ${peak.toFixed(3)}). Unmute laptop mic key or raise Input volume in Windows Sound.`);
   } else if (RAG_SPEECH_ERR === 'no-speech') {
     setRagVoiceUi('idle', 'No speech recognized. Speak closer to the mic and click Stop Listening when done.');
   } else if (RAG_SPEECH_ERR) {
@@ -3640,17 +3640,26 @@ async function toggleRagVoice() {
       RAG_MIC_LABEL = track?.label || 'Microphone';
       await refreshRagMicDevices(track?.getSettings?.().deviceId || selDev);
 
-      // Start live RMS meter so user immediately sees if Windows mic is muted/dead
+      // Start live RMS meter + 3x software gain boost so quiet/small sounds on the laptop mic record clearly
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      let recStream = RAG_MEDIA_STREAM;
       if (AudioCtx) {
         RAG_AUDIO_CTX = new AudioCtx();
         if (RAG_AUDIO_CTX.state === 'suspended') {
           try { await RAG_AUDIO_CTX.resume(); } catch (_) {}
         }
         const src = RAG_AUDIO_CTX.createMediaStreamSource(RAG_MEDIA_STREAM);
+        const gainNode = RAG_AUDIO_CTX.createGain();
+        gainNode.gain.value = 3.0;
         const analyser = RAG_AUDIO_CTX.createAnalyser();
         analyser.fftSize = 1024;
-        src.connect(analyser);
+        src.connect(gainNode);
+        gainNode.connect(analyser);
+        if (typeof RAG_AUDIO_CTX.createMediaStreamDestination === 'function') {
+          const dest = RAG_AUDIO_CTX.createMediaStreamDestination();
+          gainNode.connect(dest);
+          recStream = dest.stream;
+        }
         const buf = new Float32Array(analyser.fftSize);
         const tick = () => {
           if (!RAG_LISTENING || !RAG_AUDIO_CTX) return;
@@ -3661,12 +3670,12 @@ async function toggleRagVoice() {
           if (rms > RAG_PEAK_RMS) RAG_PEAK_RMS = rms;
           setRagEqLevel(rms);
           const now = performance.now();
-          if (rms > 0.015) {
-            if (!RAG_SPEECH_STARTED && (now - RAG_VOICE_START_TS) > 120) RAG_SPEECH_STARTED = true;
+          if (rms > 0.004) {
+            if (!RAG_SPEECH_STARTED && (now - RAG_VOICE_START_TS) > 80) RAG_SPEECH_STARTED = true;
             RAG_LAST_VOICE_TS = now;
           }
-          // Live numeric mic level so user immediately sees their voice reaching Chrome
-          if (!RAG_FINAL_TRANSCRIPT && !RAG_INTERIM_TRANSCRIPT && (now - RAG_LAST_METER_TXT_TS) > 220) {
+          // Live numeric mic level so user immediately sees small sounds reaching Chrome
+          if (!RAG_FINAL_TRANSCRIPT && !RAG_INTERIM_TRANSCRIPT && (now - RAG_LAST_METER_TXT_TS) > 200) {
             RAG_LAST_METER_TXT_TS = now;
             const stEl = document.getElementById('ragVoiceStatus');
             if (stEl) {
@@ -3675,8 +3684,8 @@ async function toggleRagVoice() {
                 : `Listening (${RAG_MIC_LABEL}) · lvl ${rms.toFixed(3)} (peak ${RAG_PEAK_RMS.toFixed(3)}) — speak now`;
             }
           }
-          // Auto-finish after user stops speaking (~1.45s silence) OR 20s max clip, even if Web Speech stayed silent
-          if ((RAG_SPEECH_STARTED && (now - RAG_LAST_VOICE_TS) > 1450) || (now - RAG_VOICE_START_TS) > 20000) {
+          // Auto-finish after user stops speaking (~1.5s silence) OR 20s max clip, even if Web Speech stayed silent
+          if ((RAG_SPEECH_STARTED && (now - RAG_LAST_VOICE_TS) > 1500) || (now - RAG_VOICE_START_TS) > 20000) {
             finishRagVoiceSession(true);
             return;
           }
@@ -3687,10 +3696,10 @@ async function toggleRagVoice() {
         tick();
       }
 
-      // Start MediaRecorder in parallel for server STT fallback
+      // Start MediaRecorder on the boosted laptop mic stream for server STT fallback
       if (typeof MediaRecorder !== 'undefined') {
         const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported?.(m)) || '';
-        RAG_MEDIA_REC = mime ? new MediaRecorder(RAG_MEDIA_STREAM, { mimeType: mime }) : new MediaRecorder(RAG_MEDIA_STREAM);
+        RAG_MEDIA_REC = mime ? new MediaRecorder(recStream, { mimeType: mime }) : new MediaRecorder(recStream);
         RAG_MEDIA_REC.ondataavailable = (ev) => {
           if (ev.data && ev.data.size > 0) RAG_AUDIO_CHUNKS.push(ev.data);
         };
@@ -3748,7 +3757,7 @@ async function toggleRagVoice() {
       RAG_SPEECH_ERR = String(ev?.error || 'unknown');
       if (RAG_SPEECH_ERR === 'no-speech' || RAG_SPEECH_ERR === 'network' || RAG_SPEECH_ERR === 'aborted') {
         // Keep MediaRecorder running if user spoke; let Stop or silent finish trigger /api/transcribe
-        if (RAG_PEAK_RMS > 0.002 && RAG_MEDIA_REC) {
+        if (RAG_PEAK_RMS > 0.0005 && RAG_MEDIA_REC) {
           finishRagVoiceSession(true);
         }
         return;
