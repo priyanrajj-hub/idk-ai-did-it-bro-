@@ -1713,6 +1713,7 @@
         </button>
         <div id="ragVoiceEq" class="rag-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
         <span id="ragVoiceStatus" class="rag-voice-status">Voice ready · Click Ask by Voice and speak your question</span>
+        <select id="ragMicSel" aria-label="Microphone device" style="max-width:170px;display:none;" title="Choose microphone input device"></select>
         <select id="ragVoiceLang" aria-label="Voice language">
           <option value="en-IN">en-IN (India)</option>
           <option value="en-US">en-US (US)</option>
@@ -1805,6 +1806,7 @@ function escapeHtml(str) {
 function stripMdForPreview(s) {
   return String(s ?? '')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*$/, '$1')
     .replace(/^\s*#{1,6}\s+/gm, '')
     .replace(/\*\*/g, '')
     .replace(/\*/g, '')
@@ -3191,9 +3193,186 @@ let RAG_REC = null;
 let RAG_LISTENING = false;
 let RAG_LAST_ANSWER = '';
 let RAG_HISTORY = [];
+let RAG_MEDIA_STREAM = null;
+let RAG_MEDIA_REC = null;
+let RAG_AUDIO_CHUNKS = [];
+let RAG_AUDIO_CTX = null;
+let RAG_METER_RAF = null;
+let RAG_SILENCE_TIMER = null;
+let RAG_PEAK_RMS = 0;
+let RAG_MIC_LABEL = '';
+let RAG_FINAL_TRANSCRIPT = '';
+let RAG_INTERIM_TRANSCRIPT = '';
+let RAG_USER_CANCELLED = false;
+let RAG_SPEECH_ERR = '';
+let RAG_SUBMITTED_THIS_TURN = false;
 
 function getSpeechRecCtor() {
   return window.__PS4_MOCK_SPEECH__ || window.SpeechRecognition || window.webkitSpeechRecognition || null;
+}
+
+async function refreshRagMicDevices(selectedId = '') {
+  const sel = document.getElementById('ragMicSel');
+  if (!sel || !navigator.mediaDevices?.enumerateDevices) return;
+  try {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+    if (devs.length <= 1) {
+      if (devs.length === 1 && devs[0].label) RAG_MIC_LABEL = devs[0].label;
+      sel.style.display = 'none';
+      return;
+    }
+    const cur = selectedId || sel.value;
+    sel.innerHTML = devs.map((d, i) =>
+      `<option value="${escapeHtml(d.deviceId)}"${d.deviceId === cur ? ' selected' : ''}>${escapeHtml(d.label || `Microphone ${i + 1}`)}</option>`
+    ).join('');
+    sel.style.display = 'inline-block';
+  } catch (_) {}
+}
+
+function setRagEqLevel(rms) {
+  const eq = document.getElementById('ragVoiceEq');
+  if (!eq || !eq.classList.contains('listening')) return;
+  const bars = eq.querySelectorAll('i');
+  const norm = Math.min(1, rms * 10);
+  bars.forEach((bar, i) => {
+    const shape = [0.65, 0.95, 1.0, 0.85, 0.6][i] || 0.7;
+    const h = Math.round(4 + norm * 13 * shape);
+    bar.style.animation = 'none';
+    bar.style.height = `${h}px`;
+    bar.style.opacity = norm > 0.08 ? '1' : '0.45';
+  });
+}
+
+function resetRagEqBars() {
+  const eq = document.getElementById('ragVoiceEq');
+  if (!eq) return;
+  eq.querySelectorAll('i').forEach((bar) => {
+    bar.style.animation = '';
+    bar.style.height = '';
+    bar.style.opacity = '';
+  });
+}
+
+function cleanupRagAudioCapture() {
+  if (RAG_SILENCE_TIMER) { clearTimeout(RAG_SILENCE_TIMER); RAG_SILENCE_TIMER = null; }
+  if (RAG_METER_RAF) { cancelAnimationFrame(RAG_METER_RAF); RAG_METER_RAF = null; }
+  if (RAG_AUDIO_CTX) {
+    try { RAG_AUDIO_CTX.close(); } catch (_) {}
+    RAG_AUDIO_CTX = null;
+  }
+  if (RAG_MEDIA_STREAM) {
+    try { RAG_MEDIA_STREAM.getTracks().forEach((t) => t.stop()); } catch (_) {}
+    RAG_MEDIA_STREAM = null;
+  }
+  resetRagEqBars();
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onloadend = () => {
+      const res = String(r.result || '');
+      const idx = res.indexOf(',');
+      resolve(idx >= 0 ? res.slice(idx + 1) : res);
+    };
+    r.onerror = () => reject(r.error || new Error('FileReader error'));
+    r.readAsDataURL(blob);
+  });
+}
+
+async function transcribeRecordedAudio(mimeHint) {
+  if (!RAG_AUDIO_CHUNKS.length) return '';
+  const blob = new Blob(RAG_AUDIO_CHUNKS, { type: mimeHint || 'audio/webm' });
+  RAG_AUDIO_CHUNKS = [];
+  if (blob.size < 1200) return '';
+  setRagVoiceUi('idle', 'Transcribing your voice...');
+  const audio_b64 = await blobToBase64(blob);
+  const lang = document.getElementById('ragVoiceLang')?.value || 'en-IN';
+  const resp = await fetch('/api/transcribe', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ audio_b64, mime_type: blob.type || mimeHint || 'audio/webm', lang }),
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+  return String(data.transcript || '').trim();
+}
+
+async function finishRagVoiceSession(allowServerFallback = true) {
+  if (RAG_SUBMITTED_THIS_TURN) return;
+  RAG_SUBMITTED_THIS_TURN = true;
+  RAG_LISTENING = false;
+
+  const rec = RAG_REC;
+  RAG_REC = null;
+  if (rec) {
+    try { rec.onend = null; rec.onerror = null; rec.stop(); } catch (_) {}
+  }
+
+  let mimeType = 'audio/webm';
+  const mr = RAG_MEDIA_REC;
+  RAG_MEDIA_REC = null;
+  if (mr && mr.state !== 'inactive') {
+    mimeType = mr.mimeType || mimeType;
+    await new Promise((resolve) => {
+      const doneTimer = setTimeout(resolve, 600);
+      mr.addEventListener('stop', () => { clearTimeout(doneTimer); resolve(); }, { once: true });
+      try { mr.stop(); } catch (_) { clearTimeout(doneTimer); resolve(); }
+    });
+  } else if (mr) {
+    mimeType = mr.mimeType || mimeType;
+  }
+
+  const peak = RAG_PEAK_RMS;
+  const micName = RAG_MIC_LABEL || 'default mic';
+  cleanupRagAudioCapture();
+
+  if (RAG_USER_CANCELLED) {
+    RAG_AUDIO_CHUNKS = [];
+    setRagVoiceUi('idle', 'Voice cancelled.');
+    return;
+  }
+
+  const localText = (RAG_FINAL_TRANSCRIPT + ' ' + RAG_INTERIM_TRANSCRIPT).trim();
+  if (localText) {
+    RAG_AUDIO_CHUNKS = [];
+    const qEl = document.getElementById('ragQuestion');
+    if (qEl) { qEl.value = localText; autoGrowRagQuestion(qEl); }
+    setRagVoiceUi('idle', `Asking grounded RAG: "${localText}"`);
+    submitRag('voice');
+    return;
+  }
+
+  if (allowServerFallback && peak > 0.012 && RAG_AUDIO_CHUNKS.length) {
+    try {
+      const tx = await transcribeRecordedAudio(mimeType);
+      if (tx) {
+        const qEl = document.getElementById('ragQuestion');
+        if (qEl) { qEl.value = tx; autoGrowRagQuestion(qEl); }
+        setRagVoiceUi('idle', `Asking grounded RAG: "${tx}"`);
+        submitRag('voice');
+        return;
+      }
+    } catch (err) {
+      setRagVoiceUi('idle', `Voice fallback failed (${err?.message || 'error'}). Type your question or try another mic.`);
+      return;
+    }
+  }
+
+  RAG_AUDIO_CHUNKS = [];
+  if (RAG_SPEECH_ERR === 'not-allowed' || RAG_SPEECH_ERR === 'service-not-allowed') {
+    setRagVoiceUi('idle', 'Microphone permission denied. Allow mic in browser site settings (lock icon), or type below.');
+  } else if (RAG_SPEECH_ERR === 'audio-capture') {
+    setRagVoiceUi('idle', 'No microphone found on this device. Type your question instead.');
+  } else if (peak <= 0.012 && RAG_MIC_LABEL) {
+    setRagVoiceUi('idle', `Mic "${micName}" received silence (level 0.00). Check Windows Sound Input / mute button, or pick another mic.`);
+  } else if (RAG_SPEECH_ERR === 'no-speech') {
+    setRagVoiceUi('idle', 'No speech recognized. Speak closer to the mic and click Stop Listening when done.');
+  } else if (RAG_SPEECH_ERR) {
+    setRagVoiceUi('idle', `Voice error (${RAG_SPEECH_ERR}). Type your question or click a preset chip.`);
+  } else {
+    setRagVoiceUi('idle', 'Stopped listening — no speech heard. Try again or type below.');
+  }
 }
 
 function setRagVoiceUi(state, msg) {
@@ -3281,80 +3460,191 @@ function speakLatestRagAnswer() {
 }
 
 function stopRagListening() {
-  if (RAG_REC) {
-    try { RAG_REC.stop(); } catch (_) {}
-  }
-  RAG_LISTENING = false;
+  RAG_USER_CANCELLED = true;
+  finishRagVoiceSession(false);
 }
 
-function toggleRagVoice() {
+async function toggleRagVoice() {
   if (RAG_LISTENING) {
-    stopRagListening();
-    setRagVoiceUi('idle', 'Voice cancelled.');
+    // Clicking Stop submits whatever was captured (via Web Speech or server transcription fallback)
+    await finishRagVoiceSession(true);
     return;
   }
-  // Barge-in: stop AI speaking immediately when judge clicks mic
   stopRagSpeech();
-  const Ctor = getSpeechRecCtor();
-  if (!Ctor) {
-    setRagVoiceUi('idle', 'Mic speech recognition needs Chrome or Edge (HTTPS). Type your question or click a preset chip.');
+  RAG_FINAL_TRANSCRIPT = '';
+  RAG_INTERIM_TRANSCRIPT = '';
+  RAG_AUDIO_CHUNKS = [];
+  RAG_PEAK_RMS = 0;
+  RAG_MIC_LABEL = '';
+  RAG_USER_CANCELLED = false;
+  RAG_SPEECH_ERR = '';
+  RAG_SUBMITTED_THIS_TURN = false;
+
+  // Fast synchronous mock path for automated Playwright tests
+  if (window.__PS4_MOCK_SPEECH__) {
+    try {
+      RAG_REC = new window.__PS4_MOCK_SPEECH__();
+      RAG_REC.lang = document.getElementById('ragVoiceLang')?.value || 'en-IN';
+      RAG_REC.interimResults = true;
+      RAG_REC.maxAlternatives = 1;
+      RAG_REC.continuous = false;
+      RAG_REC.onstart = () => {
+        RAG_LISTENING = true;
+        setRagVoiceUi('listening', 'Listening... Speak your judge question clearly');
+      };
+      RAG_REC.onresult = (ev) => {
+        let interim = '';
+        for (let i = ev.resultIndex || 0; i < ev.results.length; i++) {
+          const res = ev.results[i];
+          const txt = res[0]?.transcript || '';
+          if (res.isFinal) RAG_FINAL_TRANSCRIPT += txt + ' ';
+          else interim += txt;
+        }
+        RAG_INTERIM_TRANSCRIPT = interim;
+        const combined = (RAG_FINAL_TRANSCRIPT + interim).trim();
+        const qEl = document.getElementById('ragQuestion');
+        if (qEl && combined) { qEl.value = combined; autoGrowRagQuestion(qEl); }
+        setRagVoiceUi('listening', combined ? `Heard: "${combined}"` : 'Listening...');
+      };
+      RAG_REC.onerror = (ev) => {
+        RAG_LISTENING = false;
+        RAG_SPEECH_ERR = String(ev?.error || 'unknown');
+        finishRagVoiceSession(false);
+      };
+      RAG_REC.onend = () => {
+        finishRagVoiceSession(false);
+      };
+      RAG_REC.start();
+    } catch (err) {
+      RAG_LISTENING = false;
+      setRagVoiceUi('idle', `Could not start voice input: ${err?.message || err}`);
+    }
     return;
   }
-  let finalTranscript = '';
+
+  // Real browser capture: open mic first for live audio meter + MediaRecorder fallback
+  const hasGUM = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  const Ctor = getSpeechRecCtor();
+  if (!hasGUM && !Ctor) {
+    setRagVoiceUi('idle', 'Voice input needs Chrome or Edge over HTTPS. Type your question or click a preset chip.');
+    return;
+  }
+
+  if (hasGUM) {
+    try {
+      const selDev = document.getElementById('ragMicSel')?.value || '';
+      const audioConstraint = selDev
+        ? { deviceId: { exact: selDev }, echoCancellation: true, noiseSuppression: true }
+        : { echoCancellation: true, noiseSuppression: true };
+      RAG_MEDIA_STREAM = await navigator.mediaDevices.getUserMedia({ audio: audioConstraint });
+      const track = RAG_MEDIA_STREAM.getAudioTracks()[0];
+      RAG_MIC_LABEL = track?.label || 'Microphone';
+      await refreshRagMicDevices(track?.getSettings?.().deviceId || selDev);
+
+      // Start live RMS meter so user immediately sees if Windows mic is muted/dead
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        RAG_AUDIO_CTX = new AudioCtx();
+        const src = RAG_AUDIO_CTX.createMediaStreamSource(RAG_MEDIA_STREAM);
+        const analyser = RAG_AUDIO_CTX.createAnalyser();
+        analyser.fftSize = 512;
+        src.connect(analyser);
+        const buf = new Uint8Array(analyser.fftSize);
+        const tick = () => {
+          if (!RAG_LISTENING || !RAG_AUDIO_CTX) return;
+          analyser.getByteTimeDomainData(buf);
+          let sum = 0;
+          for (let i = 0; i < buf.length; i++) {
+            const v = (buf[i] - 128) / 128;
+            sum += v * v;
+          }
+          const rms = Math.sqrt(sum / buf.length);
+          if (rms > RAG_PEAK_RMS) RAG_PEAK_RMS = rms;
+          setRagEqLevel(rms);
+          RAG_METER_RAF = requestAnimationFrame(tick);
+        };
+        RAG_LISTENING = true;
+        setRagVoiceUi('listening', `Listening (${RAG_MIC_LABEL})... Speak now, then pause or click Stop`);
+        tick();
+      }
+
+      // Start MediaRecorder in parallel for server STT fallback
+      if (typeof MediaRecorder !== 'undefined') {
+        const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported?.(m)) || '';
+        RAG_MEDIA_REC = mime ? new MediaRecorder(RAG_MEDIA_STREAM, { mimeType: mime }) : new MediaRecorder(RAG_MEDIA_STREAM);
+        RAG_MEDIA_REC.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) RAG_AUDIO_CHUNKS.push(ev.data);
+        };
+        RAG_MEDIA_REC.start(250);
+      }
+    } catch (err) {
+      cleanupRagAudioCapture();
+      RAG_LISTENING = false;
+      const nm = String(err?.name || '');
+      if (nm === 'NotAllowedError' || nm === 'PermissionDeniedError') {
+        setRagVoiceUi('idle', 'Microphone permission denied. Allow mic in browser site settings (lock icon), or type below.');
+      } else if (nm === 'NotFoundError') {
+        setRagVoiceUi('idle', 'No microphone found on this device. Plug in a mic or type below.');
+      } else {
+        setRagVoiceUi('idle', `Microphone error (${nm || err?.message || 'failed'}). Check Windows Sound Input.`);
+      }
+      return;
+    }
+  }
+
+  RAG_LISTENING = true;
+  if (!Ctor) {
+    setRagVoiceUi('listening', `Recording (${RAG_MIC_LABEL || 'mic'})... Click Stop Listening to transcribe`);
+    return;
+  }
+
   try {
     RAG_REC = new Ctor();
     RAG_REC.lang = document.getElementById('ragVoiceLang')?.value || 'en-IN';
     RAG_REC.interimResults = true;
     RAG_REC.maxAlternatives = 1;
-    RAG_REC.continuous = false;
+    RAG_REC.continuous = true;
 
-    RAG_REC.onstart = () => {
-      RAG_LISTENING = true;
-      setRagVoiceUi('listening', 'Listening... Speak your judge question clearly');
-    };
     RAG_REC.onresult = (ev) => {
       let interim = '';
       for (let i = ev.resultIndex || 0; i < ev.results.length; i++) {
         const res = ev.results[i];
         const txt = res[0]?.transcript || '';
-        if (res.isFinal) finalTranscript += txt + ' ';
+        if (res.isFinal) RAG_FINAL_TRANSCRIPT += txt + ' ';
         else interim += txt;
       }
-      const combined = (finalTranscript + interim).trim();
+      RAG_INTERIM_TRANSCRIPT = interim;
+      const combined = (RAG_FINAL_TRANSCRIPT + interim).trim();
       const qEl = document.getElementById('ragQuestion');
       if (qEl && combined) { qEl.value = combined; autoGrowRagQuestion(qEl); }
-      setRagVoiceUi('listening', combined ? `Heard: "${combined}"` : 'Listening...');
-    };
-    RAG_REC.onerror = (ev) => {
-      RAG_LISTENING = false;
-      const err = String(ev?.error || 'unknown');
-      if (err === 'not-allowed' || err === 'service-not-allowed') {
-        setRagVoiceUi('idle', 'Microphone permission denied. Allow mic in browser site settings (lock icon), or type below.');
-      } else if (err === 'no-speech') {
-        setRagVoiceUi('idle', 'No speech detected. Click Ask by Voice and try again.');
-      } else if (err === 'audio-capture') {
-        setRagVoiceUi('idle', 'No microphone found on this device. Type your question instead.');
-      } else {
-        setRagVoiceUi('idle', `Voice error (${err}). Type your question or click a preset chip.`);
+      setRagVoiceUi('listening', combined ? `Heard: "${combined}"` : `Listening (${RAG_MIC_LABEL})...`);
+      if (RAG_SILENCE_TIMER) clearTimeout(RAG_SILENCE_TIMER);
+      if (combined) {
+        RAG_SILENCE_TIMER = setTimeout(() => {
+          if (RAG_LISTENING) finishRagVoiceSession(true);
+        }, 1800);
       }
     };
+    RAG_REC.onerror = (ev) => {
+      RAG_SPEECH_ERR = String(ev?.error || 'unknown');
+      if (RAG_SPEECH_ERR === 'no-speech' || RAG_SPEECH_ERR === 'network' || RAG_SPEECH_ERR === 'aborted') {
+        // Keep MediaRecorder running if user spoke; let Stop or silent finish trigger /api/transcribe
+        if (RAG_PEAK_RMS > 0.012 && RAG_MEDIA_REC) {
+          finishRagVoiceSession(true);
+        }
+        return;
+      }
+      finishRagVoiceSession(false);
+    };
     RAG_REC.onend = () => {
-      RAG_LISTENING = false;
-      const q = (finalTranscript || document.getElementById('ragQuestion')?.value || '').trim();
-      if (q && finalTranscript.trim()) {
-        const qEl = document.getElementById('ragQuestion');
-        if (qEl) { qEl.value = q; autoGrowRagQuestion(qEl); }
-        setRagVoiceUi('idle', `Asking grounded RAG: "${q}"`);
-        submitRag('voice');
-      } else {
-        const st = document.getElementById('ragVoiceStatus')?.textContent || '';
-        if (st.startsWith('Listening')) setRagVoiceUi('idle', 'Stopped listening.');
+      if (RAG_LISTENING && !RAG_SUBMITTED_THIS_TURN) {
+        finishRagVoiceSession(true);
       }
     };
     RAG_REC.start();
-  } catch (err) {
-    RAG_LISTENING = false;
-    setRagVoiceUi('idle', `Could not start voice input: ${err?.message || err}`);
+  } catch (_) {
+    // Web Speech failed to start, MediaRecorder + /api/transcribe stays active!
+    setRagVoiceUi('listening', `Recording (${RAG_MIC_LABEL || 'mic'})... Click Stop Listening to transcribe`);
   }
 }
 
